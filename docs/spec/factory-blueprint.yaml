@@ -1,0 +1,190 @@
+spec_version: "1.4.0"
+factory_id: fabrica-dge-if
+name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
+paradigm: dge-if
+license: MIT
+repository_url: "https://github.com/gustocezar/fabrica-dge-if"
+
+target_platform:
+  primary_engine: databricks
+  compute_policy: serverless-first
+  architecture_pattern: medallion-bronze-silver-gold
+  iac_tool: databricks-asset-bundles
+  bundle_file: databricks.yml
+  resources_dir: resources
+
+cockpit:
+  type: custom-dge-if
+  stack: "React + TypeScript + Vite + Node ESM"
+  path: apps/cockpit
+  default_url: "http://127.0.0.1:4175"
+  start_command: "npm run cockpit:dev"
+
+layers:
+  - id: L1
+    name: "Interface Humana & Handoff"
+    modules:
+      - cockpit-dge-if
+      - brief-spec
+      - archflow
+      - weekly-status-generator
+    paths:
+      - apps/cockpit
+      - docs/architecture
+      - docs/reports/weekly
+      - delivery-graph/reports
+  - id: L2
+    name: "Governança & Orquestração"
+    modules:
+      - intentwise
+      - delivery-graph
+      - ado-link-sync
+    paths:
+      - .intentwise
+      - delivery-graph/graph.json
+      - delivery-graph/sync
+      - scripts/ado-link-sync.py
+  - id: L3
+    name: "Memória, Agentes & Skills"
+    modules:
+      - whyloom
+      - copilot-collection
+      - databricks-specialist
+      - databricks-finops-specialist
+      - azure-devops-specialist
+      - understand-anything-optional
+    paths:
+      - .whyloom
+      - whyloom.yaml
+      - .agents/skills
+      - .github/agents
+      - .github/instructions
+  - id: L4
+    name: "Engenharia de Dados Databricks"
+    modules:
+      - databricks-dabs
+      - spark-declarative-pipelines
+      - medallion-pure-transforms
+      - yaml-data-contracts
+    paths:
+      - databricks.yml
+      - resources/orders_medallion.pipeline.yml
+      - resources/orders_quality_job.job.yml
+      - src/databricks_factory
+  - id: L5
+    name: "Provas, DevOps, FinOps & Segurança"
+    modules:
+      - pytest-l2
+      - dq-runner
+      - finops-gate
+      - archflow-versioning-guard
+      - azure-devops-pipelines
+      - github-actions
+      - secrets-scanner
+    paths:
+      - tests
+      - src/databricks_factory/finops/finops_gate.py
+      - src/databricks_factory/finops/billing_queries.sql
+      - src/databricks_factory/contracts/finops_budget.yaml
+      - azure-pipelines.yml
+      - .github/workflows/ci-dge-if.yml
+
+gates:
+  - id: G-DGE
+    name: "Delivery Graph Integrity"
+    level: L1
+    command: "npx dge validate"
+    blocking: true
+  - id: G-DAB
+    name: "Databricks DABs Strict Validation"
+    level: L1
+    command: "databricks bundle validate --strict --target dev"
+    blocking: true
+  - id: G-DQ
+    name: "Data Quality & Reconciliation"
+    level: L2
+    command: ".venv/bin/python src/databricks_factory/quality/dq_runner.py --contract src/databricks_factory/contracts/orders_contract.yaml"
+    blocking: true
+  - id: G-FIN
+    name: "FinOps Cloud & Token Guardrail"
+    level: L1
+    command: ".venv/bin/python src/databricks_factory/finops/finops_gate.py --bundle databricks.yml --resources resources --budget src/databricks_factory/contracts/finops_budget.yaml"
+    blocking: true
+  - id: G-ARC
+    name: "Archflow Overwrite Protection"
+    level: L1
+    command: ".venv/bin/python scripts/validate-archflow-versioning.py"
+    blocking: true
+  - id: G-PYT
+    name: "Automated Test Suite"
+    level: L2
+    command: ".venv/bin/python -m pytest -v"
+    blocking: true
+  - id: G-WHY
+    name: "Whyloom Knowledge Graph Health"
+    level: L1
+    command: ".venv/bin/whyloom doctor"
+    blocking: true
+
+scripts:
+  onboard_brownfield: scripts/onboard-existing.sh
+  compound_and_refresh: scripts/compound-and-refresh.sh
+  ado_link_sync: scripts/ado-link-sync.py
+  weekly_status: scripts/generate-weekly-status.py
+  archflow_guard: scripts/validate-archflow-versioning.py
+  archive_delivery: scripts/archive-delivery.sh
+  factory_spec_validator: scripts/validate-factory-spec.py
+
+extension_points:
+  change_data_platform:
+    description: "Substituir Databricks por Microsoft Fabric, Snowflake ou BigQuery"
+    files_to_adapt:
+      - databricks.yml
+      - resources
+      - .github/agents/databricks-specialist
+      - .github/instructions
+      - src/databricks_factory/finops/finops_gate.py
+  change_issue_tracker:
+    description: "Substituir Azure DevOps por Jira ou GitHub Issues"
+    files_to_adapt:
+      - scripts/ado-link-sync.py
+      - azure-pipelines.yml
+      - .github/agents/azure-devops-specialist
+  tune_finops_policy:
+    description: "Ajustar teto de DBU, tags obrigatórias e orçamento de tokens LLM"
+    files_to_adapt:
+      - src/databricks_factory/contracts/finops_budget.yaml
+      - src/databricks_factory/finops/billing_queries.sql
+  add_domain_specialist:
+    description: "Adicionar novo especialista (ex.: dbt, Streaming, MLflow)"
+    files_to_adapt:
+      - .github/agents
+      - .agents/skills
+      - .github/instructions
+
+required_paths:
+  - LICENSE
+  - CREDITS.md
+  - README.md
+  - docs/ARCHITECTURE-LAYERS-IO.md
+  - docs/RELEASE-v1.0-AUDIT.md
+  - docs/spec/FACTORY_SPEC.md
+  - docs/spec/factory-blueprint.yaml
+  - docs/spec/REPLICATION_GUIDE.md
+  - docs/spec/STUDY_PATH.md
+  - whyloom.yaml
+  - databricks.yml
+  - azure-pipelines.yml
+  - .github/workflows/ci-dge-if.yml
+  - src/databricks_factory/contracts/orders_contract.yaml
+  - src/databricks_factory/contracts/finops_budget.yaml
+  - src/databricks_factory/finops/finops_gate.py
+  - src/databricks_factory/quality/dq_runner.py
+  - scripts/onboard-existing.sh
+  - scripts/compound-and-refresh.sh
+  - scripts/ado-link-sync.py
+  - scripts/generate-weekly-status.py
+  - scripts/validate-archflow-versioning.py
+  - scripts/archive-delivery.sh
+  - scripts/validate-factory-spec.py
+  - apps/cockpit/package.json

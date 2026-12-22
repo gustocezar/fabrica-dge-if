@@ -2,7 +2,7 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.3.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.4.0)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <img alt="Release v1.3.0" src="https://img.shields.io/badge/Release-v1.3.0%20Animated%20%2B%20Guard-3FB950?style=flat-square" />
+  <img alt="Release v1.4.0" src="https://img.shields.io/badge/Release-v1.4.0%20Spec%20%2B%20Blueprint-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
@@ -165,7 +165,18 @@ npm run cockpit:dev
 
 ---
 
-## 8. Regra de Sobrescrita & Versionamento do Archflow (Validada Automaticamente)
+## 8. Especificação Formal da Fábrica (Para Replicar, Alterar & Estudar)
+
+Qualquer pessoa ou agente de IA pode **estudar, replicar do zero ou adaptar** esta fábrica (inclusive para outras plataformas de dados ou trackers) usando a suíte formal em `docs/spec/` (validada automaticamente via `.venv/bin/python scripts/validate-factory-spec.py` e `pytest`):
+
+* **[docs/spec/FACTORY_SPEC.md](docs/spec/FACTORY_SPEC.md)** — Especificação normativa (padrão RFC 2119: `MUST`/`SHOULD`/`MAY`), invariantes, ciclo de vida em 5 fases, Gates e glossário.
+* **[docs/spec/factory-blueprint.yaml](docs/spec/factory-blueprint.yaml)** — Manifesto declarativo *machine-readable* com camadas, módulos, gates, scripts e pontos de extensão.
+* **[docs/spec/REPLICATION_GUIDE.md](docs/spec/REPLICATION_GUIDE.md)** — Guia prático para clonar, limpar o piloto `DEM-001`, parametrizar Databricks/FinOps e trocar de nuvem ou tracker.
+* **[docs/spec/STUDY_PATH.md](docs/spec/STUDY_PATH.md)** — Trilha de estudo guiada em 60 minutos por perfil (Gestão/Negócio, Engenharia de Dados e Arquitetura/Platform/DevOps).
+
+---
+
+## 9. Regra de Sobrescrita & Versionamento do Archflow (Validada Automaticamente)
 
 Os 4 comandos do Archflow (`/archflow`, `/archflow-slides`, `/archflow-diagram`, `/archflow-walkthrough`) gravam sempre em `architecture-diagram.html` na raiz. Para **nunca perder uma versão anterior**:
 
@@ -174,7 +185,7 @@ Os 4 comandos do Archflow (`/archflow`, `/archflow-slides`, `/archflow-diagram`,
 
 ---
 
-## 9. Licença, Créditos & Bibliografia
+## 10. Licença, Créditos & Bibliografia
 
 Este repositório é licenciado sob **[MIT License](LICENSE)** (compatível com todos os projetos open-source integrados). Todos os créditos dos frameworks, skills e metodologias originais pertencem aos seus respectivos autores — ver lista completa em **[CREDITS.md](CREDITS.md)**:
 
