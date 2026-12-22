@@ -57,11 +57,24 @@ function buildSnapshot() {
   const contracts = listFiles(join(REPO_ROOT, 'src', 'databricks_factory', 'contracts'), ['.yaml', '.yml']);
   const resources = listFiles(join(REPO_ROOT, 'resources'), ['.yaml', '.yml']);
 
+  const archflowRoot = join(REPO_ROOT, 'architecture-diagram.html');
+  let latestArchivedArchflow = '';
+  for (const snap of archSnapshots) {
+    const snapDir = join(archDir, snap);
+    if (existsSync(snapDir) && statSync(snapDir).isDirectory()) {
+      const htmls = readdirSync(snapDir).filter((f) => f.endsWith('.html') && !f.includes('whyloom')).sort();
+      if (htmls.length > 0) {
+        latestArchivedArchflow = join(snapDir, htmls[0]);
+        break;
+      }
+    }
+  }
+
   const embeds = {
     dgeViewer: existsSync(join(REPO_ROOT, 'delivery-graph', 'view', 'index.html')),
     whyloomMap: existsSync(join(REPO_ROOT, 'docs', 'architecture', 'initial-whyloom-map.html')) ||
       existsSync(join(REPO_ROOT, 'docs', 'architecture', 'latest-whyloom-map.html')),
-    archflow: existsSync(join(REPO_ROOT, 'architecture-diagram.html')),
+    archflow: existsSync(archflowRoot) || Boolean(latestArchivedArchflow),
   };
 
   return {
@@ -215,7 +228,20 @@ const server = createServer(async (req, res) => {
       const init = join(REPO_ROOT, 'docs', 'architecture', 'initial-whyloom-map.html');
       target = existsSync(latest) ? latest : init;
     } else if (kind === 'archflow') {
-      target = join(REPO_ROOT, 'architecture-diagram.html');
+      const rootHtml = join(REPO_ROOT, 'architecture-diagram.html');
+      if (existsSync(rootHtml)) {
+        target = rootHtml;
+      } else {
+        const archDir = join(REPO_ROOT, 'docs', 'architecture');
+        const snaps = existsSync(archDir) ? readdirSync(archDir).filter((f) => f.startsWith('v')).sort().reverse() : [];
+        for (const s of snaps) {
+          const d = join(archDir, s);
+          if (statSync(d).isDirectory()) {
+            const match = readdirSync(d).find((f) => f.endsWith('.html') && !f.includes('whyloom'));
+            if (match) { target = join(d, match); break; }
+          }
+        }
+      }
     }
     if (!target || !existsSync(target)) {
       res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });

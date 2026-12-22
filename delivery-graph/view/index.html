@@ -124,13 +124,17 @@
         <p>Local truth, backed by evidence.</p>
       </header>
       <div class="rail-heading"><span>Demands</span><span id="demand-count"></span></div>
-      <nav id="demand-list" class="demand-list" aria-label="Select a demand"></nav>
+      <nav id="demand-list" class="demand-list" aria-label="Select a demand"><button class="demand" type="button" data-demand-id="DEM-001" data-running="false" aria-selected="true">
+  <span class="demand-id">DEM-001</span><span class="demand-title">Orders Medallion Databricks Pipeline (DEM-001)</span>
+  <span class="demand-meta"><span>4 nodes</span><span>quiet</span></span>
+  <span class="sr-only">Selected demand</span>
+</button></nav>
       <footer class="rail-footer"><span id="graph-revision"></span> · offline</footer>
     </aside>
 
     <section class="canvas-panel" aria-label="Execution graph">
       <header class="toolbar">
-        <div class="toolbar-copy"><h2 id="canvas-title">Select a demand</h2><p id="canvas-summary">Executable work and dependency flow</p></div>
+        <div class="toolbar-copy"><h2 id="canvas-title">Orders Medallion Databricks Pipeline (DEM-001)</h2><p id="canvas-summary">Serverless DABs Medallion pipeline validated strict on dbx-workshop with L1-L2 proofs, PII SHA-256, and zero-error reconciliation</p></div>
         <div class="toolbar-actions" aria-label="Graph controls">
           <button class="icon-button" id="zoom-out" type="button" aria-label="Zoom out">−</button>
           <button class="icon-button" id="zoom-in" type="button" aria-label="Zoom in">+</button>
@@ -151,9 +155,34 @@
         </div>
       </header>
       <div id="graph-viewport" class="graph-viewport">
-        <div id="graph-empty" class="empty">No executable work is planned for this demand yet.</div>
-        
-        <svg id="minimap" class="minimap" aria-label="Graph minimap" role="img" viewBox="0 0 760 520"></svg>
+        <div id="graph-empty" class="empty" hidden>No executable work is planned for this demand yet.</div>
+        <div class="graph-surface" data-demand-graph-view="DEM-001" style="width:1516px;height:520px">
+  <div class="graph-content" style="width:1516px;height:520px">
+    <svg class="edge-layer" width="1516" height="520" aria-hidden="true"><path class="edge" data-from="NODE-001" data-to="NODE-002" d="M 336 172 C 382 172, 390 172, 436 172"></path><path class="edge" data-from="NODE-002" data-to="NODE-003" d="M 708 172 C 754 172, 762 172, 808 172"></path><path class="edge" data-from="NODE-003" data-to="NODE-004" d="M 1080 172 C 1126 172, 1134 172, 1180 172"></path></svg>
+    <div class="node-layer" role="group" aria-label="Orders Medallion Databricks Pipeline (DEM-001) work nodes"><button class="work-node" type="button" data-node-id="NODE-001" aria-selected="false" style="left:64px;top:64px">
+  <span class="node-top"><span class="node-id">NODE-001</span><span class="status truth-complete">Proven done</span></span>
+  <span class="node-title">Validar Contrato Intentwise e Bundle DABs (L1)</span>
+  <ul class="criteria"><li>validate_contract.py</li></ul>
+  <span class="node-foot"><span>implementation</span><span>1 checks</span></span>
+</button><button class="work-node" type="button" data-node-id="NODE-002" aria-selected="false" style="left:436px;top:64px">
+  <span class="node-top"><span class="node-id">NODE-002</span><span class="status truth-complete">Proven done</span></span>
+  <span class="node-title">Provar Transformacoes Medallion Bronze-&gt;Silver-&gt;Gold (L2)</span>
+  <ul class="criteria"><li>pytest -v</li></ul>
+  <span class="node-foot"><span>test</span><span>1 checks</span></span>
+</button><button class="work-node" type="button" data-node-id="NODE-003" aria-selected="false" style="left:808px;top:64px">
+  <span class="node-top"><span class="node-id">NODE-003</span><span class="status truth-complete">Proven done</span></span>
+  <span class="node-title">Executar Data Quality Gate &amp; Reconciliacao Financeira (L2)</span>
+  <ul class="criteria"><li>dq_runner.py</li></ul>
+  <span class="node-foot"><span>test</span><span>1 checks</span></span>
+</button><button class="work-node" type="button" data-node-id="NODE-004" aria-selected="false" style="left:1180px;top:64px">
+  <span class="node-top"><span class="node-id">NODE-004</span><span class="status truth-complete">Proven done</span></span>
+  <span class="node-title">Consolidar Whyloom, Auditoria e Outcome Brief (L2)</span>
+  <ul class="criteria"><li>brief-spec &amp; whyloom validate</li></ul>
+  <span class="node-foot"><span>review</span><span>1 checks</span></span>
+</button></div>
+  </div>
+</div>
+        <svg id="minimap" class="minimap" aria-label="Graph minimap" role="img" viewBox="0 0 1516 520"><rect x="64" y="64" width="272" height="216" rx="12"></rect><rect x="436" y="64" width="272" height="216" rx="12"></rect><rect x="808" y="64" width="272" height="216" rx="12"></rect><rect x="1180" y="64" width="272" height="216" rx="12"></rect></svg>
         <noscript><p class="sr-only">The initial demand graph is fully rendered. Enable JavaScript only for switching demands and navigation.</p></noscript>
       </div>
     </section>
@@ -164,7 +193,7 @@
     </aside>
   </main>
 
-  <script id="dge-viewer-data" type="application/json">{"generated_at":"2026-12-22T02:18:42.490Z","graph":{"id":"DGE-001","title":"Fabrica Agentica DGE-IF — Databricks","status":"draft","source":"local","created_at":"2026-12-22T02:18:42.489Z","updated_at":"2026-12-22T02:18:42.489Z","rev":1},"demands":[],"requirements":[],"gaps":[],"tracks":[],"nodes":[],"layouts":{}}</script>
+  <script id="dge-viewer-data" type="application/json">{"generated_at":"2026-12-22T18:13:11.311Z","graph":{"id":"DGE-001","title":"Fabrica Agentica DGE-IF — Databricks","status":"draft","source":"local","created_at":"2026-12-22T02:18:42.489Z","updated_at":"2026-12-22T18:13:11.309Z","rev":18},"demands":[{"id":"DEM-001","title":"Orders Medallion Databricks Pipeline (DEM-001)","source":"docs/raw_notes/DEM-001-medallion-orders.md","outcome":"Serverless DABs Medallion pipeline validated strict on dbx-workshop with L1-L2 proofs, PII SHA-256, and zero-error reconciliation","constraints":[],"non_goals":[],"running_count":0,"running":false}],"requirements":[{"id":"REQ-001","demand_id":"DEM-001","statement":"Contrato Intentwise e bundle Databricks DABs validados em modo strict (dbx-workshop)","priority":"must","acceptance":["validate_contract.py exit 0 e databricks bundle validate --strict --target dev retorna Validation OK!"],"validation":{"method":"manual-review","required_evidence":["L1 contract validator + DABs strict output"]}},{"id":"REQ-002","demand_id":"DEM-001","statement":"Transformacoes Silver deduplicam por updated_at, quarentenam invalidos e mascaram PII em SHA-256","priority":"must","acceptance":["pytest passa 100% em tests/test_orders_medallion.py"],"validation":{"method":"manual-review","required_evidence":["L2 pytest test report"]}},{"id":"REQ-003","demand_id":"DEM-001","statement":"Tabela Gold agrega apenas pedidos COMPLETED e reconcilia receita liquida com Silver","priority":"must","acceptance":["dq_runner.py retorna passed=true com tolerancia \u003c= 0.001 e zero PII"],"validation":{"method":"manual-review","required_evidence":["L2 dq_runner JSON proof"]}},{"id":"REQ-004","demand_id":"DEM-001","statement":"Auditoria, memoria arquitetural Whyloom e Outcome Brief Brief-Spec validados","priority":"must","acceptance":["whyloom validate","whyloom doctor e brief-spec validate outcome passam com exit 0"],"validation":{"method":"manual-review","required_evidence":["L2 governance & handoff validation"]}}],"gaps":[],"tracks":[{"id":"TRK-dabs-contracts","title":"DABs & Contracts"},{"id":"TRK-medallion-transforms","title":"Medallion Transforms"},{"id":"TRK-data-quality-gate","title":"Data Quality Gate"},{"id":"TRK-governance-handoff","title":"Governance & Handoff"}],"nodes":[{"id":"NODE-001","title":"Validar Contrato Intentwise e Bundle DABs (L1)","type":"implementation","track":"TRK-dabs-contracts","requirement_ids":["REQ-001"],"depends_on":[],"status":"done","validation":{"required":["validate_contract.py"],"evidence_path":"delivery-graph/demands/DEM-001/evidence/NODE-001/"},"sync":{"linear_issue_id":null,"ado_task_id":null},"demand_id":"DEM-001","evidence":{"node_id":"NODE-001","evidence_path":"delivery-graph/demands/DEM-001/evidence/NODE-001/","manifest_path":"/Users/developer/fabrica_agentica_edd/fabrica-dge-if/delivery-graph/demands/DEM-001/evidence/NODE-001/evidence.json","required":["validate_contract.py"],"satisfied":["validate_contract.py"],"missing":[],"complete":true,"items":[{"id":"EVD-001","kind":"command","summary":".venv/bin/python .github/skills/intentwise/scripts/validate_contract.py .intentwise/completed/IW-001-medallion-orders.md passed","satisfies":"validate_contract.py","artifact":"artifacts/EVD-001-command.json","command":[".venv/bin/python",".github/skills/intentwise/scripts/validate_contract.py",".intentwise/completed/IW-001-medallion-orders.md"],"exit_code":0,"created_at":"2026-12-22T18:13:07.935Z"}]},"truth":{"key":"proven","label":"Proven done","tone":"complete","healthy":true}},{"id":"NODE-002","title":"Provar Transformacoes Medallion Bronze->Silver->Gold (L2)","type":"test","track":"TRK-medallion-transforms","requirement_ids":["REQ-002"],"depends_on":["NODE-001"],"status":"done","validation":{"required":["pytest -v"],"evidence_path":"delivery-graph/demands/DEM-001/evidence/NODE-002/"},"sync":{"linear_issue_id":null,"ado_task_id":null},"demand_id":"DEM-001","evidence":{"node_id":"NODE-002","evidence_path":"delivery-graph/demands/DEM-001/evidence/NODE-002/","manifest_path":"/Users/developer/fabrica_agentica_edd/fabrica-dge-if/delivery-graph/demands/DEM-001/evidence/NODE-002/evidence.json","required":["pytest -v"],"satisfied":["pytest -v"],"missing":[],"complete":true,"items":[{"id":"EVD-001","kind":"command","summary":".venv/bin/python -m pytest -v passed","satisfies":"pytest -v","artifact":"artifacts/EVD-001-command.json","command":[".venv/bin/python","-m","pytest","-v"],"exit_code":0,"created_at":"2026-12-22T18:13:09.086Z"}]},"truth":{"key":"proven","label":"Proven done","tone":"complete","healthy":true}},{"id":"NODE-003","title":"Executar Data Quality Gate & Reconciliacao Financeira (L2)","type":"test","track":"TRK-data-quality-gate","requirement_ids":["REQ-003"],"depends_on":["NODE-002"],"status":"done","validation":{"required":["dq_runner.py"],"evidence_path":"delivery-graph/demands/DEM-001/evidence/NODE-003/"},"sync":{"linear_issue_id":null,"ado_task_id":null},"demand_id":"DEM-001","evidence":{"node_id":"NODE-003","evidence_path":"delivery-graph/demands/DEM-001/evidence/NODE-003/","manifest_path":"/Users/developer/fabrica_agentica_edd/fabrica-dge-if/delivery-graph/demands/DEM-001/evidence/NODE-003/evidence.json","required":["dq_runner.py"],"satisfied":["dq_runner.py"],"missing":[],"complete":true,"items":[{"id":"EVD-001","kind":"command","summary":".venv/bin/python src/databricks_factory/quality/dq_runner.py --contract src/databricks_factory/contracts/orders_contract.yaml passed","satisfies":"dq_runner.py","artifact":"artifacts/EVD-001-command.json","command":[".venv/bin/python","src/databricks_factory/quality/dq_runner.py","--contract","src/databricks_factory/contracts/orders_contract.yaml"],"exit_code":0,"created_at":"2026-12-22T18:13:09.877Z"}]},"truth":{"key":"proven","label":"Proven done","tone":"complete","healthy":true}},{"id":"NODE-004","title":"Consolidar Whyloom, Auditoria e Outcome Brief (L2)","type":"review","track":"TRK-governance-handoff","requirement_ids":["REQ-004"],"depends_on":["NODE-003"],"status":"done","validation":{"required":["brief-spec & whyloom validate"],"evidence_path":"delivery-graph/demands/DEM-001/evidence/NODE-004/"},"sync":{"linear_issue_id":null,"ado_task_id":null},"demand_id":"DEM-001","evidence":{"node_id":"NODE-004","evidence_path":"delivery-graph/demands/DEM-001/evidence/NODE-004/","manifest_path":"/Users/developer/fabrica_agentica_edd/fabrica-dge-if/delivery-graph/demands/DEM-001/evidence/NODE-004/evidence.json","required":["brief-spec & whyloom validate"],"satisfied":["brief-spec & whyloom validate"],"missing":[],"complete":true,"items":[{"id":"EVD-001","kind":"command","summary":"env BRIEF_SPEC_HOME=/tmp/brief-spec-dge .venv/bin/brief-spec validate outcome delivery-graph/reports/DEM-001-outcome-brief.md passed","satisfies":"brief-spec & whyloom validate","artifact":"artifacts/EVD-001-command.json","command":["env","BRIEF_SPEC_HOME=/tmp/brief-spec-dge",".venv/bin/brief-spec","validate","outcome","delivery-graph/reports/DEM-001-outcome-brief.md"],"exit_code":0,"created_at":"2026-12-22T18:13:10.888Z"}]},"truth":{"key":"proven","label":"Proven done","tone":"complete","healthy":true}}],"layouts":{"DEM-001":{"positions":{"NODE-001":{"x":64,"y":64,"depth":0},"NODE-002":{"x":436,"y":64,"depth":1},"NODE-003":{"x":808,"y":64,"depth":2},"NODE-004":{"x":1180,"y":64,"depth":3}},"width":1516,"height":344}}}</script>
   <script>
     (() => {
       const VIEWER_REFRESH_INTERVALS = [0,5000,10000,15000,30000];

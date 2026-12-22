@@ -1,0 +1,19 @@
+{
+  "node_id": "NODE-001",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": ".venv/bin/python .github/skills/intentwise/scripts/validate_contract.py .intentwise/completed/IW-001-medallion-orders.md passed",
+      "satisfies": "validate_contract.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        ".venv/bin/python",
+        ".github/skills/intentwise/scripts/validate_contract.py",
+        ".intentwise/completed/IW-001-medallion-orders.md"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-22T18:13:07.935Z"
+    }
+  ]
+}

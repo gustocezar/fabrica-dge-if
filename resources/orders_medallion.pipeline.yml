@@ -7,7 +7,6 @@ resources:
       serverless: true
       photon: true
       continuous: false
-      development: true
       channel: current
       root_path: ../src/databricks_factory/pipelines
       libraries:
