@@ -319,8 +319,81 @@
       <h3 style="color:var(--green)">Roteiro Imediato de Adoção (3 Passos)</h3>
       <div class="grid-3" style="margin-top:8px">
         <div><strong>1. Piloto Local Hoje</strong><div style="font-size:13px;color:var(--muted)">Rodar <code>DEM-001</code> nos dois Cockpits para comparar velocidade e rigor com o time.</div></div>
-        <div><strong>2. Conectar Workspace Databricks</strong><div style="font-size:13px;color:var(--muted)">Configurar profile em <code>databricks.yml</code> e validar com <code>databricks bundle validate --strict</code>.</div></div>
-        <div><strong>3. Escalar como Template</strong><div style="font-size:13px;color:var(--muted)">Marcar ambos os repos como <em>GitHub Template</em> para nascer cada novo produto de dados já governado.</div></div>
+        <div><strong>2. Conectar Workspace Databricks</strong><div style="font-size:13px;color:var(--muted)"><code>databricks bundle validate --strict</code> já aprovado em <code>dbx-workshop</code>; próximo passo: deploy dev via Azure DevOps / GH Actions.</div></div>
+        <div><strong>3. Escalar como Template</strong><div style="font-size:13px;color:var(--muted)">Usar os 2 repositórios (licença MIT) com guard de versionamento Archflow e Status Semanal automático.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7 (FLUXOGRAMA ANIMADO DIDÁTICO + CRÉDITOS & BIBLIOGRAFIA) -->
+  <section class="slide" data-slide="6">
+    <div class="eyebrow">Fluxograma Animado &amp; Referências • Licença MIT</div>
+    <h2>Visão Animada do Ciclo Completo + Créditos &amp; Bibliografia</h2>
+    <div class="card" style="padding:14px;margin-bottom:14px">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 190" width="100%" role="img" aria-label="Fluxo animado didático">
+        <defs>
+          <style>
+            .aflow { stroke-dasharray: 9 7; animation: adash 1.3s linear infinite; }
+            .afeed { stroke-dasharray: 6 6; animation: arev 2.2s linear infinite; }
+            @keyframes adash { from { stroke-dashoffset: 32; } to { stroke-dashoffset: 0; } }
+            @keyframes arev { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 24; } }
+          </style>
+          <marker id="arw1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#00d4ff"/></marker>
+          <marker id="arw2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#ff6b35"/></marker>
+          <marker id="arw3" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#a78bfa"/></marker>
+          <marker id="arw4" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#3fb950"/></marker>
+          <marker id="arw5" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#fbbf24"/></marker>
+        </defs>
+        <rect x="8" y="16" width="190" height="96" rx="10" fill="#131c2e" stroke="#00d4ff" stroke-width="2"/>
+        <text x="20" y="40" fill="#00d4ff" font-size="11" font-weight="800">1. INTENÇÃO &amp; ADO</text>
+        <text x="20" y="62" fill="#e8eff9" font-size="12">raw_notes / PBI ADO</text>
+        <text x="20" y="82" fill="#90a2bd" font-size="11">Whyloom + Intentwise</text>
+        <line x1="198" y1="64" x2="234" y2="64" stroke="#00d4ff" stroke-width="2.5" class="aflow" marker-end="url(#arw1)"/>
+
+        <rect x="236" y="16" width="190" height="96" rx="10" fill="#1c1510" stroke="#ff6b35" stroke-width="2"/>
+        <text x="248" y="40" fill="#ff6b35" font-size="11" font-weight="800">2. GATES / BARREIRA</text>
+        <text x="248" y="62" fill="#e8eff9" font-size="12">Gates 1-2 ou Pass 4</text>
+        <text x="248" y="82" fill="#90a2bd" font-size="11">/ultrathink + graph.json</text>
+        <line x1="426" y1="64" x2="462" y2="64" stroke="#ff6b35" stroke-width="2.5" class="aflow" marker-end="url(#arw2)"/>
+
+        <rect x="464" y="16" width="190" height="96" rx="10" fill="#16142a" stroke="#a78bfa" stroke-width="2"/>
+        <text x="476" y="40" fill="#a78bfa" font-size="11" font-weight="800">3. DATABRICKS SDP</text>
+        <text x="476" y="62" fill="#e8eff9" font-size="12">Bronze → Silver → Gold</text>
+        <text x="476" y="82" fill="#90a2bd" font-size="11">DABs Strict + PII SHA-256</text>
+        <line x1="654" y1="64" x2="690" y2="64" stroke="#a78bfa" stroke-width="2.5" class="aflow" marker-end="url(#arw3)"/>
+
+        <rect x="692" y="16" width="190" height="96" rx="10" fill="#112119" stroke="#3fb950" stroke-width="2"/>
+        <text x="704" y="40" fill="#3fb950" font-size="11" font-weight="800">4. PROVAS &amp; FINOPS</text>
+        <text x="704" y="62" fill="#e8eff9" font-size="12">Pytest · DQ · FinOps Gate</text>
+        <text x="704" y="82" fill="#90a2bd" font-size="11">Azure Pipelines + Holdouts</text>
+        <line x1="882" y1="64" x2="918" y2="64" stroke="#3fb950" stroke-width="2.5" class="aflow" marker-end="url(#arw4)"/>
+
+        <rect x="920" y="16" width="192" height="96" rx="10" fill="#131c2e" stroke="#38bdf8" stroke-width="2"/>
+        <text x="932" y="40" fill="#38bdf8" font-size="11" font-weight="800">5. SLIDES &amp; SEMANAL</text>
+        <text x="932" y="62" fill="#e8eff9" font-size="12">Archflow Guard + Brief</text>
+        <text x="932" y="82" fill="#90a2bd" font-size="11">Weekly Gestão + Técnico</text>
+
+        <path d="M 1016 112 L 1016 158 L 103 158 L 103 116" fill="none" stroke="#fbbf24" stroke-width="2" class="afeed" marker-end="url(#arw5)"/>
+        <rect x="330" y="143" width="460" height="28" rx="14" fill="#1c160b" stroke="#f59e0b"/>
+        <text x="350" y="161" fill="#fde68a" font-size="11.5" font-weight="700">↻ Aprendizado Contínuo: dge learnings + Whyloom + Archflow Versionado</text>
+      </svg>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="color:var(--cyan)">Créditos &amp; Bibliografia Open-Source (MIT)</h3>
+        <ul>
+          <li><strong>Rafael Oliveira (<code>rafaelolsr</code>):</strong> <code>delivery-graph</code>, <code>intentwise</code>, <code>whyloom</code>, <code>copilot-collection</code>, <code>archflow</code>, <code>agentdash</code>.</li>
+          <li><strong>Luan Moreno M. Maciel (<code>luanmorenommaciel</code>):</strong> <code>brief-spec</code> e <code>seamwise</code>.</li>
+          <li><strong>Augusto Cezar (<code>gustocezar</code>):</strong> <code>converge</code>, <code>task-spec</code> e integração Databricks DGE-IF / EDD.</li>
+          <li><strong>KnowifyLab:</strong> <code>Understand-Anything</code> (onboarding &amp; domínio de negócio).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--yellow)">Regra de Ouro do Archflow &amp; Licença</h3>
+        <ul>
+          <li><strong>Proteção anti-sobrescrita:</strong> todo comando <code>/archflow*</code> grava em <code>architecture-diagram.html</code>; <code>validate-archflow-versioning.py</code> bloqueia sobrescrita até arquivar via <code>archive-delivery.sh</code>.</li>
+          <li><strong>Licença recomendada:</strong> <strong>MIT License</strong> em ambos os repositórios (<code>LICENSE</code> + <code>CREDITS.md</code>).</li>
+        </ul>
       </div>
     </div>
   </section>
