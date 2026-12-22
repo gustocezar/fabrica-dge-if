@@ -1,0 +1,130 @@
+"""Deterministic Medallion transformations (Bronze -> Silver -> Gold).
+
+WHY: Separating pure transformation rules from Spark/SDP orchestration lets
+agents run deterministic L2 unit & data-quality proofs locally via pytest
+before executing L3 runs on Databricks Serverless compute.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime
+import hashlib
+from typing import Any
+
+ALLOWED_STATUSES = {"COMPLETED", "REFUNDED", "CANCELLED"}
+
+
+@dataclass(frozen=True)
+class SilverSplitResult:
+    valid_records: list[dict[str, Any]]
+    quarantined_records: list[dict[str, Any]]
+
+
+def hash_pii(value: str | None) -> str | None:
+    """Hash PII deterministically using SHA-256 for Silver governance."""
+    if value is None or not str(value).strip():
+        return None
+    normalized = str(value).strip().lower()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitResult:
+    """Clean, deduplicate by latest updated_at, mask PII, and quarantine invalid rows.
+
+    DECISION: Deduplication keeps the latest `updated_at` per `order_id` so
+    re-ingesting overlapping Bronze batches remains strictly idempotent.
+    """
+    deduped: dict[str, dict[str, Any]] = {}
+    quarantined: list[dict[str, Any]] = []
+
+    for row in raw_orders:
+        order_id = str(row.get("order_id") or "").strip()
+        customer_id = str(row.get("customer_id") or "").strip()
+        currency = str(row.get("currency") or "").strip().upper()
+        status = str(row.get("status") or "").strip().upper()
+        order_date = str(row.get("order_date") or "").strip()
+        updated_at = str(row.get("updated_at") or order_date).strip()
+
+        try:
+            gross_amount = round(float(row.get("gross_amount", 0.0)), 2)
+            discount_amount = round(float(row.get("discount_amount", 0.0)), 2)
+        except (TypeError, ValueError):
+            quarantined.append({**row, "_quarantine_reason": "non_numeric_amount"})
+            continue
+
+        net_amount = round(gross_amount - discount_amount, 2)
+
+        # Validate contract invariants
+        reasons: list[str] = []
+        if not order_id:
+            reasons.append("missing_order_id")
+        if not customer_id:
+            reasons.append("missing_customer_id")
+        if not currency:
+            reasons.append("missing_currency")
+        if status not in ALLOWED_STATUSES:
+            reasons.append(f"invalid_status:{status}")
+        if net_amount < 0:
+            reasons.append("negative_net_amount")
+        try:
+            datetime.fromisoformat(order_date)
+        except ValueError:
+            reasons.append("invalid_order_date")
+
+        if reasons:
+            quarantined.append({**row, "_quarantine_reason": ",".join(reasons)})
+            continue
+
+        cleaned = {
+            "order_id": order_id,
+            "customer_id": customer_id,
+            "customer_email_hash": hash_pii(row.get("customer_email")),
+            "order_date": order_date[:10],
+            "updated_at": updated_at,
+            "currency": currency,
+            "status": status,
+            "gross_amount": gross_amount,
+            "discount_amount": discount_amount,
+            "net_amount": net_amount,
+        }
+
+        existing = deduped.get(order_id)
+        if existing is None or cleaned["updated_at"] >= existing["updated_at"]:
+            deduped[order_id] = cleaned
+
+    valid = sorted(deduped.values(), key=lambda r: (r["order_date"], r["order_id"]))
+    return SilverSplitResult(valid_records=valid, quarantined_records=quarantined)
+
+
+def aggregate_silver_to_gold(silver_orders: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Aggregate COMPLETED Silver orders into Gold daily revenue metrics.
+
+    DECISION: Only COMPLETED orders contribute to revenue KPIs; CANCELLED and
+    REFUNDED orders remain queryable in Silver for operational audits.
+    """
+    buckets: dict[tuple[str, str], dict[str, Any]] = defaultdict(
+        lambda: {"order_count": 0, "gross_revenue": 0.0, "net_revenue": 0.0}
+    )
+
+    for row in silver_orders:
+        if row.get("status") != "COMPLETED":
+            continue
+        key = (row["order_date"], row["currency"])
+        bucket = buckets[key]
+        bucket["order_count"] += 1
+        bucket["gross_revenue"] = round(bucket["gross_revenue"] + float(row["gross_amount"]), 2)
+        bucket["net_revenue"] = round(bucket["net_revenue"] + float(row["net_amount"]), 2)
+
+    gold_rows = [
+        {
+            "order_date": order_date,
+            "currency": currency,
+            "order_count": metrics["order_count"],
+            "gross_revenue": metrics["gross_revenue"],
+            "net_revenue": metrics["net_revenue"],
+        }
+        for (order_date, currency), metrics in sorted(buckets.items())
+    ]
+    return gold_rows

@@ -1,0 +1,29 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+
+# Node / Cockpit
+node_modules/
+apps/cockpit/dist/
+apps/cockpit/node_modules/
+
+# Databricks local state
+.databricks/
+
+# Whyloom local generated cache (canonical records in .whyloom/ ARE committed)
+.whyloom/cache/
+.whyloom/*.db
+.whyloom/*.sqlite*
+
+# Understand-Anything local scratch (knowledge-graph.json can be committed)
+.ua/intermediate/
+.ua/diff-overlay.json
+
+# OS / editors
+.DS_Store
+*.log
