@@ -1,0 +1,35 @@
+# Databricks Declarative Automation Bundle (DABs)
+# Serverless-first Medallion Data Factory Template
+bundle:
+  name: fabrica-dge-if-databricks
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog target catalog
+    default: dev_analytics
+  schema:
+    description: Unity Catalog target schema
+    default: orders_medallion
+  source_volume:
+    description: Unity Catalog volume containing raw landing files
+    default: /Volumes/dev_analytics/raw_landing/orders
+  warehouse_id:
+    description: Serverless SQL Warehouse ID (configure per workspace)
+    default: ""
+
+targets:
+  dev:
+    default: true
+    mode: development
+    variables:
+      catalog: dev_analytics
+      schema: orders_medallion_dev
+
+  prod:
+    mode: production
+    variables:
+      catalog: prod_analytics
+      schema: orders_medallion

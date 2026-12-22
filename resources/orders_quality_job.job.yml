@@ -1,0 +1,27 @@
+resources:
+  jobs:
+    orders_medallion_orchestrator:
+      name: "[${bundle.target}] Orders Medallion + DQ Gate"
+      environments:
+        - environment_key: default_serverless
+          spec:
+            client: "2"
+            dependencies:
+              - pyyaml>=6.0
+      tasks:
+        - task_key: run_orders_sdp
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.orders_medallion_sdp.id}
+            full_refresh: false
+
+        - task_key: run_data_quality_gate
+          depends_on:
+            - task_key: run_orders_sdp
+          environment_key: default_serverless
+          spark_python_task:
+            python_file: ../src/databricks_factory/quality/dq_runner.py
+            parameters:
+              - "--contract"
+              - "src/databricks_factory/contracts/orders_contract.yaml"
+              - "--mode"
+              - "ci"

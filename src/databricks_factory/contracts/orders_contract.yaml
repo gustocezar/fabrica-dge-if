@@ -1,0 +1,29 @@
+contract_version: "1.0"
+dataset:
+  name: gold_daily_orders_revenue
+  catalog: "${var.catalog}"
+  schema: "${var.schema}"
+  owner: data-engineering
+  medallion_layers:
+    bronze: bronze_orders_raw
+    silver: silver_orders_clean
+    gold: gold_daily_orders_revenue
+sla:
+  freshness_hours: 24
+  idempotent: true
+governance:
+  pii_columns:
+    - customer_email
+  pii_policy: hash_sha256_in_silver_exclude_in_gold
+schema:
+  silver:
+    primary_key: [order_id]
+    not_null: [order_id, customer_id, order_date, currency, net_amount]
+    allowed_statuses: [COMPLETED, REFUNDED, CANCELLED]
+    min_net_amount: 0.0
+  gold:
+    primary_key: [order_date, currency]
+    not_null: [order_date, currency, order_count, gross_revenue, net_revenue]
+quality_thresholds:
+  max_quarantine_ratio: 0.05
+  reconciliation_tolerance: 0.001

@@ -1,0 +1,19 @@
+resources:
+  pipelines:
+    orders_medallion_sdp:
+      name: "[${bundle.target}] Orders Medallion SDP"
+      catalog: ${var.catalog}
+      target: ${var.schema}
+      serverless: true
+      photon: true
+      continuous: false
+      development: true
+      channel: current
+      root_path: ../src/databricks_factory/pipelines
+      libraries:
+        - glob:
+            include: ../src/databricks_factory/pipelines/**
+      configuration:
+        source_volume: ${var.source_volume}
+        target_catalog: ${var.catalog}
+        target_schema: ${var.schema}

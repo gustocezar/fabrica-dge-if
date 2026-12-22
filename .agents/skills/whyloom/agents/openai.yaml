@@ -1,0 +1,4 @@
+interface:
+  display_name: "Whyloom"
+  short_description: "Recover project rationale and onboarding"
+  default_prompt: "Use $whyloom to gather project reasoning, resolve pending onboarding, and prepare this task safely."
