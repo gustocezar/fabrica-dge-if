@@ -1,0 +1,54 @@
+name: CI — DGE-IF Databricks Quality, FinOps & Governance
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-factory:
+    name: L1/L2 Proofs, FinOps Gate & Secrets Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install CI dependencies
+        run: |
+          pip install pytest pyyaml
+          npm ci --no-audit --no-fund
+
+      - name: L1 — Validate Delivery Graph
+        run: npx dge validate
+
+      - name: L2 — Pytest Medallion & FinOps
+        run: PYTHONPATH=src pytest -v
+
+      - name: L2 — Data Quality & Reconciliation Gate
+        run: |
+          PYTHONPATH=src python src/databricks_factory/quality/dq_runner.py \
+            --contract src/databricks_factory/contracts/orders_contract.yaml \
+            --mode ci
+
+      - name: FinOps — Serverless & Cost Guardrails Gate
+        run: |
+          PYTHONPATH=src python src/databricks_factory/finops/finops_gate.py \
+            --repo-root . \
+            --budget src/databricks_factory/contracts/finops_budget.yaml
+
+      - name: Security — Hardcoded Secrets Scanner
+        run: bash .github/hooks/secrets-scanner/scan-secrets.sh

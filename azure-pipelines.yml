@@ -1,0 +1,113 @@
+# Azure DevOps CI/CD Pipeline — Fábrica Agêntica DGE-IF (Databricks + FinOps)
+# Follows WIF (Workload Identity Federation) / Service Connection best practices (zero hardcoded PATs).
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "22.x"
+
+stages:
+  - stage: Validate_L1_L2_And_FinOps
+    displayName: "Stage 1 — Provas L1/L2, Governança DGE-IF & FinOps Gate"
+    jobs:
+      - job: QualityAndGovernanceGate
+        displayName: "DGE, Whyloom, Pytest, DQ, FinOps & Secrets Gate"
+        steps:
+          - task: UsePythonVersion@0
+            displayName: "Setup Python $(PYTHON_VERSION)"
+            inputs:
+              versionSpec: "$(PYTHON_VERSION)"
+
+          - task: NodeTool@0
+            displayName: "Setup Node $(NODE_VERSION)"
+            inputs:
+              versionSpec: "$(NODE_VERSION)"
+
+          - script: |
+              pip install pytest pyyaml
+              npm ci --no-audit --no-fund
+            displayName: "Install CI test dependencies"
+
+          - script: |
+              npx dge validate
+            displayName: "L1 — Validate Delivery Graph (graph.json)"
+
+          - script: |
+              PYTHONPATH=src pytest -v
+            displayName: "L2 — Run Medallion & FinOps Unit Tests"
+
+          - script: |
+              PYTHONPATH=src python src/databricks_factory/quality/dq_runner.py \
+                --contract src/databricks_factory/contracts/orders_contract.yaml \
+                --mode ci
+            displayName: "L2 — Run Data Quality & Financial Reconciliation Gate"
+
+          - script: |
+              PYTHONPATH=src python src/databricks_factory/finops/finops_gate.py \
+                --repo-root . \
+                --budget src/databricks_factory/contracts/finops_budget.yaml
+            displayName: "FinOps — Validate Serverless & Cost Guardrails"
+
+          - script: |
+              bash .github/hooks/secrets-scanner/scan-secrets.sh
+            displayName: "Security — Scan for Hardcoded Secrets"
+
+          - script: |
+              npx dge sync ado \
+                --org "$(ADO_ORG)" \
+                --project "$(ADO_PROJECT)" \
+                --area "$(ADO_AREA)" \
+                --iteration "$(ADO_ITERATION)" || true
+            displayName: "Azure Boards — Generate Reviewable Dry-Run Sync Payload"
+            condition: and(succeeded(), ne(variables['ADO_ORG'], ''))
+
+  - stage: Databricks_Bundle_Validate
+    displayName: "Stage 2 — Databricks DABs Strict Validate (Dev)"
+    dependsOn: Validate_L1_L2_And_FinOps
+    condition: and(succeeded(), ne(variables['DATABRICKS_HOST'], ''))
+    jobs:
+      - job: DABsValidate
+        displayName: "Validate DABs Bundle in Strict Mode"
+        steps:
+          - script: |
+              curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+              databricks bundle validate --strict --target dev
+            displayName: "L1 — Databricks Bundle Validate (--strict)"
+            env:
+              DATABRICKS_HOST: $(DATABRICKS_HOST)
+              DATABRICKS_CLIENT_ID: $(DATABRICKS_CLIENT_ID)
+              DATABRICKS_CLIENT_SECRET: $(DATABRICKS_CLIENT_SECRET)
+
+  - stage: Databricks_Deploy_Prod
+    displayName: "Stage 3 — Deploy Databricks Bundle (Prod — Aprovação Manual)"
+    dependsOn: Databricks_Bundle_Validate
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['DATABRICKS_HOST_PROD'], ''))
+    jobs:
+      - deployment: DeployProd
+        displayName: "Deploy DABs to Production"
+        environment: "databricks-prod"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - script: |
+                    curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+                    databricks bundle deploy --target prod
+                  displayName: "Deploy Production DABs Bundle"
+                  env:
+                    DATABRICKS_HOST: $(DATABRICKS_HOST_PROD)
+                    DATABRICKS_CLIENT_ID: $(DATABRICKS_CLIENT_ID_PROD)
+                    DATABRICKS_CLIENT_SECRET: $(DATABRICKS_CLIENT_SECRET_PROD)

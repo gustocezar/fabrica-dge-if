@@ -2,18 +2,18 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.0.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.1.0)</h1>
 
 <p align="center">
-  <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes e conclusão provada por evidências físicas.</strong>
+  <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps e conclusão provada por evidências físicas.</strong>
 </p>
 
 <p align="center">
-  <img alt="Release v1.0.0" src="https://img.shields.io/badge/Release-v1.0.0%20Validated-3FB950?style=flat-square" />
+  <img alt="Release v1.1.0" src="https://img.shields.io/badge/Release-v1.1.0%20DevOps%20%2B%20FinOps-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
-  <img alt="DEM-001 4/4 Done" src="https://img.shields.io/badge/Piloto%20DEM--001-4%2F4%20Nodes%20Proven-00D4FF?style=flat-square" />
+  <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
+  <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
   <img alt="Cockpit React + Vite" src="https://img.shields.io/badge/Cockpit-localhost%3A4175-A78BFA?style=flat-square" />
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square" />
 </p>
 
 ---
@@ -57,9 +57,11 @@ flowchart LR
         DAB --> MED["Medallion Pipeline<br/>Bronze → Silver (PII SHA-256) → Gold"]
     end
 
-    subgraph L5["Layer 5 • Provas Físicas, Handoff & Versão"]
-        MED --> PRV["dge evidence run<br/>L1 DABs · L2 Pytest · L2 DQ Gate"]
-        PRV -->|4/4 done| REV["/dge-review + /dge-compound<br/>whyloom accept + secrets-scanner"]
+    subgraph L5["Layer 5 • Provas Físicas, DevOps (Azure DevOps / GH), FinOps & Handoff"]
+        MED --> PRV["dge evidence run<br/>L1 DABs · L2 Pytest · L2 DQ · FinOps Gate"]
+        PRV -->|4/4 done| CI["DevOps CI/CD<br/>azure-pipelines.yml (WIF) / GitHub Actions<br/>+ Azure Boards Sync (ado.json)"]
+        CI --> FIN["FinOps Monitoring<br/>system.billing.usage + Token Budget"]
+        CI --> REV["/dge-review + /dge-compound<br/>whyloom accept + secrets-scanner"]
         REV --> BS["Brief-Spec<br/>Outcome Brief + PDF/Teams/Slack"]
         REV --> AF["Archflow + archive-delivery.sh<br/>docs/architecture/vYYYY-MM-DD-DEM-id/"]
         AF -. "projeção visual ao vivo" .-> UI
@@ -76,7 +78,7 @@ flowchart LR
 | **Layer 2 — Governança & Orquestração** | Controlar fronteira de decisão humana e máquina de estados do grafo com provas obrigatórias. | Intentwise (`validate_contract.py`), Delivery Graph (`dge` CLI, 10 `/dge-*` skills, `graph.json`, ADO/Linear dry-run) | `.intentwise/`, `delivery-graph/graph.json`, `delivery-graph/demands/`, `delivery-graph/sync/` |
 | **Layer 3 — Agentes, Skills & Memória** | Injetar conhecimento técnico Databricks, memória arquitetural determinística e deliberação estruturada. | Whyloom, `databricks-specialist`, Copilot Collection (`/ultrathink`, `/code-review`, `/simplify`), Understand-Anything (opt) | `.whyloom/`, `whyloom.yaml`, `.github/agents/`, `.github/skills/`, `.github/instructions/`, `.agents/skills/` |
 | **Layer 4 — Engenharia Databricks** | Definir infraestrutura declarativa Serverless, pipelines Medallion, jobs e contratos de dados YAML. | Databricks DABs, Spark Declarative Pipelines (`pyspark.pipelines`), Unity Catalog, transformações puras | `databricks.yml`, `resources/*.yml`, `src/databricks_factory/` |
-| **Layer 5 — Provas, Segurança & Paralelismo** | Provar qualidade L1–L3, barrar vazamento de segredos, auditar KBs e evitar colisões entre agentes. | `pytest`, `dq_runner.py`, `databricks bundle validate --strict`, `secrets-scanner`, `kb-staleness-warning`, `AgentDash` | `tests/`, `delivery-graph/demands/*/evidence/`, `.github/hooks/`, `scripts/archive-delivery.sh` |
+| **Layer 5 — Provas, DevOps, FinOps & Segurança** | Provar qualidade L1–L3, automatizar CI/CD (**Azure DevOps** / GitHub Actions), controlar custos DBU + tokens LLM (**FinOps**) e barrar segredos. | `pytest`, `dq_runner.py`, `finops_gate.py`, `billing_queries.sql`, `azure-pipelines.yml`, `ci-dge-if.yml`, `azure-devops-specialist`, `databricks-finops-specialist`, `secrets-scanner`, `AgentDash` | `tests/`, `delivery-graph/demands/*/evidence/`, `src/databricks_factory/finops/`, `azure-pipelines.yml`, `.github/workflows/`, `.github/hooks/` |
 
 ---
 
@@ -94,6 +96,8 @@ Toda comunicação entre módulos acontece por **artefatos versionados no Git ou
 | **6** | **Motor de Provas** | `evidence/NODE-<id>/` (`evidence.json`, `verification.md`, `EVD-*.json`) | **Delivery Graph (`dge done`) + `/dge-review`** | Comprovação física exigida pelo motor para liberar transição `verified → done`. |
 | **7** | **DGE + Whyloom** | `review-*.md`, `learnings/*.md`, `sync/ado.json`, `.whyloom/decisions/DEC-*.md` | **Brief-Spec + Azure DevOps** | Provas `[direct/pass]` para o `Outcome Brief` e payload de sincronização de Work Items. |
 | **8** | **Archflow + Archive** | `docs/architecture/vYYYY-MM-DD-DEM-<id>/` (walkthrough, status, whyloom-map) | **Cockpit DGE-IF + Git** | Visualização unificada nas abas do Cockpit + histórico imutável no repositório. |
+| **9** | **DevOps (`azure-pipelines.yml` / `ci-dge-if.yml`)** | Execução CI/CD (L1 DABs, L2 Pytest/DQ, FinOps Gate, Secrets, `ado.json`) + Deploy Prod com aprovação | **Azure Boards / Repos / Databricks Prod** | Bloqueia PRs fora de padrão, sincroniza Work Items (`/azure-devops-task`) e promove bundles via WIF/OAuth M2M. |
+| **10** | **FinOps (`finops_gate.py` + `billing_queries.sql`)** | Relatório JSON de guardrails (`finops_budget.yaml`) + SQL `system.billing.usage` | **CI/CD Gate + Databricks AI/BI Alerts** | Barra clusters classic/continuous indevidos antes do deploy e monitora DBU/USD por `cost_center` e orçamento de tokens por demanda. |
 
 *(Detalhamento completo em [docs/ARCHITECTURE-LAYERS-IO.md](docs/ARCHITECTURE-LAYERS-IO.md).)*
 
@@ -116,6 +120,8 @@ Toda comunicação entre módulos acontece por **artefatos versionados no Git ou
 | **L4** | **Databricks DABs Serverless (`databricks.yml` + `resources/*.yml`)** | Declarar pipelines SDP e Jobs Serverless parametrizados por ambiente (`dev`/`prod`) no Unity Catalog. | Deploy reproduzível, governado no Git e sem configuração manual clicada em UI. | `databricks bundle validate --strict --target dev` → **`Validation OK!`** em `dbx-workshop`. | ✅ Validado |
 | **L4** | **Medallion Bronze→Silver→Gold (`orders_sdp.py`, `orders_medallion.py`, `orders_contract.yaml`)** | Ingerir JSON via Auto Loader, deduplicar por `updated_at`, aplicar SHA-256 em PII e agregar receita Gold. | Separa lógica testável (L2 em milissegundos) da execução em nuvem (L3 Serverless). | Transformações idempotentes, PII mascarado e contrato YAML versionado. | ✅ Validado |
 | **L5** | **Provas L2 (`pytest` + `dq_runner.py`)** | Provar regras de negócio, quarentena `<= 5%`, zero PII e reconciliação financeira `Silver == Gold`. | Garante integridade dos números antes de qualquer execução ou publicação em workspace. | `pytest` **4/4 passed** + `dq_runner.py` **`passed: true`** (`330.0 == 330.0`). | ✅ Validado |
+| **L5** | **DevOps — Azure DevOps (`azure-pipelines.yml`, `azure-devops-specialist`, `/azure-devops-task`, `dge sync ado`) + GitHub Actions** | Integrar CI/CD multi-stage com WIF (sem PATs), ingestão de Work Items no Intentwise, sincronização de Tasks no Azure Boards e validação automática em PR. | Permite rodar a fábrica no ecossistema corporativo **Azure DevOps** ou **GitHub**, com aprovação manual antes de Prod. | `azure-pipelines.yml` + `ci-dge-if.yml` + `delivery-graph/sync/ado.json` + botão **Azure DevOps Sync** no Cockpit. | ✅ Ativo *(creds CI: ⚙️)* |
+| **L5** | **FinOps — Databricks Cloud + Agêntico (`finops_gate.py`, `finops_budget.yaml`, `billing_queries.sql`, `databricks-finops-specialist`)** | Aplicar guardrails de custo DBU (Serverless obrigatório, sem `continuous: true` em dev, tags `cost_center`, `system.billing.usage`) e teto de tokens LLM por demanda. | Evita explosão de custo em nuvem (clusters ociosos) e desperdício de tokens de IA via `whyloom context --compact` + roteamento por risco. | `finops_gate.py` **`passed: true`** (5/5 `pytest`), SQL de chargeback pronto e botão **Rodar FinOps Gate** no Cockpit. | ✅ Validado |
 | **L5** | **Segurança & Paralelismo (`secrets-scanner`, `kb-staleness-warning`, `AgentDash`)** | Bloquear segredos hardcoded, alertar KBs > 90 dias e detectar colisões entre agentes em `git worktrees`. | Mitiga vazamento de credenciais, código obsoleto e conflitos de merge em paralelo. | `secrets-scanner` 0 achados; alerta de KBs auditado em `RELEASE-v1.0-AUDIT.md`. | ✅ Ativo *(AgentDash: 🔌)* |
 
 ---
