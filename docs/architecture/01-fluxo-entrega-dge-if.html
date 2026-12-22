@@ -401,6 +401,64 @@
     </div>
   </section>
 
+  <!-- SLIDE 6 (FLUXOGRAMA ANIMADO + GUARD ARCHFLOW + BIBLIOGRAFIA) -->
+  <section class="slide" data-slide="5">
+    <div class="eyebrow">Fluxograma Animado • Proteção Archflow &amp; Bibliografia (MIT)</div>
+    <h2>Fluxo Contínuo com Guard Anti-Sobrescrita &amp; Créditos</h2>
+    <div class="card" style="padding:14px;margin-bottom:14px">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 170" width="100%" role="img" aria-label="Fluxograma animado DGE-IF">
+        <defs>
+          <style>
+            .dflow { stroke-dasharray: 9 7; animation: dmove 1.3s linear infinite; }
+            .dfeed { stroke-dasharray: 6 6; animation: drev 2.2s linear infinite; }
+            @keyframes dmove { from { stroke-dashoffset: 32; } to { stroke-dashoffset: 0; } }
+            @keyframes drev { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 24; } }
+          </style>
+          <marker id="dm1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#00d4ff"/></marker>
+          <marker id="dm2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#ff6b35"/></marker>
+          <marker id="dm3" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#3fb950"/></marker>
+          <marker id="dm4" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#fbbf24"/></marker>
+        </defs>
+        <rect x="8" y="14" width="246" height="84" rx="10" fill="#131c2e" stroke="#00d4ff" stroke-width="2"/>
+        <text x="20" y="38" fill="#00d4ff" font-size="11" font-weight="800">FASE 1 • INTENÇÃO</text>
+        <text x="20" y="58" fill="#e6edf7" font-size="12">Whyloom + /intentwise</text>
+        <text x="20" y="78" fill="#8fa1bc" font-size="11">Approve &amp; Defer → ready/</text>
+        <line x1="254" y1="56" x2="292" y2="56" stroke="#00d4ff" stroke-width="2.5" class="dflow" marker-end="url(#dm1)"/>
+
+        <rect x="294" y="14" width="246" height="84" rx="10" fill="#1c1510" stroke="#ff6b35" stroke-width="2"/>
+        <text x="306" y="38" fill="#ff6b35" font-size="11" font-weight="800">FASE 2 • GATES 1 &amp; 2</text>
+        <text x="306" y="58" fill="#e6edf7" font-size="12">/ultrathink + /dge-deliver</text>
+        <text x="306" y="78" fill="#8fa1bc" font-size="11">graph.json + ADO Link</text>
+        <line x1="540" y1="56" x2="578" y2="56" stroke="#ff6b35" stroke-width="2.5" class="dflow" marker-end="url(#dm2)"/>
+
+        <rect x="580" y="14" width="246" height="84" rx="10" fill="#16142a" stroke="#a78bfa" stroke-width="2"/>
+        <text x="592" y="38" fill="#a78bfa" font-size="11" font-weight="800">FASE 3 • PROVAS &amp; FINOPS</text>
+        <text x="592" y="58" fill="#e6edf7" font-size="12">DABs Strict · Pytest · DQ</text>
+        <text x="592" y="78" fill="#8fa1bc" font-size="11">FinOps Gate + Azure CI</text>
+        <line x1="826" y1="56" x2="864" y2="56" stroke="#3fb950" stroke-width="2.5" class="dflow" marker-end="url(#dm3)"/>
+
+        <rect x="866" y="14" width="246" height="84" rx="10" fill="#112119" stroke="#3fb950" stroke-width="2"/>
+        <text x="878" y="38" fill="#3fb950" font-size="11" font-weight="800">FASE 4 • ARCHFLOW GUARD</text>
+        <text x="878" y="58" fill="#e6edf7" font-size="12">validate-archflow + archive</text>
+        <text x="878" y="78" fill="#8fa1bc" font-size="11">Brief-Spec + Status Semanal</text>
+
+        <path d="M 989 98 L 989 142 L 131 142 L 131 102" fill="none" stroke="#fbbf24" stroke-width="2" class="dfeed" marker-end="url(#dm4)"/>
+        <rect x="330" y="128" width="460" height="26" rx="13" fill="#1c160b" stroke="#f59e0b"/>
+        <text x="352" y="145" fill="#fde68a" font-size="11.5" font-weight="700">↻ dge learnings --about + whyloom accept retroalimentam novas demandas</text>
+      </svg>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Proteção Obrigatória do Archflow</h3>
+        <p>Como todos os comandos <code>/archflow*</code> sobrescrevem <code>architecture-diagram.html</code>, o guard <code>validate-archflow-versioning.py</code> checa SHA-256 e bloqueia antes de perder versões — e <code>archive-delivery.sh</code> versiona automaticamente (<code>-r2/-r3</code>) sem sobrescrever.</p>
+      </div>
+      <div class="card">
+        <h3>Licença MIT &amp; Bibliografia (<code>CREDITS.md</code>)</h3>
+        <p>Créditos integrais aos projetos MIT integrados: <strong>rafaelolsr</strong> (<code>delivery-graph</code>, <code>intentwise</code>, <code>whyloom</code>, <code>copilot-collection</code>, <code>archflow</code>, <code>agentdash</code>), <strong>luanmorenommaciel</strong> (<code>brief-spec</code>), <strong>KnowifyLab</strong> (<code>Understand-Anything</code>) e <strong>Databricks</strong> (DABs/SDP/FinOps).</p>
+      </div>
+    </div>
+  </section>
+
   <script>
     const phases = [
       {

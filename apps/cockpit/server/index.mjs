@@ -112,6 +112,11 @@ function buildSnapshot() {
     weeklyExec: existsSync(latestWeeklyExec),
   };
 
+  const archflowGuard = {
+    hasUnarchivedRoot: existsSync(archflowRoot),
+    status: existsSync(archflowRoot) ? 'NEEDS_VERSIONING' : 'CLEAN',
+  };
+
   return {
     generatedAt: new Date().toISOString(),
     repoRoot: REPO_ROOT,
@@ -123,6 +128,7 @@ function buildSnapshot() {
     adoSync,
     recentCommits,
     weekly,
+    archflowGuard,
     rawNotes,
     archSnapshots,
     databricks: {
@@ -192,6 +198,12 @@ async function handleAction(body) {
       return runCommand('bash', ['scripts/compound-and-refresh.sh']);
     case 'weekly-generate':
       return runCommand(py, ['scripts/generate-weekly-status.py', '--repo-root', '.', '--days', '7']);
+    case 'archflow-guard':
+      return runCommand(py, ['scripts/validate-archflow-versioning.py', '--repo-root', '.']);
+    case 'archflow-archive': {
+      const demId = String(param || 'DEM-001').replace(/[^A-Za-z0-9_-]/g, '') || 'DEM-001';
+      return runCommand('bash', ['scripts/archive-delivery.sh', demId, 'slides']);
+    }
     case 'dabs-validate':
       return runCommand('databricks', ['bundle', 'validate', '--strict', '--target', 'dev']);
     default:

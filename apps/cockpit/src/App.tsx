@@ -38,6 +38,10 @@ type Snapshot = {
     technicalMarkdown: string;
     weeks: string[];
   };
+  archflowGuard?: {
+    hasUnarchivedRoot: boolean;
+    status: string;
+  };
   rawNotes: FileEntry[];
   archSnapshots: string[];
   databricks: {
@@ -386,12 +390,23 @@ export default function App() {
         {tab === 'phase4' && (
           <div className="grid-2">
             <div className="card">
-              <h3>4A. Visualização Medallion & Versionamento Rígido</h3>
+              <h3>4A. Visualização Medallion &amp; Guard de Versionamento Archflow</h3>
+              {snapshot?.archflowGuard?.hasUnarchivedRoot && (
+                <div style={{ background: 'rgba(251,191,36,0.14)', border: '1px solid var(--amber)', borderRadius: 8, padding: 10, marginBottom: 10, fontSize: 12 }}>
+                  <strong>⚠️ Atenção (Sobrescrita Archflow):</strong> existe um <code>architecture-diagram.html</code> na raiz ainda não versionado! Arquive antes de rodar outro comando <code>/archflow*</code>.
+                </div>
+              )}
               <PromptRow text="/archflow-walkthrough" />
               <PromptRow text="/archflow-slides" />
               <PromptRow text="./scripts/archive-delivery.sh DEM-001 walkthrough" />
               <div className="btn-row" style={{ marginTop: 10 }}>
-                <button className="btn primary" disabled={loading} onClick={() => runAction('whyloom-map', 'Gerar Mapa Whyloom')}>
+                <button className="btn primary" disabled={loading} onClick={() => runAction('archflow-guard', 'Validar Versionamento Archflow')}>
+                  Validar Guard Archflow
+                </button>
+                <button className="btn primary" disabled={loading} onClick={() => runAction('archflow-archive', 'Arquivar Archflow (DEM-001)', 'DEM-001')}>
+                  Versionar &amp; Arquivar Agora
+                </button>
+                <button className="btn" disabled={loading} onClick={() => runAction('whyloom-map', 'Gerar Mapa Whyloom')}>
                   Atualizar Mapa Whyloom HTML
                 </button>
               </div>
