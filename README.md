@@ -2,18 +2,18 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.1.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.2.0)</h1>
 
 <p align="center">
-  <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps e conclusão provada por evidências físicas.</strong>
+  <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
 </p>
 
 <p align="center">
-  <img alt="Release v1.1.0" src="https://img.shields.io/badge/Release-v1.1.0%20DevOps%20%2B%20FinOps-3FB950?style=flat-square" />
+  <img alt="Release v1.2.0" src="https://img.shields.io/badge/Release-v1.2.0%20Full%20Operations-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
-  <img alt="Cockpit React + Vite" src="https://img.shields.io/badge/Cockpit-localhost%3A4175-A78BFA?style=flat-square" />
+  <img alt="Weekly Status Auto" src="https://img.shields.io/badge/Status%20Semanal-Gest%C3%A3o%20%2B%20T%C3%A9cnico-00D4FF?style=flat-square" />
 </p>
 
 ---
@@ -107,7 +107,10 @@ Toda comunicação entre módulos acontece por **artefatos versionados no Git ou
 
 | Layer | Funcionalidade / Módulo | Para que serve | Qual o impacto | Resultado esperado | Status v1.0 |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| **L1** | **Cockpit DGE-IF (`apps/cockpit/`)** | Conduzir visualmente as 4 Fases em `localhost:4175`, rodar ações seguras e embutir DGE Viewer, Whyloom Map e Archflow. | Elimina atrito de terminal para analistas/gestores mantendo 100% do estado no Git. | Esteira visual funcionando sobre o estado real de `DEM-001` sem banco paralelo. | ✅ Validado |
+| **L1** | **Cockpit DGE-IF (`apps/cockpit/`)** | Conduzir visualmente as 4 Fases, **Onboarding Brownfield**, **Histórico & Vínculo Azure DevOps**, **Status Semanal** e visuais HTML em `localhost:4175`. | Elimina atrito de terminal para analistas/gestores mantendo 100% do estado no Git. | Esteira visual completa + abas *Histórico & ADO*, *Status Semanal* e *Visuais Unificados*. | ✅ Validado |
+| **L1** | **Status Semanal Automático (`scripts/generate-weekly-status.py`)** | Consolidar Git + DGE + Intentwise + Whyloom + FinOps + ADO em **Slides Executivos HTML (Gestão)** + **Relatório Técnico (Brief-Spec Orient)**. | Elimina montagem manual de status semanal e garante métricas 100% ancoradas em provas físicas. | `docs/reports/weekly/YYYY-Www/weekly-executive-slides.html` e `weekly-technical-status.md` em 1 clique. | ✅ Validado |
+| **L2** | **Vínculo Bidirecional Azure DevOps (`scripts/ado-link-sync.py` + `dge sync ado` + `/azure-devops-task`)** | Vincular nós DGE a um `Parent PBI ID` e a `ado_task_id` reais (via UI, MCP ou REST/WIF) alternando automaticamente para `update` sem duplicar cards. | Conecta o grafo técnico do Git aos boards corporativos do Azure DevOps sem perder autoridade única. | `delivery-graph/sync/ado.json` + `graph.json` sincronizados com IDs reais e testados (`pytest`). | ✅ Validado |
+| **L3** | **Onboarding Brownfield & Loop de Aprendizado (`onboard-existing.sh`, `compound-and-refresh.sh`, `dge learnings --about`)** | Mapear repos legados sem LLM na 1ª passada e retroalimentar novas demandas e o grafo Whyloom com lições anteriores. | Acelera entrada em projetos existentes e impede repetir erros já corrigidos (ex.: DABs `--strict`). | `npx dge learnings --about "databricks dabs"` retorna lições com tags e atualiza grafo/mapa. | ✅ Validado |
 | **L1** | **Brief-Spec (`0.6.0`) — `Outcome Brief` & `notify`** | Padronizar fechamento em 7 campos (`DONE` exige `[direct/pass]`), exportar HTML/PDF/MP3 e alertar Slack/Teams. | Acaba com relatórios vagos/alucinados e reduz tempo de leitura executiva para ~30s. | `DEM-001-outcome-brief.md` validado (`VALID`) + `brief-spec doctor` 8/8 PASS. | ✅ Validado *(alertas: ⚙️)* |
 | **L1** | **Archflow (4 modos + `archive-delivery.sh`)** | Gerar slides, diagramas animados e walkthrough Medallion regra-a-regra, arquivando por data/demanda. | Documentação arquitetural nunca fica defasada nem sobrescreve entregas passadas. | Snapshot imutável `docs/architecture/v2026-12-22-DEM-001/` no Git. | ✅ Validado |
 | **L2** | **Intentwise (`intentwise/v0.4` + `validate_contract.py`)** | Transformar pedido bruto em contrato com fronteira de decisão e critérios L1–L3 antes de codar. | Evita construir o pipeline errado por requisito ambíguo ou falta de regra de PII/SLA. | `.intentwise/completed/IW-001-medallion-orders.md` passando `validate_contract.py`. | ✅ Validado |
