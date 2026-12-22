@@ -28,6 +28,8 @@ type Snapshot = {
   archSnapshots: string[];
   databricks: {
     hasBundle: boolean;
+    hasAzurePipelines?: boolean;
+    hasFinOpsBudget?: boolean;
     contracts: FileEntry[];
     resources: FileEntry[];
   };
@@ -188,6 +190,7 @@ export default function App() {
             <button className="btn" disabled={loading} onClick={() => runAction('dge-validate', 'DGE Validate')}>Validar Grafo</button>
             <button className="btn" disabled={loading} onClick={() => runAction('pytest', 'Pytest L2')}>Rodar Pytest (L2)</button>
             <button className="btn primary" disabled={loading} onClick={() => runAction('dq-gate', 'Data Quality Gate')}>Rodar DQ Gate</button>
+            <button className="btn primary" disabled={loading} onClick={() => runAction('finops-gate', 'FinOps Gate')}>Rodar FinOps Gate</button>
           </div>
         </div>
 
@@ -304,8 +307,14 @@ export default function App() {
               <div className="btn-row">
                 <button className="btn primary" disabled={loading} onClick={() => runAction('pytest', 'L2 Pytest')}>L2: Pytest Medallion</button>
                 <button className="btn primary" disabled={loading} onClick={() => runAction('dq-gate', 'L2/L3 DQ Gate')}>L2/L3: DQ Contract Gate</button>
+                <button className="btn primary" disabled={loading} onClick={() => runAction('finops-gate', 'FinOps Gate')}>FinOps: Serverless & Budget</button>
+                <button className="btn" disabled={loading} onClick={() => runAction('ado-sync', 'Azure DevOps Sync (Dry-Run)')}>Azure DevOps: Sync Dry-Run</button>
+                <button className="btn" disabled={loading} onClick={() => runAction('secrets-scan', 'Secrets Scanner')}>Segurança: Scan Segredos</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('dabs-validate', 'L1 DABs Validate')}>L1: DABs Validate</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('whyloom-index', 'Whyloom Re-index')}>Reindexar Whyloom</button>
+              </div>
+              <div style={{ marginTop: 12 }} className="muted">
+                DevOps CI/CD: {snapshot?.databricks.hasAzurePipelines ? 'azure-pipelines.yml + GitHub Actions' : 'Não configurado'} • FinOps Policy: {snapshot?.databricks.hasFinOpsBudget ? 'finops_budget.yaml' : 'Ausente'}
               </div>
             </div>
             <div className="card">

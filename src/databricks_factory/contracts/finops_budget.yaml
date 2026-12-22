@@ -1,0 +1,24 @@
+finops_version: "1.0"
+owner: data-platform-finops
+cost_center: CC-DATA-ANALYTICS
+project: fabrica-dge-if-databricks
+
+required_tags:
+  - cost_center
+  - project
+  - owner
+  - environment
+
+databricks_guardrails:
+  require_serverless_default: true
+  disallow_continuous_in_dev: true
+  max_daily_dbu_dev: 25
+  max_monthly_usd_dev: 300
+  max_monthly_usd_prod: 2500
+  alert_threshold_pct: 80
+
+agentic_token_guardrails:
+  prefer_whyloom_compact_context: true
+  require_tiered_model_routing: true
+  max_estimated_usd_per_demand: 15.0
+  understand_anything_policy: "on_demand_brownfield_only"

@@ -88,6 +88,8 @@ function buildSnapshot() {
     archSnapshots,
     databricks: {
       hasBundle: existsSync(join(REPO_ROOT, 'databricks.yml')),
+      hasAzurePipelines: existsSync(join(REPO_ROOT, 'azure-pipelines.yml')),
+      hasFinOpsBudget: existsSync(join(REPO_ROOT, 'src', 'databricks_factory', 'contracts', 'finops_budget.yaml')),
       contracts,
       resources,
     },
@@ -139,6 +141,12 @@ async function handleAction(body) {
       return runCommand(py, ['-m', 'pytest', '-v']);
     case 'dq-gate':
       return runCommand(py, ['src/databricks_factory/quality/dq_runner.py', '--contract', 'src/databricks_factory/contracts/orders_contract.yaml']);
+    case 'finops-gate':
+      return runCommand(py, ['src/databricks_factory/finops/finops_gate.py', '--repo-root', '.', '--budget', 'src/databricks_factory/contracts/finops_budget.yaml']);
+    case 'ado-sync':
+      return runCommand('npx', ['dge', 'sync', 'ado', '--org', 'databricks-factory', '--project', 'fabrica-dge-if', '--area', 'DataEngineering', '--iteration', 'Sprint-01']);
+    case 'secrets-scan':
+      return runCommand('bash', ['.github/hooks/secrets-scanner/scan-secrets.sh']);
     case 'dabs-validate':
       return runCommand('databricks', ['bundle', 'validate', '--strict', '--target', 'dev']);
     default:

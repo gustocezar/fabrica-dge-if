@@ -108,10 +108,10 @@
   <text x="348" y="470" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11.5">Bronze → Silver (PII SHA-256) → Gold</text>
 
   <rect x="606" y="426" width="254" height="60" rx="9" fill="#131c2e" stroke="#26344b"/>
-  <text x="620" y="449" fill="#c4b5fd" font-family="-apple-system,Inter,sans-serif" font-size="13" font-weight="700">Hooks &amp; Segurança</text>
-  <text x="620" y="470" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11.5">secrets-scanner • kb-staleness • AgentDash</text>
+  <text x="620" y="449" fill="#c4b5fd" font-family="-apple-system,Inter,sans-serif" font-size="13" font-weight="700">DevOps (Azure DevOps / GH)</text>
+  <text x="620" y="470" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11.5">azure-pipelines.yml • Boards • WIF • CI</text>
 
   <rect x="878" y="426" width="260" height="60" rx="9" fill="#131c2e" stroke="#26344b"/>
-  <text x="892" y="449" fill="#4ade80" font-family="-apple-system,Inter,sans-serif" font-size="13" font-weight="700">Onboarding Brownfield</text>
-  <text x="892" y="470" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11.5">Whyloom onboard + Understand-Anything</text>
+  <text x="892" y="449" fill="#4ade80" font-family="-apple-system,Inter,sans-serif" font-size="13" font-weight="700">FinOps &amp; Segurança</text>
+  <text x="892" y="470" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11.5">finops_gate • billing.usage • secrets-scan</text>
 </svg>
