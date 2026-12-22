@@ -5,12 +5,191 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-22T02:18:42.489Z",
-    "rev": 1
+    "updated_at": "2026-12-22T18:13:11.309Z",
+    "rev": 18
   },
-  "demands": [],
-  "requirements": [],
+  "demands": [
+    {
+      "id": "DEM-001",
+      "title": "Orders Medallion Databricks Pipeline (DEM-001)",
+      "source": "docs/raw_notes/DEM-001-medallion-orders.md",
+      "outcome": "Serverless DABs Medallion pipeline validated strict on dbx-workshop with L1-L2 proofs, PII SHA-256, and zero-error reconciliation",
+      "constraints": [],
+      "non_goals": []
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "demand_id": "DEM-001",
+      "statement": "Contrato Intentwise e bundle Databricks DABs validados em modo strict (dbx-workshop)",
+      "priority": "must",
+      "acceptance": [
+        "validate_contract.py exit 0 e databricks bundle validate --strict --target dev retorna Validation OK!"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 contract validator + DABs strict output"
+        ]
+      }
+    },
+    {
+      "id": "REQ-002",
+      "demand_id": "DEM-001",
+      "statement": "Transformacoes Silver deduplicam por updated_at, quarentenam invalidos e mascaram PII em SHA-256",
+      "priority": "must",
+      "acceptance": [
+        "pytest passa 100% em tests/test_orders_medallion.py"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 pytest test report"
+        ]
+      }
+    },
+    {
+      "id": "REQ-003",
+      "demand_id": "DEM-001",
+      "statement": "Tabela Gold agrega apenas pedidos COMPLETED e reconcilia receita liquida com Silver",
+      "priority": "must",
+      "acceptance": [
+        "dq_runner.py retorna passed=true com tolerancia <= 0.001 e zero PII"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 dq_runner JSON proof"
+        ]
+      }
+    },
+    {
+      "id": "REQ-004",
+      "demand_id": "DEM-001",
+      "statement": "Auditoria, memoria arquitetural Whyloom e Outcome Brief Brief-Spec validados",
+      "priority": "must",
+      "acceptance": [
+        "whyloom validate",
+        "whyloom doctor e brief-spec validate outcome passam com exit 0"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 governance & handoff validation"
+        ]
+      }
+    }
+  ],
   "gaps": [],
-  "tracks": [],
-  "nodes": []
+  "tracks": [
+    {
+      "id": "TRK-dabs-contracts",
+      "title": "DABs & Contracts"
+    },
+    {
+      "id": "TRK-medallion-transforms",
+      "title": "Medallion Transforms"
+    },
+    {
+      "id": "TRK-data-quality-gate",
+      "title": "Data Quality Gate"
+    },
+    {
+      "id": "TRK-governance-handoff",
+      "title": "Governance & Handoff"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "NODE-001",
+      "title": "Validar Contrato Intentwise e Bundle DABs (L1)",
+      "type": "implementation",
+      "track": "TRK-dabs-contracts",
+      "requirement_ids": [
+        "REQ-001"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "validate_contract.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-001/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-002",
+      "title": "Provar Transformacoes Medallion Bronze->Silver->Gold (L2)",
+      "type": "test",
+      "track": "TRK-medallion-transforms",
+      "requirement_ids": [
+        "REQ-002"
+      ],
+      "depends_on": [
+        "NODE-001"
+      ],
+      "status": "done",
+      "validation": {
+        "required": [
+          "pytest -v"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-002/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-003",
+      "title": "Executar Data Quality Gate & Reconciliacao Financeira (L2)",
+      "type": "test",
+      "track": "TRK-data-quality-gate",
+      "requirement_ids": [
+        "REQ-003"
+      ],
+      "depends_on": [
+        "NODE-002"
+      ],
+      "status": "done",
+      "validation": {
+        "required": [
+          "dq_runner.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-003/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-004",
+      "title": "Consolidar Whyloom, Auditoria e Outcome Brief (L2)",
+      "type": "review",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-004"
+      ],
+      "depends_on": [
+        "NODE-003"
+      ],
+      "status": "done",
+      "validation": {
+        "required": [
+          "brief-spec & whyloom validate"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-004/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    }
+  ]
 }

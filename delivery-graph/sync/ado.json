@@ -1,0 +1,531 @@
+{
+  "source_graph": "DGE-001",
+  "target": "ado",
+  "mode": "dry-run",
+  "updated_at": "2026-12-22T18:13:11.663Z",
+  "organization": "databricks-factory",
+  "project": "fabrica-dge-if",
+  "area_path": "DataEngineering",
+  "iteration_path": "Sprint-01",
+  "work_item_type": "Task",
+  "nodes": {
+    "NODE-001": {
+      "action": "create",
+      "ado_task_id": "dry-run:NODE-001",
+      "last_synced_status": "done",
+      "title": "[NODE-001] Validar Contrato Intentwise e Bundle DABs (L1)",
+      "dependency_task_ids": [],
+      "payload": {
+        "work_item_type": "Task",
+        "organization": "databricks-factory",
+        "project": "fabrica-dge-if",
+        "fields": {
+          "System.Title": "[NODE-001] Validar Contrato Intentwise e Bundle DABs (L1)",
+          "System.Description": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-001</p><p>Track: TRK-dabs-contracts</p><p>Requirements: REQ-001</p><h3>Dependencies</h3><ul><li>none</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>validate_contract.py</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-001/</p><p><!-- dge:managed --></p>",
+          "System.Tags": "dge; TRK-dabs-contracts; implementation; done; REQ-001",
+          "System.State": "Done",
+          "System.AreaPath": "DataEngineering",
+          "System.IterationPath": "Sprint-01"
+        },
+        "json_patch": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "[NODE-001] Validar Contrato Intentwise e Bundle DABs (L1)"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-001</p><p>Track: TRK-dabs-contracts</p><p>Requirements: REQ-001</p><h3>Dependencies</h3><ul><li>none</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>validate_contract.py</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-001/</p><p><!-- dge:managed --></p>"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "dge; TRK-dabs-contracts; implementation; done; REQ-001"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.State",
+            "value": "Done"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "DataEngineering"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "Sprint-01"
+          }
+        ],
+        "external_id": "DGE-001:NODE-001",
+        "dge": {
+          "graph_id": "DGE-001",
+          "node_id": "NODE-001",
+          "track": "TRK-dabs-contracts",
+          "requirement_ids": [
+            "REQ-001"
+          ],
+          "dependency_node_ids": [],
+          "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-001/"
+        },
+        "dependency_task_ids": []
+      }
+    },
+    "NODE-002": {
+      "action": "create",
+      "ado_task_id": "dry-run:NODE-002",
+      "last_synced_status": "done",
+      "title": "[NODE-002] Provar Transformacoes Medallion Bronze->Silver->Gold (L2)",
+      "dependency_task_ids": [],
+      "payload": {
+        "work_item_type": "Task",
+        "organization": "databricks-factory",
+        "project": "fabrica-dge-if",
+        "fields": {
+          "System.Title": "[NODE-002] Provar Transformacoes Medallion Bronze->Silver->Gold (L2)",
+          "System.Description": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-002</p><p>Track: TRK-medallion-transforms</p><p>Requirements: REQ-002</p><h3>Dependencies</h3><ul><li>NODE-001</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>pytest -v</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-002/</p><p><!-- dge:managed --></p>",
+          "System.Tags": "dge; TRK-medallion-transforms; test; done; REQ-002",
+          "System.State": "Done",
+          "System.AreaPath": "DataEngineering",
+          "System.IterationPath": "Sprint-01"
+        },
+        "json_patch": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "[NODE-002] Provar Transformacoes Medallion Bronze->Silver->Gold (L2)"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-002</p><p>Track: TRK-medallion-transforms</p><p>Requirements: REQ-002</p><h3>Dependencies</h3><ul><li>NODE-001</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>pytest -v</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-002/</p><p><!-- dge:managed --></p>"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "dge; TRK-medallion-transforms; test; done; REQ-002"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.State",
+            "value": "Done"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "DataEngineering"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "Sprint-01"
+          }
+        ],
+        "external_id": "DGE-001:NODE-002",
+        "dge": {
+          "graph_id": "DGE-001",
+          "node_id": "NODE-002",
+          "track": "TRK-medallion-transforms",
+          "requirement_ids": [
+            "REQ-002"
+          ],
+          "dependency_node_ids": [
+            "NODE-001"
+          ],
+          "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-002/"
+        },
+        "dependency_task_ids": []
+      }
+    },
+    "NODE-003": {
+      "action": "create",
+      "ado_task_id": "dry-run:NODE-003",
+      "last_synced_status": "done",
+      "title": "[NODE-003] Executar Data Quality Gate & Reconciliacao Financeira (L2)",
+      "dependency_task_ids": [],
+      "payload": {
+        "work_item_type": "Task",
+        "organization": "databricks-factory",
+        "project": "fabrica-dge-if",
+        "fields": {
+          "System.Title": "[NODE-003] Executar Data Quality Gate & Reconciliacao Financeira (L2)",
+          "System.Description": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-003</p><p>Track: TRK-data-quality-gate</p><p>Requirements: REQ-003</p><h3>Dependencies</h3><ul><li>NODE-002</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>dq_runner.py</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-003/</p><p><!-- dge:managed --></p>",
+          "System.Tags": "dge; TRK-data-quality-gate; test; done; REQ-003",
+          "System.State": "Done",
+          "System.AreaPath": "DataEngineering",
+          "System.IterationPath": "Sprint-01"
+        },
+        "json_patch": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "[NODE-003] Executar Data Quality Gate & Reconciliacao Financeira (L2)"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-003</p><p>Track: TRK-data-quality-gate</p><p>Requirements: REQ-003</p><h3>Dependencies</h3><ul><li>NODE-002</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>dq_runner.py</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-003/</p><p><!-- dge:managed --></p>"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "dge; TRK-data-quality-gate; test; done; REQ-003"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.State",
+            "value": "Done"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "DataEngineering"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "Sprint-01"
+          }
+        ],
+        "external_id": "DGE-001:NODE-003",
+        "dge": {
+          "graph_id": "DGE-001",
+          "node_id": "NODE-003",
+          "track": "TRK-data-quality-gate",
+          "requirement_ids": [
+            "REQ-003"
+          ],
+          "dependency_node_ids": [
+            "NODE-002"
+          ],
+          "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-003/"
+        },
+        "dependency_task_ids": []
+      }
+    },
+    "NODE-004": {
+      "action": "create",
+      "ado_task_id": "dry-run:NODE-004",
+      "last_synced_status": "done",
+      "title": "[NODE-004] Consolidar Whyloom, Auditoria e Outcome Brief (L2)",
+      "dependency_task_ids": [],
+      "payload": {
+        "work_item_type": "Task",
+        "organization": "databricks-factory",
+        "project": "fabrica-dge-if",
+        "fields": {
+          "System.Title": "[NODE-004] Consolidar Whyloom, Auditoria e Outcome Brief (L2)",
+          "System.Description": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-004</p><p>Track: TRK-governance-handoff</p><p>Requirements: REQ-004</p><h3>Dependencies</h3><ul><li>NODE-003</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>brief-spec &amp; whyloom validate</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-004/</p><p><!-- dge:managed --></p>",
+          "System.Tags": "dge; TRK-governance-handoff; review; done; REQ-004",
+          "System.State": "Done",
+          "System.AreaPath": "DataEngineering",
+          "System.IterationPath": "Sprint-01"
+        },
+        "json_patch": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "[NODE-004] Consolidar Whyloom, Auditoria e Outcome Brief (L2)"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-004</p><p>Track: TRK-governance-handoff</p><p>Requirements: REQ-004</p><h3>Dependencies</h3><ul><li>NODE-003</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>brief-spec &amp; whyloom validate</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-004/</p><p><!-- dge:managed --></p>"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "dge; TRK-governance-handoff; review; done; REQ-004"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.State",
+            "value": "Done"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "DataEngineering"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "Sprint-01"
+          }
+        ],
+        "external_id": "DGE-001:NODE-004",
+        "dge": {
+          "graph_id": "DGE-001",
+          "node_id": "NODE-004",
+          "track": "TRK-governance-handoff",
+          "requirement_ids": [
+            "REQ-004"
+          ],
+          "dependency_node_ids": [
+            "NODE-003"
+          ],
+          "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-004/"
+        },
+        "dependency_task_ids": []
+      }
+    }
+  },
+  "operations": [
+    {
+      "action": "create",
+      "node_id": "NODE-001",
+      "ado_task_id": "dry-run:NODE-001",
+      "payload": {
+        "work_item_type": "Task",
+        "organization": "databricks-factory",
+        "project": "fabrica-dge-if",
+        "fields": {
+          "System.Title": "[NODE-001] Validar Contrato Intentwise e Bundle DABs (L1)",
+          "System.Description": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-001</p><p>Track: TRK-dabs-contracts</p><p>Requirements: REQ-001</p><h3>Dependencies</h3><ul><li>none</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>validate_contract.py</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-001/</p><p><!-- dge:managed --></p>",
+          "System.Tags": "dge; TRK-dabs-contracts; implementation; done; REQ-001",
+          "System.State": "Done",
+          "System.AreaPath": "DataEngineering",
+          "System.IterationPath": "Sprint-01"
+        },
+        "json_patch": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "[NODE-001] Validar Contrato Intentwise e Bundle DABs (L1)"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-001</p><p>Track: TRK-dabs-contracts</p><p>Requirements: REQ-001</p><h3>Dependencies</h3><ul><li>none</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>validate_contract.py</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-001/</p><p><!-- dge:managed --></p>"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "dge; TRK-dabs-contracts; implementation; done; REQ-001"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.State",
+            "value": "Done"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "DataEngineering"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "Sprint-01"
+          }
+        ],
+        "external_id": "DGE-001:NODE-001",
+        "dge": {
+          "graph_id": "DGE-001",
+          "node_id": "NODE-001",
+          "track": "TRK-dabs-contracts",
+          "requirement_ids": [
+            "REQ-001"
+          ],
+          "dependency_node_ids": [],
+          "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-001/"
+        },
+        "dependency_task_ids": []
+      }
+    },
+    {
+      "action": "create",
+      "node_id": "NODE-002",
+      "ado_task_id": "dry-run:NODE-002",
+      "payload": {
+        "work_item_type": "Task",
+        "organization": "databricks-factory",
+        "project": "fabrica-dge-if",
+        "fields": {
+          "System.Title": "[NODE-002] Provar Transformacoes Medallion Bronze->Silver->Gold (L2)",
+          "System.Description": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-002</p><p>Track: TRK-medallion-transforms</p><p>Requirements: REQ-002</p><h3>Dependencies</h3><ul><li>NODE-001</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>pytest -v</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-002/</p><p><!-- dge:managed --></p>",
+          "System.Tags": "dge; TRK-medallion-transforms; test; done; REQ-002",
+          "System.State": "Done",
+          "System.AreaPath": "DataEngineering",
+          "System.IterationPath": "Sprint-01"
+        },
+        "json_patch": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "[NODE-002] Provar Transformacoes Medallion Bronze->Silver->Gold (L2)"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-002</p><p>Track: TRK-medallion-transforms</p><p>Requirements: REQ-002</p><h3>Dependencies</h3><ul><li>NODE-001</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>pytest -v</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-002/</p><p><!-- dge:managed --></p>"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "dge; TRK-medallion-transforms; test; done; REQ-002"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.State",
+            "value": "Done"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "DataEngineering"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "Sprint-01"
+          }
+        ],
+        "external_id": "DGE-001:NODE-002",
+        "dge": {
+          "graph_id": "DGE-001",
+          "node_id": "NODE-002",
+          "track": "TRK-medallion-transforms",
+          "requirement_ids": [
+            "REQ-002"
+          ],
+          "dependency_node_ids": [
+            "NODE-001"
+          ],
+          "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-002/"
+        },
+        "dependency_task_ids": []
+      }
+    },
+    {
+      "action": "create",
+      "node_id": "NODE-003",
+      "ado_task_id": "dry-run:NODE-003",
+      "payload": {
+        "work_item_type": "Task",
+        "organization": "databricks-factory",
+        "project": "fabrica-dge-if",
+        "fields": {
+          "System.Title": "[NODE-003] Executar Data Quality Gate & Reconciliacao Financeira (L2)",
+          "System.Description": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-003</p><p>Track: TRK-data-quality-gate</p><p>Requirements: REQ-003</p><h3>Dependencies</h3><ul><li>NODE-002</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>dq_runner.py</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-003/</p><p><!-- dge:managed --></p>",
+          "System.Tags": "dge; TRK-data-quality-gate; test; done; REQ-003",
+          "System.State": "Done",
+          "System.AreaPath": "DataEngineering",
+          "System.IterationPath": "Sprint-01"
+        },
+        "json_patch": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "[NODE-003] Executar Data Quality Gate & Reconciliacao Financeira (L2)"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-003</p><p>Track: TRK-data-quality-gate</p><p>Requirements: REQ-003</p><h3>Dependencies</h3><ul><li>NODE-002</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>dq_runner.py</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-003/</p><p><!-- dge:managed --></p>"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "dge; TRK-data-quality-gate; test; done; REQ-003"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.State",
+            "value": "Done"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "DataEngineering"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "Sprint-01"
+          }
+        ],
+        "external_id": "DGE-001:NODE-003",
+        "dge": {
+          "graph_id": "DGE-001",
+          "node_id": "NODE-003",
+          "track": "TRK-data-quality-gate",
+          "requirement_ids": [
+            "REQ-003"
+          ],
+          "dependency_node_ids": [
+            "NODE-002"
+          ],
+          "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-003/"
+        },
+        "dependency_task_ids": []
+      }
+    },
+    {
+      "action": "create",
+      "node_id": "NODE-004",
+      "ado_task_id": "dry-run:NODE-004",
+      "payload": {
+        "work_item_type": "Task",
+        "organization": "databricks-factory",
+        "project": "fabrica-dge-if",
+        "fields": {
+          "System.Title": "[NODE-004] Consolidar Whyloom, Auditoria e Outcome Brief (L2)",
+          "System.Description": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-004</p><p>Track: TRK-governance-handoff</p><p>Requirements: REQ-004</p><h3>Dependencies</h3><ul><li>NODE-003</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>brief-spec &amp; whyloom validate</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-004/</p><p><!-- dge:managed --></p>",
+          "System.Tags": "dge; TRK-governance-handoff; review; done; REQ-004",
+          "System.State": "Done",
+          "System.AreaPath": "DataEngineering",
+          "System.IterationPath": "Sprint-01"
+        },
+        "json_patch": [
+          {
+            "op": "add",
+            "path": "/fields/System.Title",
+            "value": "[NODE-004] Consolidar Whyloom, Auditoria e Outcome Brief (L2)"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Description",
+            "value": "<p>DGE graph: DGE-001 - Fabrica Agentica DGE-IF — Databricks</p><p>Node: NODE-004</p><p>Track: TRK-governance-handoff</p><p>Requirements: REQ-004</p><h3>Dependencies</h3><ul><li>NODE-003</li></ul><h3>Azure DevOps dependency task ids</h3><ul><li>none mapped yet</li></ul><h3>Validation contract</h3><ul><li>brief-spec &amp; whyloom validate</li></ul><p>Evidence path: delivery-graph/demands/DEM-001/evidence/NODE-004/</p><p><!-- dge:managed --></p>"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.Tags",
+            "value": "dge; TRK-governance-handoff; review; done; REQ-004"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.State",
+            "value": "Done"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.AreaPath",
+            "value": "DataEngineering"
+          },
+          {
+            "op": "add",
+            "path": "/fields/System.IterationPath",
+            "value": "Sprint-01"
+          }
+        ],
+        "external_id": "DGE-001:NODE-004",
+        "dge": {
+          "graph_id": "DGE-001",
+          "node_id": "NODE-004",
+          "track": "TRK-governance-handoff",
+          "requirement_ids": [
+            "REQ-004"
+          ],
+          "dependency_node_ids": [
+            "NODE-003"
+          ],
+          "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-004/"
+        },
+        "dependency_task_ids": []
+      }
+    }
+  ]
+}

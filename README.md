@@ -2,162 +2,154 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.0.0)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes e conclusão provada por evidências físicas.</strong>
 </p>
 
 <p align="center">
-  <img alt="Databricks Serverless + DABs" src="https://img.shields.io/badge/Databricks-Serverless%20%2B%20DABs-FF3621?style=flat-square" />
-  <img alt="Framework DGE-IF" src="https://img.shields.io/badge/Framework-DGE--IF-00D4FF?style=flat-square" />
-  <img alt="Cockpit React + Vite" src="https://img.shields.io/badge/Cockpit-React%20%2B%20Vite%20%2B%20Node-3FB950?style=flat-square" />
-  <img alt="Provas L1-L3" src="https://img.shields.io/badge/Evid%C3%AAncias-L1%20%E2%86%92%20L3-A78BFA?style=flat-square" />
+  <img alt="Release v1.0.0" src="https://img.shields.io/badge/Release-v1.0.0%20Validated-3FB950?style=flat-square" />
+  <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
+  <img alt="DEM-001 4/4 Done" src="https://img.shields.io/badge/Piloto%20DEM--001-4%2F4%20Nodes%20Proven-00D4FF?style=flat-square" />
+  <img alt="Cockpit React + Vite" src="https://img.shields.io/badge/Cockpit-localhost%3A4175-A78BFA?style=flat-square" />
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square" />
 </p>
 
 ---
 
-## Em 30 segundos (sem tecniquês)
+## 1. Em 30 segundos (sem tecniquês)
 
 Pense nesta fábrica como uma **reforma com planta aprovada, vistoria independente e manual entregue no final**:
 
-1. **Combinar o pedido antes de construir:** você descreve o que o negócio precisa em português normal; a IA tira apenas as dúvidas importantes e escreve um combinado claro. Nada começa sem seu clique de aprovação.
-2. **Checar a planta para não quebrar nada:** a memória do projeto analisa tudo o que já existe para mostrar o que pode ser afetado antes de mexer em qualquer pipeline.
-3. **Aprovar o plano de etapas:** o pedido é dividido em etapas pequenas (receber dados → limpar e proteger PII → calcular o indicador Gold) e você valida o plano nos **2 Gates humanos**.
-4. **Construir e provar com testes reais:** os agentes constroem os pipelines Databricks e só podem encerrar quando provas reais (testes unitários, reconciliação financeira e validação DABs) ficam gravadas no repositório.
-5. **Resumo executivo e mapa visual versionado:** cada entrega gera um resumo claro (`Outcome Brief`), um desenho animado da transformação Medallion e um snapshot imutável no Git.
+1. **Combinar o pedido antes de construir:** o negócio descreve o que precisa em português normal; a IA pergunta só o que tem impacto real e fecha um contrato escrito. Nada começa sem aprovação.
+2. **Checar a planta para não quebrar nada:** a memória do projeto mostra quais pipelines e regras já existentes podem ser afetados antes de alterar uma linha de código.
+3. **Aprovar o plano de etapas (2 Gates):** a entrega é quebrada em etapas claras (Contrato → Bronze → Silver → Gold → Qualidade) e validada por humanos antes da execução autônoma.
+4. **Construir e provar com testes reais:** os agentes implementam em Databricks Serverless e **não podem marcar nada como pronto** sem gravar provas físicas no disco (`bundle validate`, `pytest`, reconciliação financeira e proteção de PII).
+5. **Resumo executivo e mapa visual versionado:** cada entrega fecha com um resumo padronizado (`Outcome Brief`), walkthrough animado Medallion e snapshot imutável no Git.
 
 ---
 
-## Desenho de Fluxo Moderno — Aplicabilidade do Framework em Databricks
+## 2. Fluxograma Moderno — Aplicabilidade do Framework em Databricks
 
 ```mermaid
 flowchart LR
-    subgraph F1["1. Intenção & Impacto"]
-        N["docs/raw_notes/<br/>Pedido de Negócio"] --> WL1["Whyloom<br/>context + impact"]
-        WL1 --> IW["/intentwise<br/>Contrato em drafts/"]
-        IW --> AD{"Aprovar & Diferir<br/>ready/"}
+    subgraph L1["Layer 1 • Intake & Cockpit"]
+        UI["Cockpit DGE-IF<br/>localhost:4175"] --> RN["docs/raw_notes/<br/>Pedido de Negócio"]
     end
 
-    subgraph F2["2. Deliberação & 2 Gates"]
-        AD --> UT["/ultrathink<br/>Trade-offs & ADR (opt)"]
-        UT --> G1{{"Gate 1<br/>Demand Brief + Gaps"}}
-        G1 -->|Aprovo| G2{{"Gate 2<br/>Árvore de Nós + Provas"}}
+    subgraph L2["Layer 2 • Intenção & Orquestração"]
+        RN --> IW["/intentwise<br/>Contrato drafts/ → ready/"]
+        IW --> G1{{"Gate 1<br/>Demand Brief + Gaps"}}
+        G1 -->|Aprovo| G2{{"Gate 2<br/>Graph Brief (Nós + Provas)"}}
     end
 
-    subgraph F3["3. Execução Databricks & Provas L1-L3"]
-        G2 -->|Aprovo| EX["/dge-execute-graph<br/>databricks-specialist"]
-        EX --> MED["DABs Serverless SDP<br/>Bronze → Silver → Gold"]
-        MED --> EV["Provas Físicas L1-L3<br/>bundle validate · pytest · dq_runner"]
-        EV --> RV["/dge-review + /dge-compound<br/>whyloom reflect/accept"]
+    subgraph L3["Layer 3 • Memória & Especialistas"]
+        WL["Whyloom<br/>context · impact · DEC-0001"] -. "restrições vigentes" .-> IW
+        WL -. "raio de impacto" .-> G2
+        UT["/ultrathink<br/>Trade-offs & ADR"] -.-> G2
+        AG["databricks-specialist<br/>+ Copilot/Codex"]
     end
 
-    subgraph F4["4. Handoff & Versionamento"]
-        RV --> BS["Brief-Spec<br/>Outcome Brief + PDF/Teams/Slack"]
-        RV --> AF["Archflow<br/>/archflow-walkthrough &amp; slides"]
-        AF --> AR["archive-delivery.sh<br/>docs/architecture/vYYYY-MM-DD-DEM-id/"]
+    subgraph L4["Layer 4 • Engenharia Databricks"]
+        G2 -->|Aprovo| AG
+        AG --> DAB["databricks.yml + resources/<br/>Serverless SDP & Jobs"]
+        DAB --> MED["Medallion Pipeline<br/>Bronze → Silver (PII SHA-256) → Gold"]
     end
 
-    CP["Cockpit Web Local<br/>localhost:4175 (React + Vite + Node)"] -. "conduz e observa sobre o Git" .-> F1
-    CP -.-> F2
-    CP -.-> F3
-    CP -.-> F4
+    subgraph L5["Layer 5 • Provas Físicas, Handoff & Versão"]
+        MED --> PRV["dge evidence run<br/>L1 DABs · L2 Pytest · L2 DQ Gate"]
+        PRV -->|4/4 done| REV["/dge-review + /dge-compound<br/>whyloom accept + secrets-scanner"]
+        REV --> BS["Brief-Spec<br/>Outcome Brief + PDF/Teams/Slack"]
+        REV --> AF["Archflow + archive-delivery.sh<br/>docs/architecture/vYYYY-MM-DD-DEM-id/"]
+        AF -. "projeção visual ao vivo" .-> UI
+    end
 ```
 
 ---
 
-## Catálogo Completo de Funcionalidades, Capacidades e Resultados Esperados
+## 3. Como as Funcionalidades Estão Divididas pelos Layers (5 Camadas)
 
-| Pilar / Módulo | Funcionalidade / Comando | O que faz | Resultado Esperado (Evidência / Entregável) | Status |
-| :--- | :--- | :--- | :--- | :---: |
-| **1. Governança de Intenção (`Intentwise`)** | `/intentwise` + `validate_contract.py` | Analisa requisitos em `docs/raw_notes/` + código atual, define a fronteira de decisão (PK, deduplicação, PII, SLA, backfill) e executa preflight semântico contra critérios vagos. | Contrato aprovado em `.intentwise/ready/` com critérios verificáveis (`L1–L3`) e zero alteração de código antes do aceite. | ✅ Ativo |
-| **1. Governança de Intenção (`Intentwise`)** | Ciclo `drafts → ready → active → completed` | Trava o worktree até o comando `Approve this contract, but defer implementation.`, garantindo handoff limpo para os Gates do DGE. | Rastreabilidade completa de contratos imutáveis em `.intentwise/completed/` e conhecimento atual em `.intentwise/knowledge/`. | ✅ Ativo |
-| **2. Memória & Impacto (`Whyloom`)** | `whyloom index` + Git Hooks (`post-commit`, `post-merge`, `post-checkout`) | Constrói grafo determinístico local (zero LLM) de arquivos Python, símbolos, chamadas, `databricks.yml`, `resources/*.yml` e contratos YAML. | Índice SQLite sempre atualizado automaticamente a cada commit (`.whyloom/cache/graph.sqlite`) e saúde verde no `whyloom doctor`. | ✅ Ativo |
-| **2. Memória & Impacto (`Whyloom`)** | `whyloom context`, `impact`, `explain`, `path`, `flow` | Retorna pacote compacto de contexto para o agente e calcula o raio de impacto antes de alterar uma transformação ou contrato. | Redução drástica de regressões em pipelines downstream e menor consumo de tokens por consulta estruturada. | ✅ Ativo |
-| **2. Memória & Impacto (`Whyloom`)** | `whyloom propose`, `reflect`, `accept`, `learnings --changed`, `validate`, `map` | Captura comentários `WHY:`/`DECISION:`/`HACK:`, audita arquivos alterados sem justificativa, exige aceite humano do *porquê* e gera mapa HTML navegável. | Memória arquitetural auditável em `.whyloom/decisions/` + `whyloom-map.html` versionado a cada entrega. | ✅ Ativo |
-| **3. Orquestração & Provas (`Delivery Graph`)** | `/dge-deliver` (Maestro com **Gate 1** e **Gate 2**) | Conduz do contrato pronto ao `done` parando em exatamente 2 aprovações humanas: **Demand Brief** (requisitos + gaps) e **Graph Brief** (nós + validações). | Plano de entrega estruturado em `delivery-graph/graph.json` (fonte única da verdade) sem microgerenciamento. | ✅ Ativo |
-| **3. Orquestração & Provas (`Delivery Graph`)** | `/dge-execute-graph`, `/dge-work-node`, `dge next`, `dge evidence run` | Executa nós prontos em ordem de dependência (Bronze → Silver → Gold → DQ) e bloqueia a transição para `done` se não houver evidência física gravada no disco. | Artefatos de prova L1–L3 persistidos em `delivery-graph/demands/DEM-<id>/evidence/NODE-<id>/` (`evidence.json`, `verification.md`). | ✅ Ativo |
-| **3. Orquestração & Provas (`Delivery Graph`)** | `/dge-review`, `/dge-compound`, `/dge-status`, `dge validate`, Viewer Offline | Audita cobertura/riscos da demanda, destila lições reutilizáveis, valida integridade/ciclos do grafo e atualiza o dashboard HTML offline. | Relatórios em `delivery-graph/reports/`, lições em `delivery-graph/learnings/` e painel interativo em `delivery-graph/view/index.html`. | ✅ Ativo |
-| **3. Orquestração & Provas (`Delivery Graph`)** | `/dge-sync` (`dge sync ado` / `linear`) & Control Plane (`dge govern` / `orchestrate`) | Gera payloads revisáveis (*dry-run*) mapeando Demands→Features e Nodes→Tasks no Azure DevOps/Linear; suporta governança adaptativa de modelos. | `delivery-graph/sync/ado.json` pronto para sincronização corporativa mantendo o Git como autoridade única. | ⚙️ Configurável |
-| **4. Engenharia & Especialistas (`Copilot Collection`)** | **`databricks-specialist`** + Instructions automáticas (`databricks`, `sql`, `data-contracts`, `python`) | Injeta automaticamente padrões Databricks Serverless, DABs (`${var.catalog}.${var.schema}`), SDP (`pyspark.pipelines`), Liquid Clustering e SQL limpo. | Código consistente de alto padrão sem depender do usuário repetir boas práticas em cada prompt. | ✅ Ativo |
-| **4. Engenharia & Especialistas (`Copilot Collection`)** | `/ultrathink`, `/code-review`, `/simplify`, `/adr-write`, `/pr-validation-gate`, `/explore` | Deliberação estruturada com 3+ opções e matriz de trade-offs, revisão de PR em 8 categorias, remoção de duplicação e registro de ADRs. | Decisões arquiteturais documentadas e PRs revisados contra bugs, custo desnecessário e falhas de segurança. | ✅ Ativo |
-| **4. Engenharia & Especialistas (`Copilot Collection`)** | Hooks `secrets-scanner` e `kb-staleness-warning` + `/kb-revalidate` | Varre vazamento de tokens, PATs e connection strings no fim da sessão e alerta quando bases de conhecimento passam de 90 dias. | Prevenção automática contra vazamento de credenciais e código baseado em SDKs obsoletos. | ✅ Ativo |
-| **5. Núcleo Databricks (DABs + Medallion)** | `databricks.yml` + `resources/orders_medallion.pipeline.yml` + `orders_quality_job.job.yml` | Define declarativamente pipeline **Serverless SDP** (`bronze_orders_raw` → `silver_orders_clean` → `gold_daily_orders_revenue`) + Job Serverless de Data Quality. | Infraestrutura como código validável via `databricks bundle validate --strict --target dev` e implantável em `dev`/`prod`. | ⚙️ Conectar perfil |
-| **5. Núcleo Databricks (DABs + Medallion)** | `orders_contract.yaml` + `orders_medallion.py` + `dq_runner.py` + `pytest` | Separa lógica pura de deduplicação por `updated_at`, hash SHA-256 de PII e reconciliação financeira para provas locais determinísticas (L2). | `pytest` (4/4 passando) + relatório JSON de qualidade confirmando reconciliação `Silver == Gold` e zero PII exposto. | ✅ Ativo |
-| **6. Handoff & Alertas (`Brief-Spec 0.6.0`)** | `/brief-spec`, `/outcome-brief`, `/session-checkpoint`, `brief-spec export / notify / explain` | Padroniza todo fechamento em 7 campos (`Status → Outcome → Human action → Proof → Gaps → Next → Open`), exigindo `[direct/pass]` para `DONE`; exporta HTML/PDF/MP3 e alerta Slack/Teams. | Comunicação previsível e honesta para gestores/stakeholders com checagem de `git diff` e bloqueio de segredos. | ✅ Ativo *(alertas: ⚙️)* |
-| **7. Visualização & Versionamento (`Archflow`)** | `/archflow`, `/archflow-slides`, `/archflow-diagram`, `/archflow-walkthrough` + `scripts/archive-delivery.sh` | Lê o código real e gera diagramas animados HTML — incluindo **walkthrough Medallion** mostrando um registro se transformando camada a camada — e arquiva snapshots datados. | Pasta imutável `docs/architecture/vYYYY-MM-DD-DEM-<id>/` com slides, status do grafo e mapa Whyloom sem sobrescrita. | ✅ Ativo |
-| **8. Cockpit Gráfico Local (`apps/cockpit/`)** | App Web React + TypeScript + Vite + API Node (`localhost:4175`) | Conduz as **4 Fases do Playbook**, cria notas em `docs/raw_notes/`, roda comandos allowlisted (`whyloom`, `dge`, `pytest`, `dq-gate`, `bundle validate`) e embute os visuais HTML em abas. | Interface visual amigável para time de dados + negócio operar a fábrica sem banco paralelo (100% sobre o Git). | ✅ Ativo |
-| **9. Paralelismo & Onboarding Avançado** | `AgentDash` (worktrees paralelos) + `Understand-Anything` (tours & domínio de negócio) | Monitora múltiplos agentes simultâneos detectando colisões de arquivo antes do merge; gera grafo educativo + visão de domínios para PMs e onboarding Brownfield. | Escala segura para times paralelos e aceleração de onboarding em repositórios legados Databricks. | 🔌 Opcional |
+| Layer | Papel Arquitetural | Módulos Pertencentes | Caminhos no Repositório |
+| :--- | :--- | :--- | :--- |
+| **Layer 1 — Interface & Handoff** | Conduzir visualmente a análise, apresentar resultados e notificar stakeholders com previsibilidade. | Cockpit DGE-IF (React+Vite+Node), Brief-Spec (`Outcome Brief`, `Checkpoints`, `notify`), Archflow HTML | `apps/cockpit/`, `docs/architecture/`, `delivery-graph/reports/` |
+| **Layer 2 — Governança & Orquestração** | Controlar fronteira de decisão humana e máquina de estados do grafo com provas obrigatórias. | Intentwise (`validate_contract.py`), Delivery Graph (`dge` CLI, 10 `/dge-*` skills, `graph.json`, ADO/Linear dry-run) | `.intentwise/`, `delivery-graph/graph.json`, `delivery-graph/demands/`, `delivery-graph/sync/` |
+| **Layer 3 — Agentes, Skills & Memória** | Injetar conhecimento técnico Databricks, memória arquitetural determinística e deliberação estruturada. | Whyloom, `databricks-specialist`, Copilot Collection (`/ultrathink`, `/code-review`, `/simplify`), Understand-Anything (opt) | `.whyloom/`, `whyloom.yaml`, `.github/agents/`, `.github/skills/`, `.github/instructions/`, `.agents/skills/` |
+| **Layer 4 — Engenharia Databricks** | Definir infraestrutura declarativa Serverless, pipelines Medallion, jobs e contratos de dados YAML. | Databricks DABs, Spark Declarative Pipelines (`pyspark.pipelines`), Unity Catalog, transformações puras | `databricks.yml`, `resources/*.yml`, `src/databricks_factory/` |
+| **Layer 5 — Provas, Segurança & Paralelismo** | Provar qualidade L1–L3, barrar vazamento de segredos, auditar KBs e evitar colisões entre agentes. | `pytest`, `dq_runner.py`, `databricks bundle validate --strict`, `secrets-scanner`, `kb-staleness-warning`, `AgentDash` | `tests/`, `delivery-graph/demands/*/evidence/`, `.github/hooks/`, `scripts/archive-delivery.sh` |
 
 ---
 
-## Aplicabilidade em Projetos de Dados (3 Cenários)
+## 4. Como os Módulos se Conversam (Entrada → Saída / I/O)
 
-| Cenário | Como aplicar este repositório | Resultado Prático |
-| :--- | :--- | :--- |
-| **Greenfield (Novo Produto de Dados)** | Crie um novo repo a partir deste template, escreva os requisitos em `docs/raw_notes/` e conduza pelo Cockpit (`Fase 1 → Fase 4`). | Pipeline Medallion Serverless já nasce com contrato de dados, provas L1–L3, memória Whyloom e slides versionados. |
-| **Brownfield (Pipelines Legados)** | Rode `whyloom onboard --root .` + `whyloom propose` (e opcionalmente `/understand-domain` via `Understand-Anything`) antes de criar a primeira demanda DGE. | Mapa determinístico do legado + rationale recuperado + evolução incremental sem quebrar tabelas existentes. |
-| **Evolução Contínua / Novos KPIs** | Consulte `whyloom impact`, adicione demanda aditiva (`npx dge add-demand`), prove o delta e arquive com `./scripts/archive-delivery.sh DEM-<id>`. | Histórico completo de todas as entregas, decisões e regressões evitadas no Git. |
+Toda comunicação entre módulos acontece por **artefatos versionados no Git ou contratos JSON determinísticos** (sem banco paralelo):
+
+| Fluxo | Módulo Origem | Saída (Output) | Módulo Destino | Entrada Consumida (Input) |
+| :-: | :--- | :--- | :--- | :--- |
+| **1** | **Cockpit / Negócio** | `docs/raw_notes/DEM-<id>-*.md` | **Whyloom + Intentwise** | Texto bruto de requisitos + escopo inicial de negócio. |
+| **2** | **Whyloom** | `context` + `impact` (arquivos, símbolos e decisões `DEC-*`) | **Intentwise + `/ultrathink` + Agente** | Restrições arquiteturais vigentes e raio de impacto antes de alterar código. |
+| **3** | **Intentwise** | `.intentwise/ready/IW-<id>-*.md` (`validate_contract.py` = `VALID`) | **Delivery Graph (`/dge-deliver`)** | Critérios `AC01..ACN`, decisões `D001..DN` e níveis de prova `L1–L3`. |
+| **4** | **Delivery Graph** | `delivery-graph/graph.json` (`dge next` → nó `ready` + `REQ-*`) | **`databricks-specialist`** | Escopo fechado do nó + `.github/instructions/*.instructions.md`. |
+| **5** | **Databricks Medallion** | `databricks.yml`, `resources/*.yml`, `orders_sdp.py`, `orders_medallion.py`, `orders_contract.yaml` | **Motor de Provas (`dge evidence run`)** | Alvos de execução para `bundle validate --strict`, `pytest` e `dq_runner.py`. |
+| **6** | **Motor de Provas** | `evidence/NODE-<id>/` (`evidence.json`, `verification.md`, `EVD-*.json`) | **Delivery Graph (`dge done`) + `/dge-review`** | Comprovação física exigida pelo motor para liberar transição `verified → done`. |
+| **7** | **DGE + Whyloom** | `review-*.md`, `learnings/*.md`, `sync/ado.json`, `.whyloom/decisions/DEC-*.md` | **Brief-Spec + Azure DevOps** | Provas `[direct/pass]` para o `Outcome Brief` e payload de sincronização de Work Items. |
+| **8** | **Archflow + Archive** | `docs/architecture/vYYYY-MM-DD-DEM-<id>/` (walkthrough, status, whyloom-map) | **Cockpit DGE-IF + Git** | Visualização unificada nas abas do Cockpit + histórico imutável no repositório. |
+
+*(Detalhamento completo em [docs/ARCHITECTURE-LAYERS-IO.md](docs/ARCHITECTURE-LAYERS-IO.md).)*
 
 ---
 
-## Apresentações Executivas Incluídas
+## 5. Tabela Completa de Funcionalidades — Para que Serve, Impacto e Resultado Esperado
 
-Disponíveis em `docs/architecture/` (abra localmente no navegador para navegação por slides e animações):
-
-* [01-fluxo-entrega-dge-if.html](docs/architecture/01-fluxo-entrega-dge-if.html) — **Fluxo Executivo de Entrega DGE-IF** (simulador animado das 4 Fases, 2 Gates e Provas L1–L3)
-* [03-funcionamento-fabrica-agentica-databricks.html](docs/architecture/03-funcionamento-fabrica-agentica-databricks.html) — **Como a Fábrica Funciona na Prática** (inclui **Slide 2 sem termos técnicos** para áreas de negócio + walkthrough Medallion interativo)
-* [initial-whyloom-map.html](docs/architecture/initial-whyloom-map.html) — **Mapa Inicial de Código & Dependências (Whyloom)**
+| Layer | Funcionalidade / Módulo | Para que serve | Qual o impacto | Resultado esperado | Status v1.0 |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **L1** | **Cockpit DGE-IF (`apps/cockpit/`)** | Conduzir visualmente as 4 Fases em `localhost:4175`, rodar ações seguras e embutir DGE Viewer, Whyloom Map e Archflow. | Elimina atrito de terminal para analistas/gestores mantendo 100% do estado no Git. | Esteira visual funcionando sobre o estado real de `DEM-001` sem banco paralelo. | ✅ Validado |
+| **L1** | **Brief-Spec (`0.6.0`) — `Outcome Brief` & `notify`** | Padronizar fechamento em 7 campos (`DONE` exige `[direct/pass]`), exportar HTML/PDF/MP3 e alertar Slack/Teams. | Acaba com relatórios vagos/alucinados e reduz tempo de leitura executiva para ~30s. | `DEM-001-outcome-brief.md` validado (`VALID`) + `brief-spec doctor` 8/8 PASS. | ✅ Validado *(alertas: ⚙️)* |
+| **L1** | **Archflow (4 modos + `archive-delivery.sh`)** | Gerar slides, diagramas animados e walkthrough Medallion regra-a-regra, arquivando por data/demanda. | Documentação arquitetural nunca fica defasada nem sobrescreve entregas passadas. | Snapshot imutável `docs/architecture/v2026-12-22-DEM-001/` no Git. | ✅ Validado |
+| **L2** | **Intentwise (`intentwise/v0.4` + `validate_contract.py`)** | Transformar pedido bruto em contrato com fronteira de decisão e critérios L1–L3 antes de codar. | Evita construir o pipeline errado por requisito ambíguo ou falta de regra de PII/SLA. | `.intentwise/completed/IW-001-medallion-orders.md` passando `validate_contract.py`. | ✅ Validado |
+| **L2** | **Delivery Graph (`/dge-deliver`, Gates 1–2, `dge done`)** | Orquestrar demandas → requisitos → trilhas → nós bloqueando `done` sem evidência física gravada. | Remove o viés de agentes "auto-declararem sucesso" e organiza entregas complexas. | `DEM-001` com **4/4 nós `done`**, 0 bloqueios e `npx dge validate` verde. | ✅ Validado |
+| **L2** | **DGE Review, Compound & ADO/Linear Sync** | Auditar riscos da demanda, registrar lições reutilizáveis e gerar payload *dry-run* para Azure Boards/Linear. | Erros resolvidos (ex.: DABs `--strict`) viram regra permanente; rastreabilidade corporativa pronta. | `review-DEM-001.md`, `learnings/dabs-strict-*.md` e `sync/ado.json` gerados. | ✅ Validado |
+| **L3** | **Whyloom (`0.8.0` + Git Hooks)** | Indexar deterministicamente código/DABs/contratos, calcular `impact`/`context` e governar decisões `DEC-*`. | Reduz regressões em pipelines downstream e preserva o *porquê* de cada regra de negócio. | `DEC-0001` aceito (`whyloom validate` OK), índice automático em todo commit e mapa HTML. | ✅ Validado |
+| **L3** | **`databricks-specialist` + Instructions (`databricks`, `sql`, `data-contracts`, `python`)** | Aplicar automaticamente padrões Databricks Serverless, DABs, SDP, Liquid Clustering e SQL limpo. | Eleva consistência técnica dos pipelines gerados por qualquer agente (Copilot/Codex). | Código sem catálogos/segredos hardcoded e aderente ao validador `--strict`. | ✅ Validado |
+| **L3** | **Engenharia Copilot Collection (`/ultrathink`, `/code-review`, `/simplify`, `/adr-write`)** | Apoiar decisões complexas (matriz de trade-offs), revisar PRs em 8 categorias e evitar código duplicado. | Melhora qualidade arquitetural e reduz dívida técnica antes do merge. | Trade-offs auditáveis e revisões estruturadas disponíveis via slash commands. | ✅ Validado |
+| **L3** | **Understand-Anything *(Opcional)*** | Gerar grafo educativo com tours guiados e visão de domínios de negócio para PMs e onboarding Brownfield. | Acelera entendimento de repositórios legados Databricks sem depender só de engenheiros seniores. | Guia e `.gitignore` prontos em [docs/UNDERSTAND_ANYTHING.md](docs/UNDERSTAND_ANYTHING.md). | 🔌 Opcional |
+| **L4** | **Databricks DABs Serverless (`databricks.yml` + `resources/*.yml`)** | Declarar pipelines SDP e Jobs Serverless parametrizados por ambiente (`dev`/`prod`) no Unity Catalog. | Deploy reproduzível, governado no Git e sem configuração manual clicada em UI. | `databricks bundle validate --strict --target dev` → **`Validation OK!`** em `dbx-workshop`. | ✅ Validado |
+| **L4** | **Medallion Bronze→Silver→Gold (`orders_sdp.py`, `orders_medallion.py`, `orders_contract.yaml`)** | Ingerir JSON via Auto Loader, deduplicar por `updated_at`, aplicar SHA-256 em PII e agregar receita Gold. | Separa lógica testável (L2 em milissegundos) da execução em nuvem (L3 Serverless). | Transformações idempotentes, PII mascarado e contrato YAML versionado. | ✅ Validado |
+| **L5** | **Provas L2 (`pytest` + `dq_runner.py`)** | Provar regras de negócio, quarentena `<= 5%`, zero PII e reconciliação financeira `Silver == Gold`. | Garante integridade dos números antes de qualquer execução ou publicação em workspace. | `pytest` **4/4 passed** + `dq_runner.py` **`passed: true`** (`330.0 == 330.0`). | ✅ Validado |
+| **L5** | **Segurança & Paralelismo (`secrets-scanner`, `kb-staleness-warning`, `AgentDash`)** | Bloquear segredos hardcoded, alertar KBs > 90 dias e detectar colisões entre agentes em `git worktrees`. | Mitiga vazamento de credenciais, código obsoleto e conflitos de merge em paralelo. | `secrets-scanner` 0 achados; alerta de KBs auditado em `RELEASE-v1.0-AUDIT.md`. | ✅ Ativo *(AgentDash: 🔌)* |
 
 ---
 
-## Início Rápido
+## 6. Fechamento da Versão v1.0.0 — Auditoria, Correções & Evidências
 
+O relatório completo de fechamento (todos os 10 grupos de testes, os **6 problemas reais encontrados e corrigidos no framework/harness** — incluindo a correção do warning depreciado `development: true` no Databricks DABs `--strict` — e o backlog pós-v1.0) está documentado em:
+
+* **[docs/RELEASE-v1.0-AUDIT.md](docs/RELEASE-v1.0-AUDIT.md)** — Relatório de Fechamento v1.0.0
+* **[docs/ARCHITECTURE-LAYERS-IO.md](docs/ARCHITECTURE-LAYERS-IO.md)** — Camadas & Contratos de Entrada/Saída entre Módulos
+* **[delivery-graph/reports/DEM-001-outcome-brief.md](delivery-graph/reports/DEM-001-outcome-brief.md)** — Outcome Brief Validado do Piloto `DEM-001`
+* **[docs/architecture/v2026-12-22-DEM-001/](docs/architecture/v2026-12-22-DEM-001/)** — Snapshot Imutável da Entrega `DEM-001`
+
+---
+
+## 7. Apresentações Executivas & Início Rápido
+
+### Apresentações Interativas (`docs/architecture/`)
+* [01-fluxo-entrega-dge-if.html](docs/architecture/01-fluxo-entrega-dge-if.html) — Fluxo Executivo DGE-IF (4 Fases animadas)
+* [03-funcionamento-fabrica-agentica-databricks.html](docs/architecture/03-funcionamento-fabrica-agentica-databricks.html) — Funcionamento na Prática (**com Slide 2 sem tecniquês** + walkthrough Medallion)
+
+### Comandos Principais
 ```bash
 # 1. Ativar ambiente Python local
 source .venv/bin/activate
 
-# 2. Validar saúde completa da fábrica (DGE + Whyloom + Provas L2)
+# 2. Rodar a suíte completa de provas (L1 + L2 + Governança)
+databricks bundle validate --strict --target dev
 npx dge validate
 whyloom doctor
 pytest -v
 python src/databricks_factory/quality/dq_runner.py \
   --contract src/databricks_factory/contracts/orders_contract.yaml
 
-# 3. Subir o Cockpit Gráfico Local (http://127.0.0.1:4175)
+# 3. Subir o Cockpit DGE-IF ao vivo (http://127.0.0.1:4175)
 npm run cockpit:dev
-```
-
-### Conectar ao seu Workspace Databricks (Prova L3)
-Edite `databricks.yml` configurando `workspace.profile`, `catalog`, `schema` e `warehouse_id`, e execute:
-```bash
-databricks bundle validate --strict --target dev
-databricks bundle deploy --target dev
-databricks bundle run orders_medallion_orchestrator --target dev
-```
-
----
-
-## Estrutura do Repositório
-
-```text
-fabrica-dge-if/
-├── assets/flow-applicability.svg   # Diagrama vetorial moderno do fluxo DGE-IF
-├── apps/cockpit/                   # Cockpit Web Local (React + TypeScript + Vite + Node API)
-├── .github/                        # Skills (dge-*, intentwise, whyloom, archflow*, ultrathink...),
-│                                   # agentes (databricks-specialist + Copilot Collection), instructions & hooks
-├── .agents/skills/                 # Espelho portável para Codex / Agent Skills + Brief-Spec
-├── .intentwise/                    # Contratos: drafts/ → ready/ → active/ → completed/ + knowledge/
-├── .whyloom/                       # Memória canônica de decisões e restrições arquiteturais
-├── delivery-graph/                 # graph.json (fonte única), demands/evidence/, learnings/, view/index.html
-├── docs/
-│   ├── raw_notes/                  # Requisitos brutos de negócio (incl. exemplo DEM-001)
-│   ├── architecture/               # Apresentações executivas e snapshots versionados por demanda
-│   └── UNDERSTAND_ANYTHING.md      # Guia de ativação para onboarding Brownfield & domínios
-├── databricks.yml                  # Bundle DABs Serverless (targets dev/prod)
-├── resources/                      # Definições declarativas de SDP Pipeline e Job DQ
-├── src/databricks_factory/         # Contratos YAML, transformações puras, pipeline SDP e dq_runner
-├── tests/                          # Testes determinísticos L2 (Medallion + Data Quality)
-└── scripts/archive-delivery.sh     # Arquivamento imutável da Fase 4
 ```

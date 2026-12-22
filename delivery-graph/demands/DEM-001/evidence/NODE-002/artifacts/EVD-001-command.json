@@ -1,0 +1,14 @@
+{
+  "kind": "command",
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-v"
+  ],
+  "exit_code": 0,
+  "stdout": "============================= test session starts ==============================\nplatform darwin -- Python 3.14.7, pytest-9.1.1, pluggy-1.6.0 -- /Users/augustosilva/fabrica_agentica_edd/fabrica-dge-if/.venv/bin/python\ncachedir: .pytest_cache\nrootdir: /Users/augustosilva/fabrica_agentica_edd/fabrica-dge-if\nconfigfile: pyproject.toml\ntestpaths: tests\nplugins: anyio-4.15.1\ncollecting ... collected 4 items\n\ntests/test_orders_medallion.py::test_silver_deduplicates_by_latest_updated_at_and_hashes_pii PASSED [ 25%]\ntests/test_orders_medallion.py::test_silver_quarantines_invalid_status_and_negative_net PASSED [ 50%]\ntests/test_orders_medallion.py::test_gold_aggregates_only_completed_orders_and_reconciles PASSED [ 75%]\ntests/test_orders_medallion.py::test_dq_contract_gate_passes PASSED      [100%]\n\n============================== 4 passed in 0.04s ===============================\n",
+  "stderr": "",
+  "created_at": "2026-12-22T18:13:09.084Z",
+  "artifacts": []
+}
