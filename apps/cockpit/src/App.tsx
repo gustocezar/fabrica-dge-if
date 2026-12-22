@@ -24,6 +24,20 @@ type Snapshot = {
     decisions: FileEntry[];
     constraints: FileEntry[];
   };
+  learnings?: FileEntry[];
+  adoSync?: {
+    organization?: string;
+    project?: string;
+    parent_work_item_id?: string;
+    nodes?: Record<string, { ado_task_id?: string; action?: string; last_synced_status?: string; parent_work_item_id?: string }>;
+  };
+  recentCommits?: Array<{ hash: string; date: string; subject: string }>;
+  weekly?: {
+    hasExecutive: boolean;
+    hasTechnical: boolean;
+    technicalMarkdown: string;
+    weeks: string[];
+  };
   rawNotes: FileEntry[];
   archSnapshots: string[];
   databricks: {
@@ -37,6 +51,7 @@ type Snapshot = {
     dgeViewer: boolean;
     whyloomMap: boolean;
     archflow: boolean;
+    weeklyExec?: boolean;
   };
 };
 
@@ -48,7 +63,7 @@ type ActionResult = {
   stderr: string;
 };
 
-type TabId = 'phase1' | 'phase2' | 'phase3' | 'phase4' | 'visuals';
+type TabId = 'phase1' | 'phase2' | 'phase3' | 'phase4' | 'history' | 'weekly' | 'visuals';
 
 function PromptRow({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -82,6 +97,11 @@ export default function App() {
   const [contextQuery, setContextQuery] = useState('orders medallion revenue pii');
   const [impactTarget, setImpactTarget] = useState('src/databricks_factory/transformations/orders_medallion.py');
   const [embedKind, setEmbedKind] = useState<'dge-viewer' | 'whyloom-map' | 'archflow'>('dge-viewer');
+  const [weeklyView, setWeeklyView] = useState<'exec' | 'tech'>('exec');
+  const [weeklyNonce, setWeeklyNonce] = useState(0);
+  const [adoParentId, setAdoParentId] = useState('');
+  const [adoNodeId, setAdoNodeId] = useState('NODE-001');
+  const [adoTaskId, setAdoTaskId] = useState('');
 
   async function refresh() {
     const r = await fetch('/api/snapshot');
@@ -126,6 +146,27 @@ export default function App() {
     }
   }
 
+  async function linkAdoCard() {
+    setLoading(true);
+    try {
+      const r = await fetch('/api/ado-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          parentId: adoParentId,
+          nodeId: adoNodeId,
+          adoTaskId,
+        }),
+      });
+      const res: ActionResult = await r.json();
+      setActionOut({ label: 'Vínculo Azure DevOps', res });
+      setAdoTaskId('');
+      await refresh();
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function openFile(path: string) {
     const r = await fetch(`/api/file?path=${encodeURIComponent(path)}`);
     if (r.ok) {
@@ -161,6 +202,14 @@ export default function App() {
           <button className={tab === 'phase4' ? 'active' : ''} onClick={() => setTab('phase4')}>
             <span>4. Arquitetura & Brief</span>
             <span className="pill">{snapshot?.archSnapshots.length ?? 0}</span>
+          </button>
+          <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>
+            <span>Histórico &amp; ADO</span>
+            <span className="pill">{snapshot?.recentCommits?.length ?? 0}</span>
+          </button>
+          <button className={tab === 'weekly' ? 'active' : ''} onClick={() => setTab('weekly')}>
+            <span>Status Semanal</span>
+            <span className="pill ok">{snapshot?.weekly?.weeks?.[0] || 'Novo'}</span>
           </button>
           <button className={tab === 'visuals' ? 'active' : ''} onClick={() => setTab('visuals')}>
             <span>Visuais Unificados</span>
@@ -261,8 +310,15 @@ export default function App() {
                   Calcular Raio de Impacto (`whyloom impact`)
                 </button>
               </div>
-              <h3 style={{ marginTop: 18 }}>Prompts Oficiais — Fase 1 (Intentwise)</h3>
+              <h3 style={{ marginTop: 18 }}>Onboarding de Projeto Existente (Brownfield)</h3>
+              <div className="btn-row" style={{ marginBottom: 10 }}>
+                <button className="btn primary" disabled={loading} onClick={() => runAction('onboard-brownfield', 'Onboarding Brownfield (Whyloom)')}>
+                  Mapear Legado (`onboard-existing.sh`)
+                </button>
+              </div>
+              <h3>Prompts Oficiais — Fase 1 (Intentwise / ADO)</h3>
               <PromptRow text="Use a skill /intentwise para analisar docs/raw_notes/DEM-001-medallion-orders.md e gerar o contrato em .intentwise/drafts/" />
+              <PromptRow text="Use /intentwise para analisar o Work Item ADO #8421 contra este repositório e gerar o contrato em .intentwise/drafts/" />
               <PromptRow text="Approve this contract, but defer implementation." />
             </div>
           </div>
@@ -311,6 +367,7 @@ export default function App() {
                 <button className="btn" disabled={loading} onClick={() => runAction('ado-sync', 'Azure DevOps Sync (Dry-Run)')}>Azure DevOps: Sync Dry-Run</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('secrets-scan', 'Secrets Scanner')}>Segurança: Scan Segredos</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('dabs-validate', 'L1 DABs Validate')}>L1: DABs Validate</button>
+                <button className="btn primary" disabled={loading} onClick={() => runAction('compound-refresh', 'Consolidar Aprendizados & Grafos')}>Aprendizados → Atualizar Grafos</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('whyloom-index', 'Whyloom Re-index')}>Reindexar Whyloom</button>
               </div>
               <div style={{ marginTop: 12 }} className="muted">
@@ -347,6 +404,107 @@ export default function App() {
                 ))}
               </ul>
             </div>
+          </div>
+        )}
+
+        {tab === 'history' && (
+          <div className="grid-2">
+            <div className="card">
+              <h3>Atividades do Grafo &amp; Vínculo Azure DevOps</h3>
+              <div className="muted" style={{ marginBottom: 10 }}>
+                Parent PBI/Feature atual: <strong>{snapshot?.adoSync?.parent_work_item_id || 'não vinculado'}</strong>
+              </div>
+              <ul className="list">
+                {nodes.map((n) => {
+                  const adoId = snapshot?.adoSync?.nodes?.[n.id]?.ado_task_id || '—';
+                  return (
+                    <li key={n.id}>
+                      <span><strong>{n.id}</strong> — {n.title}</span>
+                      <span>
+                        <span className={`pill ${n.status === 'done' ? 'ok' : 'warn'}`}>{n.status}</span>{' '}
+                        <span className="pill">ADO: {adoId}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <h3 style={{ marginTop: 16 }}>Vincular Card do Azure DevOps</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <input
+                  placeholder="Parent PBI / Story ID no Azure Boards (ex.: 8421)"
+                  value={adoParentId}
+                  onChange={(e) => setAdoParentId(e.target.value)}
+                />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <input placeholder="Nó DGE (ex.: NODE-001)" value={adoNodeId} onChange={(e) => setAdoNodeId(e.target.value)} />
+                  <input placeholder="ID da Task ADO (ex.: 9001)" value={adoTaskId} onChange={(e) => setAdoTaskId(e.target.value)} />
+                </div>
+                <button className="btn primary" disabled={loading} onClick={linkAdoCard}>
+                  Salvar Vínculo no Grafo &amp; sync/ado.json
+                </button>
+              </div>
+            </div>
+
+            <div className="card">
+              <h3>Linha do Tempo Unificada (Contratos, Decisões, Lições &amp; Git)</h3>
+              <div className="muted" style={{ marginBottom: 6 }}>Contratos Concluídos (.intentwise/completed/)</div>
+              <ul className="list" style={{ marginBottom: 12 }}>
+                {(snapshot?.intentwise.completed || []).map((f) => (
+                  <li key={f.path}><span>{f.name}</span><button className="btn" onClick={() => openFile(f.path)}>Abrir</button></li>
+                ))}
+              </ul>
+              <div className="muted" style={{ marginBottom: 6 }}>Decisões Whyloom &amp; Aprendizados DGE</div>
+              <ul className="list" style={{ marginBottom: 12 }}>
+                {(snapshot?.whyloom.decisions || []).map((f) => (
+                  <li key={f.path}><span>DEC: {f.name}</span><button className="btn" onClick={() => openFile(f.path)}>Abrir</button></li>
+                ))}
+                {(snapshot?.learnings || []).map((f) => (
+                  <li key={f.path}><span>LRN: {f.name}</span><button className="btn" onClick={() => openFile(f.path)}>Abrir</button></li>
+                ))}
+              </ul>
+              <div className="muted" style={{ marginBottom: 6 }}>Commits Recentes no Git</div>
+              <ul className="list">
+                {(snapshot?.recentCommits || []).slice(0, 8).map((c) => (
+                  <li key={c.hash}><span><code>{c.hash}</code> {c.subject}</span><span className="pill">{c.date}</span></li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {tab === 'weekly' && (
+          <div className="card">
+            <div className="header" style={{ marginBottom: 12 }}>
+              <div>
+                <h3>Status Semanal Automático — Gestão (Slides) &amp; Técnico (Brief-Spec)</h3>
+                <div className="muted">Semanas arquivadas: {(snapshot?.weekly?.weeks || []).join(', ') || 'nenhuma ainda'}</div>
+              </div>
+              <div className="btn-row">
+                <button
+                  className="btn primary"
+                  disabled={loading}
+                  onClick={async () => {
+                    await runAction('weekly-generate', 'Gerar Status Semanal (Gestão + Técnico)');
+                    setWeeklyNonce((n) => n + 1);
+                  }}
+                >
+                  Gerar Status Semanal Agora
+                </button>
+                <button className={weeklyView === 'exec' ? 'btn primary' : 'btn'} onClick={() => setWeeklyView('exec')}>
+                  Visão Gestão (Slides HTML)
+                </button>
+                <button className={weeklyView === 'tech' ? 'btn primary' : 'btn'} onClick={() => setWeeklyView('tech')}>
+                  Visão Técnica (Markdown / Brief-Spec)
+                </button>
+              </div>
+            </div>
+            {weeklyView === 'exec' ? (
+              <iframe className="embed-frame" src={`/api/embed/weekly-exec?v=${weeklyNonce}`} title="Status Semanal Executivo" />
+            ) : (
+              <pre className="terminal" style={{ maxHeight: '70vh' }}>
+                {snapshot?.weekly?.technicalMarkdown || 'Clique em "Gerar Status Semanal Agora" para criar o relatório técnico.'}
+              </pre>
+            )}
           </div>
         )}
 

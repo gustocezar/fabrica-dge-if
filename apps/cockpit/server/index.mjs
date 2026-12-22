@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,11 +70,46 @@ function buildSnapshot() {
     }
   }
 
+  const adoSync = readJsonSafe(join(REPO_ROOT, 'delivery-graph', 'sync', 'ado.json')) || {};
+  const learnings = listFiles(join(REPO_ROOT, 'delivery-graph', 'learnings'), ['.md']);
+
+  let recentCommits = [];
+  try {
+    const rawLog = execFileSync(
+      'git',
+      ['-C', REPO_ROOT, 'log', '-n', '15', '--pretty=format:%h|%ad|%s', '--date=short'],
+      { encoding: 'utf-8' }
+    );
+    recentCommits = rawLog
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [hash, date, ...rest] = line.split('|');
+        return { hash, date, subject: rest.join('|') };
+      });
+  } catch {
+    recentCommits = [];
+  }
+
+  const weeklyDir = join(REPO_ROOT, 'docs', 'reports', 'weekly');
+  const latestWeeklyExec = join(weeklyDir, 'latest-executive-slides.html');
+  const latestWeeklyTech = join(weeklyDir, 'latest-technical-status.md');
+  const weekly = {
+    hasExecutive: existsSync(latestWeeklyExec),
+    hasTechnical: existsSync(latestWeeklyTech),
+    technicalMarkdown: existsSync(latestWeeklyTech) ? readFileSync(latestWeeklyTech, 'utf-8') : '',
+    weeks: existsSync(weeklyDir)
+      ? readdirSync(weeklyDir).filter((f) => /^\d{4}-W\d{2}$/.test(f)).sort().reverse()
+      : [],
+  };
+
   const embeds = {
     dgeViewer: existsSync(join(REPO_ROOT, 'delivery-graph', 'view', 'index.html')),
     whyloomMap: existsSync(join(REPO_ROOT, 'docs', 'architecture', 'initial-whyloom-map.html')) ||
       existsSync(join(REPO_ROOT, 'docs', 'architecture', 'latest-whyloom-map.html')),
     archflow: existsSync(archflowRoot) || Boolean(latestArchivedArchflow),
+    weeklyExec: existsSync(latestWeeklyExec),
   };
 
   return {
@@ -84,6 +119,10 @@ function buildSnapshot() {
     graph,
     intentwise,
     whyloom,
+    learnings,
+    adoSync,
+    recentCommits,
+    weekly,
     rawNotes,
     archSnapshots,
     databricks: {
@@ -147,6 +186,12 @@ async function handleAction(body) {
       return runCommand('npx', ['dge', 'sync', 'ado', '--org', 'databricks-factory', '--project', 'fabrica-dge-if', '--area', 'DataEngineering', '--iteration', 'Sprint-01']);
     case 'secrets-scan':
       return runCommand('bash', ['.github/hooks/secrets-scanner/scan-secrets.sh']);
+    case 'onboard-brownfield':
+      return runCommand('bash', ['scripts/onboard-existing.sh']);
+    case 'compound-refresh':
+      return runCommand('bash', ['scripts/compound-and-refresh.sh']);
+    case 'weekly-generate':
+      return runCommand(py, ['scripts/generate-weekly-status.py', '--repo-root', '.', '--days', '7']);
     case 'dabs-validate':
       return runCommand('databricks', ['bundle', 'validate', '--strict', '--target', 'dev']);
     default:
@@ -216,6 +261,22 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/ado-link') {
+    try {
+      const { parentId, nodeId, adoTaskId, org, project } = await readBody(req);
+      const py = join(REPO_ROOT, '.venv', 'bin', 'python');
+      const args = ['scripts/ado-link-sync.py', '--repo-root', '.'];
+      if (parentId) args.push('--parent-id', String(parentId).trim());
+      if (org) args.push('--org', String(org).trim());
+      if (project) args.push('--project', String(project).trim());
+      if (nodeId && adoTaskId) args.push('--link', `${String(nodeId).trim()}=${String(adoTaskId).trim()}`);
+      const result = await runCommand(py, args);
+      return sendJson(res, 200, result);
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, stderr: String(e) });
+    }
+  }
+
   if (req.method === 'POST' && url.pathname === '/api/actions/run') {
     try {
       const body = await readBody(req);
@@ -235,6 +296,8 @@ const server = createServer(async (req, res) => {
       const latest = join(REPO_ROOT, 'docs', 'architecture', 'latest-whyloom-map.html');
       const init = join(REPO_ROOT, 'docs', 'architecture', 'initial-whyloom-map.html');
       target = existsSync(latest) ? latest : init;
+    } else if (kind === 'weekly-exec') {
+      target = join(REPO_ROOT, 'docs', 'reports', 'weekly', 'latest-executive-slides.html');
     } else if (kind === 'archflow') {
       const rootHtml = join(REPO_ROOT, 'architecture-diagram.html');
       if (existsSync(rootHtml)) {
