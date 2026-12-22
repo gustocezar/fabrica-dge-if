@@ -102,6 +102,35 @@
     .layer-name { font-size: 14px; font-weight: 800; }
     .layer-desc { font-size: 13px; color: var(--muted); }
 
+    /* Simple Non-Tech Walkthrough */
+    .simple-wrap {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; box-shadow: var(--shadow);
+    }
+    .simple-steps {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 14px 0 16px;
+    }
+    @media (max-width: 960px) { .simple-steps { grid-template-columns: repeat(2, 1fr); } }
+    .simple-btn {
+      text-align: left; background: var(--surface-2); color: var(--text);
+      border: 2px solid var(--border); border-radius: 10px; padding: 12px; cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .simple-btn:hover { border-color: var(--cyan); }
+    .simple-btn.active {
+      border-color: var(--cyan); transform: translateY(-3px);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 22%, transparent);
+    }
+    .simple-btn .num { font-size: 11px; font-weight: 800; color: var(--cyan); text-transform: uppercase; }
+    .simple-btn .lbl { font-size: 13px; font-weight: 700; margin-top: 4px; line-height: 1.3; }
+    .simple-detail {
+      display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+    }
+    @media (max-width: 860px) { .simple-detail { grid-template-columns: 1fr; } }
+    .simple-box h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .simple-box p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.55; }
+
     /* Interactive Medallion Walkthrough */
     .medallion-wrap {
       background: var(--surface); border: 1px solid var(--border);
@@ -166,8 +195,31 @@
     </div>
   </section>
 
-  <!-- SLIDE 2 -->
+  <!-- SLIDE 2 (NOVO — SEM TECNIQUÊS) -->
   <section class="slide" data-slide="1">
+    <div class="eyebrow">Explicação Simples • Para Quem Não É de Tecnologia</div>
+    <h2>Entendendo Cada Passo em Português Claro (Sem Tecniquês)</h2>
+    <p class="lead">
+      Pense na Fábrica Agêntica como uma <strong>reforma com planta aprovada e vistoria independente</strong>:
+      ninguém quebra uma parede sem seu "ok", e ninguém diz que terminou sem provar que tudo funciona.
+      Clique nos 6 passos abaixo:
+    </p>
+    <div class="simple-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <span style="font-size:13px;color:var(--muted)">Da ideia de negócio até o relatório confiável na sua tela</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="stepSimple(-1)">◀ Passo anterior</button>
+          <button class="btn primary" id="simplePlayBtn" onclick="toggleSimplePlay()">▶ Explicar passo a passo</button>
+          <button class="btn" onclick="stepSimple(1)">Próximo passo ▶</button>
+        </div>
+      </div>
+      <div class="simple-steps" id="simpleSteps"></div>
+      <div class="simple-detail" id="simpleDetail"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 -->
+  <section class="slide" data-slide="2">
     <div class="eyebrow">Arquitetura da Fábrica • 5 Camadas</div>
     <h2>Como Todos os Componentes Trabalham Juntos</h2>
     <div class="layers">
@@ -194,8 +246,8 @@
     </div>
   </section>
 
-  <!-- SLIDE 3 -->
-  <section class="slide" data-slide="2">
+  <!-- SLIDE 4 -->
+  <section class="slide" data-slide="3">
     <div class="eyebrow">Demonstração Prática • Pipeline DEM-001</div>
     <h2>Walkthrough Vivo: Transformação Medallion + Provas no Registro Real</h2>
     <p class="lead">Clique em cada camada abaixo para ver como a fábrica transforma, governa e prova os dados de pedidos (<code>orders_medallion</code>) já implementados nos dois repositórios:</p>
@@ -223,8 +275,8 @@
     </div>
   </section>
 
-  <!-- SLIDE 4 -->
-  <section class="slide" data-slide="3">
+  <!-- SLIDE 5 -->
+  <section class="slide" data-slide="4">
     <div class="eyebrow">Operação no Dia a Dia</div>
     <h2>Segurança, Paralelismo e Papel do Cockpit Gráfico</h2>
     <div class="grid-2">
@@ -247,8 +299,8 @@
     </div>
   </section>
 
-  <!-- SLIDE 5 -->
-  <section class="slide" data-slide="4">
+  <!-- SLIDE 6 -->
+  <section class="slide" data-slide="5">
     <div class="eyebrow">Decisão Estratégica • Dois Templates Complementares</div>
     <h2>Quando Usar Cada Repositório + Próximos Passos</h2>
     <table>
@@ -391,6 +443,87 @@
     }
     const saved = localStorage.getItem('factory_deck_theme');
     if (saved) document.documentElement.dataset.theme = saved;
+    const simpleData = [
+      {
+        num: "Passo 1",
+        short: "Combinar o Pedido",
+        what: "Você escreve o que o negócio precisa em português normal (ex.: 'quero ver a receita diária por moeda, sem pedidos cancelados e protegendo o e-mail dos clientes'). A IA faz só as perguntas importantes e escreve um combinado claro. Nada começa até você clicar em Aprovar.",
+        analogy: "Igual assinar o pedido e o orçamento antes do restaurante ou da obra começar — sem surpresas depois.",
+        benefit: "Evita que a equipe construa o relatório errado ou entenda uma regra de negócio diferente do que você pediu."
+      },
+      {
+        num: "Passo 2",
+        short: "Checar o que Já Existe",
+        what: "Antes de mudar qualquer coisa, a fábrica consulta automaticamente a 'memória do projeto' para descobrir quais relatórios, planilhas ou regras antigas podem ser afetados por essa novidade.",
+        analogy: "Igual olhar a planta hidráulica e elétrica da casa antes de furar a parede.",
+        benefit: "Impede o clássico problema de 'arrumou um indicador e quebrou o dashboard da diretoria'."
+      },
+      {
+        num: "Passo 3",
+        short: "Aprovar o Plano de Etapas",
+        what: "O pedido grande é dividido em etapas pequenas e ordenadas: primeiro receber os dados brutos, depois limpar e proteger dados pessoais, depois calcular o indicador final. Você revisa e aprova essa sequência antes da execução.",
+        analogy: "Igual receber o cronograma da obra etapa por etapa (fundação → parede → pintura) antes de liberar a equipe.",
+        benefit: "Você mantém controle total sobre o que vai ser feito, sem precisar entender uma linha de código."
+      },
+      {
+        num: "Passo 4",
+        short: "Construir e Provar",
+        what: "Os assistentes de IA constroem o fluxo de dados e rodam testes reais automaticamente: conferem se os centavos batem entre os dados limpos e o resultado final, se e-mails de clientes foram ocultados e se erros são separados.",
+        analogy: "Igual a vistoria de qualidade de um carro antes de sair da fábrica — ele só é liberado se passar em todos os testes.",
+        benefit: "A IA nunca pode apenas 'dizer que funcionou': sem prova real gravada, o sistema bloqueia a conclusão."
+      },
+      {
+        num: "Passo 5",
+        short: "Resumo Claro + Alertas",
+        what: "Ao encerrar, a fábrica gera um resumo curto e padronizado dizendo: o que ficou pronto, o que foi comprovado, se existe alguma pendência e qual decisão depende de você — podendo enviar um aviso no Teams, Slack ou PDF.",
+        analogy: "Igual receber um boletim executivo de 1 página em vez de ter que ler 50 páginas de relatório técnico.",
+        benefit: "Economiza tempo de gestores e analistas e deixa claro em 30 segundos o que precisa de atenção humana."
+      },
+      {
+        num: "Passo 6",
+        short: "Guardar Mapa e Histórico",
+        what: "Toda entrega salva automaticamente um desenho visual explicando o caminho dos dados e o motivo de cada decisão tomada, com data e versão guardados para sempre.",
+        analogy: "Igual guardar o manual do imóvel e todas as notas fiscais numa pasta organizada por data.",
+        benefit: "Se alguém novo entrar no time ou houver auditoria daqui a 6 meses, toda a explicação já está pronta e atualizada."
+      }
+    ];
+
+    let curSimple = 0, simpleTimer = null;
+    const simpleStepsEl = document.getElementById('simpleSteps');
+    simpleData.forEach((s, idx) => {
+      const b = document.createElement('button');
+      b.className = 'simple-btn' + (idx === 0 ? ' active' : '');
+      b.innerHTML = `<div class="num">${s.num}</div><div class="lbl">${s.short}</div>`;
+      b.onclick = () => selectSimple(idx);
+      simpleStepsEl.appendChild(b);
+    });
+    function selectSimple(idx) {
+      curSimple = (idx + simpleData.length) % simpleData.length;
+      document.querySelectorAll('.simple-btn').forEach((b, i) => b.classList.toggle('active', i === curSimple));
+      const s = simpleData[curSimple];
+      document.getElementById('simpleDetail').innerHTML = `
+        <div class="simple-box">
+          <h4 style="color:var(--cyan)">${s.num} — O que acontece na prática</h4>
+          <p style="color:var(--text)">${s.what}</p>
+        </div>
+        <div class="simple-box">
+          <h4 style="color:var(--yellow)">Comparação do dia a dia</h4>
+          <p>${s.analogy}</p>
+        </div>
+        <div class="simple-box">
+          <h4 style="color:var(--green)">Por que isso protege o negócio</h4>
+          <p>${s.benefit}</p>
+        </div>
+      `;
+    }
+    function stepSimple(d) { selectSimple(curSimple + d); }
+    function toggleSimplePlay() {
+      const btn = document.getElementById('simplePlayBtn');
+      if (simpleTimer) { clearInterval(simpleTimer); simpleTimer = null; btn.textContent = '▶ Explicar passo a passo'; }
+      else { btn.textContent = '⏸ Pausar'; simpleTimer = setInterval(() => stepSimple(1), 3500); }
+    }
+
+    selectSimple(0);
     selectMed(0);
   </script>
 </body>
