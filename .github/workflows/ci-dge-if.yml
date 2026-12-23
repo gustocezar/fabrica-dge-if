@@ -47,6 +47,12 @@ jobs:
       - name: L1 — Power BI-as-Code Gate (PBIP + TMDL + PBIR 2.15)
         run: python scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive --strict
 
+      - name: L2 — Power BI Regression & Dashboard Recreation (R1–R6)
+        run: python scripts/pbi-regression.py run-suite --project-dir bi/orders_executive
+
+      - name: L2 — Power BI DAX ↔ UC Metric View Parity (30/30)
+        run: python src/databricks_factory/metrics/metric_parity.py --repo-root .
+
       - name: L2 — Full Pytest Suite (Medallion, FinOps, Intake, Power BI, Weekly/ADO)
         run: PYTHONPATH=src pytest -v
 

@@ -46,7 +46,7 @@ stages:
 
           - script: |
               python scripts/validate-factory-spec.py
-            displayName: "L1 — Validate Factory Spec Blueprint (v1.6.0)"
+            displayName: "L1 — Validate Factory Spec Blueprint (v2.4.0)"
 
           - script: |
               python scripts/validate-archflow-versioning.py
@@ -59,6 +59,14 @@ stages:
           - script: |
               python scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive --strict
             displayName: "L1 — Power BI-as-Code Gate (PBIP + TMDL + PBIR 2.15)"
+
+          - script: |
+              python scripts/pbi-regression.py run-suite --project-dir bi/orders_executive
+            displayName: "L2 — Power BI Regression & Dashboard Recreation (R1–R6)"
+
+          - script: |
+              python src/databricks_factory/metrics/metric_parity.py --repo-root .
+            displayName: "L2 — Power BI DAX ↔ UC Metric View Parity (30/30)"
 
           - script: |
               PYTHONPATH=src pytest -v
