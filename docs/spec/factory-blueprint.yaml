@@ -1,4 +1,4 @@
-spec_version: "2.2.0"
+spec_version: "2.3.0"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -144,6 +144,7 @@ scripts:
   pbi_add_measure: scripts/pbi-add-measure.py
   pbi_to_html: scripts/pbi-to-html.py
   pbi_pbit_studio: scripts/pbi-pbit-studio.py
+  pbi_regression: scripts/pbi-regression.py
 
 extension_points:
   change_data_platform:
@@ -208,6 +209,7 @@ required_paths:
   - scripts/pbi-add-measure.py
   - scripts/pbi-to-html.py
   - scripts/pbi-pbit-studio.py
+  - scripts/pbi-regression.py
   - .vscode/mcp.json
   - .mcp.json
   - bi/orders_executive/OrdersExecutive.pbip
