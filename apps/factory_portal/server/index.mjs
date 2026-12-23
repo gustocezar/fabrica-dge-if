@@ -618,9 +618,88 @@ const server = createServer(async (req, res) => {
       const val = JSON.parse(execFileSync(py, ['scripts/ontology-engine.py', 'validate', '--repo-root', '.'], { cwd: REPO_ROOT, encoding: 'utf-8' }));
       const jldPath = join(REPO_ROOT, 'ontology', 'orders_ontology.jsonld');
       const jld = existsSync(jldPath) ? JSON.parse(readFileSync(jldPath, 'utf-8')) : {};
-      return sendJson(res, 200, { ok: val.ok, readiness: val, entities: jld['dbx:entities'] || [], glossary: jld['dbx:businessGlossary'] || [] });
+      const liveGeniePath = join(REPO_ROOT, 'ontology', 'genie_space_live.json');
+      const liveGenie = existsSync(liveGeniePath) ? readJsonSafe(liveGeniePath) : null;
+      return sendJson(res, 200, { ok: val.ok, readiness: val, entities: jld['dbx:entities'] || [], glossary: jld['dbx:businessGlossary'] || [], liveGenie });
     } catch (err) {
       return sendJson(res, 500, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
+  // Interactive Human-in-the-Loop Power BI Assessment Backlog & Portfolio Decisions
+  if (req.method === 'GET' && p === '/api/assessment/backlog') {
+    try {
+      const py = resolvePythonBin();
+      const planPath = join(REPO_ROOT, 'docs', 'POWERBI-ASSESSMENT-BACKLOG.yaml');
+      if (!existsSync(planPath)) {
+        execFileSync(py, ['scripts/pbi-assessment.py', 'assess', '--repo-root', '.', '--project-dir', 'bi/orders_executive_rebuilt', '--out-plan', 'docs/POWERBI-ASSESSMENT-BACKLOG.yaml', '--out-md', 'docs/POWERBI-ASSESSMENT-REPORT.md'], { cwd: REPO_ROOT, encoding: 'utf-8' });
+      }
+      const out = execFileSync(py, ['-c', 'import json, sys, yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=False))', planPath], { cwd: REPO_ROOT, encoding: 'utf-8' });
+      return sendJson(res, 200, JSON.parse(out));
+    } catch (err) {
+      return sendJson(res, 500, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/assessment/decisions') {
+    try {
+      const raw = (await readBodyBuffer(req, 100_000)).toString('utf-8');
+      const payload = raw ? JSON.parse(raw) : {};
+      const py = resolvePythonBin();
+      const planPath = join(REPO_ROOT, 'docs', 'POWERBI-ASSESSMENT-BACKLOG.yaml');
+      const pyCode = `
+import json, sys, yaml
+plan_path = sys.argv[1]
+payload = json.loads(sys.argv[2])
+data = yaml.safe_load(open(plan_path, encoding="utf-8"))
+port_map = {x["measure"]: x["decision"] for x in payload.get("portfolioDecisions", [])}
+imp_map = {x["id"]: x["decision"] for x in payload.get("improvementDecisions", [])}
+warnings = []
+for row in data.get("kpi_portfolio", []):
+    m = row.get("measure")
+    if m in port_map:
+        dec = port_map[m]
+        if dec == "retire" and row.get("downstream_measures"):
+            warnings.append(f"Protegido: {m} possui dependentes ({', '.join(row['downstream_measures'])}); mantido como keep.")
+            row["decision"] = "keep"
+        elif dec in ("keep", "optimize", "retire"):
+            row["decision"] = dec
+for imp in data.get("improvements", []):
+    iid = imp.get("id")
+    if iid in imp_map and imp_map[iid] in ("approved", "rejected", "pending"):
+        imp["decision"] = imp_map[iid]
+open(plan_path, "w", encoding="utf-8").write(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
+print(json.dumps({"ok": True, "warnings": warnings, "backlog": data}, ensure_ascii=False))
+`;
+      const out = execFileSync(py, ['-c', pyCode, planPath, JSON.stringify(payload)], { cwd: REPO_ROOT, encoding: 'utf-8' });
+      return sendJson(res, 200, JSON.parse(out));
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/assessment/apply') {
+    try {
+      const py = resolvePythonBin();
+      const out = execFileSync(py, [
+        'scripts/pbi-assessment.py', 'apply-approved',
+        '--repo-root', '.',
+        '--project-dir', 'bi/orders_executive_rebuilt',
+        '--plan', 'docs/POWERBI-ASSESSMENT-BACKLOG.yaml',
+      ], { cwd: REPO_ROOT, encoding: 'utf-8' });
+      return sendJson(res, 200, JSON.parse(out));
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
+  if (req.method === 'GET' && p === '/user-playbook') {
+    const pbPath = join(REPO_ROOT, 'docs', 'USER-PLAYBOOK.md');
+    if (existsSync(pbPath)) {
+      const md = readFileSync(pbPath, 'utf-8').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"/><title>Guia Rápido de Uso — Fábrica Agêntica</title><style>body{background:#070b14;color:#f1f5f9;font-family:-apple-system,Inter,sans-serif;max-width:920px;margin:32px auto;padding:0 24px;line-height:1.6}a{color:#38bdf8}pre{background:#10182b;border:1px solid #243554;padding:18px;border-radius:12px;white-space:pre-wrap;font-size:13.5px}</style></head><body><p><a href="/">← Voltar ao Portal</a></p><h1>📖 Guia Rápido de Uso (Dia a Dia)</h1><pre>${md}</pre></body></html>`);
+      return;
     }
   }
 

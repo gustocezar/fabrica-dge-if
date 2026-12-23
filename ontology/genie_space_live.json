@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "space_id": "<GENIE_SPACE_ID>",
+  "title": "Fábrica Agêntica · Orders Executive (Ontologia A+)",
+  "warehouse_id": "<DATABRICKS_WAREHOUSE_ID>",
+  "workspace_host": "https://<workspace-host>.cloud.databricks.com",
+  "space_url": "https://<workspace-host>.cloud.databricks.com/genie/rooms/<GENIE_SPACE_ID>",
+  "metric_view": "main.orders_medallion_dev.orders_executive_metrics",
+  "parent_path": "/Workspace/Users/owner@example.com/genie_spaces"
+}
