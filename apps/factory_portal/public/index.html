@@ -49,6 +49,7 @@
     <button data-tab="demo">3. Power BI Recriado (Dados Fakes)</button>
     <button data-tab="decks">4. Apresentações & Semanal</button>
     <button data-tab="pbit">5. .pbit Studio Privado (Zero Git)</button>
+    <button data-tab="ontology">6. Ontologia & Genie (100/100)</button>
   </nav>
 
   <main>
@@ -59,6 +60,7 @@
           <div class="btn-row">
             <button class="btn primary" onclick="runAct('pbi-regression')">Power BI Regressão R1–R6</button>
             <button class="btn primary" onclick="runAct('reconcile-4way')">Reconciliação 4 Pontas (103 checks)</button>
+            <button class="btn primary" onclick="runAct('ontology-validate')">Ontologia & Genie Readiness</button>
             <button class="btn primary" onclick="runAct('sync-metrics')">Auto-Gerar Métricas PBIP → UC</button>
             <button class="btn" onclick="runAct('pbi-gate')">PBIP Recriado (--strict)</button>
             <button class="btn" onclick="runAct('pbi-parity')">Paridade DAX ↔ Metric View (30/30)</button>
@@ -109,6 +111,27 @@
         <pre id="pbitOut">Selecione um arquivo .pbit local para inspecionar (100% anonimizado) ou baixar recriado com novo indicador.</pre>
       </div>
     </section>
+
+    <section id="tab-ontology" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h3>Prontidão Ontológica & Databricks Genie</h3>
+          <div id="ontReadinessBox" style="font-size:13px;color:#cbd5e1">Carregando ontology/orders_ontology.yaml...</div>
+        </div>
+        <div class="card">
+          <h3>Tradutor Semântico (Pergunta PT-BR → SQL MEASURE() Governado)</h3>
+          <div class="btn-row" style="margin-bottom:10px">
+            <input id="ontQuery" value="Qual o faturamento líquido, desconto e margem no Brasil em 2026?" style="flex:1;min-width:260px" />
+            <button class="btn primary" onclick="resolveOntology()">Traduzir via Ontologia</button>
+          </div>
+          <pre id="ontSqlOut">Clique em "Traduzir via Ontologia" para mapear sinônimos de negócio direto para a UC Metric View.</pre>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Glossário & Sinônimos (PT-BR / EN → UC Metric View)</h3>
+        <pre id="ontGlossOut">Carregando glossário...</pre>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -138,6 +161,23 @@
         <div><strong>Net Revenue:</strong> R$ ${Number(mv.summary.netRevenue).toLocaleString('pt-BR', {minimumFractionDigits:2})} • <strong>Pedidos:</strong> ${mv.summary.completedOrders}</div>
         <div><strong>Margem Líquida:</strong> ${(mv.summary.netMarginPct * 100).toFixed(2)}% • <strong>YTD:</strong> R$ ${Number(mv.summary.netRevenueYtd).toLocaleString('pt-BR', {minimumFractionDigits:2})}</div>
       `;
+
+      const ont = await (await fetch('/api/ontology/summary')).json();
+      if (ont.ok) {
+        document.getElementById('ontReadinessBox').innerHTML = `
+          <div><strong>Score Genie Readiness:</strong> <span style="color:#34d399;font-weight:800">${ont.readiness.genie_readiness_score}/100 (${ont.readiness.readiness_grade})</span></div>
+          <div><strong>Entidades:</strong> ${ont.entities.length} • <strong>Termos no Glossário:</strong> ${ont.glossary.length} (9/9 métricas UC + Power BI)</div>
+          <div><strong>Exportações:</strong> <code>ontology/orders_ontology.jsonld</code> · <code>ontology/genie_space_bundle.json</code></div>
+        `;
+        document.getElementById('ontGlossOut').textContent = ont.glossary.map((g) => `${g.metric} (${g.pt_name}) [${g.owner}] -> sinônimos: ${g.synonyms.join(', ')}`).join('\n');
+      }
+    }
+
+    async function resolveOntology() {
+      const q = document.getElementById('ontQuery').value;
+      const resp = await fetch('/api/ontology/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
+      const d = await resp.json();
+      document.getElementById('ontSqlOut').textContent = (d.governed_sql || JSON.stringify(d, null, 2)) + '\n\n-- Sinônimos reconhecidos: ' + JSON.stringify(d.matched_metrics || []);
     }
 
     async function runAct(action) {
