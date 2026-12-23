@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 600" width="100%" role="img" aria-label="Fluxograma Animado e Didático — Fábrica Agêntica DGE-IF para Databricks">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 650" width="100%" role="img" aria-label="Fluxograma Animado e Didático — Fábrica Agêntica DGE-IF para Databricks">
   <defs>
     <style>
       .flow-line {
@@ -71,112 +71,117 @@
     </marker>
   </defs>
 
-  <rect width="1240" height="600" rx="18" fill="url(#bgDge)" stroke="#1e293b" stroke-width="2"/>
+  <rect width="1320" height="650" rx="18" fill="url(#bgDge)" stroke="#1e293b" stroke-width="2"/>
 
   <!-- Header -->
-  <text x="38" y="44" fill="#00d4ff" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="12.5" font-weight="800" letter-spacing="2">FRAMEWORK DGE-IF • FLUXOGRAMA DIDÁTICO ANIMADO • DATABRICKS</text>
-  <text x="38" y="76" fill="#f8fafc" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="25" font-weight="800">Da Ideia de Negócio à Tabela Gold Provada (com DevOps, FinOps &amp; Memória Viva)</text>
-  <text x="38" y="100" fill="#94a3b8" font-family="-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif" font-size="13">Cada seta animada representa um artefato real salvo no Git — nada avança sem aprovação humana nos Gates ou prova física L1–L3.</text>
+  <text x="36" y="44" fill="#00d4ff" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="800" letter-spacing="1.6">FRAMEWORK DGE-IF • FLUXOGRAMA DIDÁTICO ANIMADO • DATABRICKS</text>
+  <text x="36" y="76" fill="#f8fafc" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="23" font-weight="800">Da Ideia de Negócio à Tabela Gold Provada (DevOps, FinOps &amp; Memória Viva)</text>
+  <text x="36" y="102" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="13">Cada seta animada representa um artefato real no Git — nada avança sem aprovação nos Gates ou prova física L1–L3.</text>
 
-  <!-- Step 1 -->
-  <rect x="38" y="128" width="252" height="236" rx="14" fill="#111827" stroke="#00d4ff" stroke-width="2"/>
-  <rect x="38" y="128" width="252" height="8" rx="4" fill="url(#cBar)"/>
-  <circle cx="272" cy="154" r="5" fill="#00d4ff" class="pulse-dot"/>
-  <text x="56" y="158" fill="#00d4ff" font-family="-apple-system,Inter,sans-serif" font-size="11" font-weight="800" letter-spacing="1.2">1. INTENÇÃO &amp; IMPACTO</text>
-  <text x="56" y="182" fill="#f8fafc" font-family="-apple-system,Inter,sans-serif" font-size="16" font-weight="700">Combinar Antes de Codar</text>
-  <text x="56" y="206" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• Pedido bruto ou Work Item ADO</text>
-  <text x="56" y="227" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• Whyloom context &amp; impact</text>
-  <text x="56" y="248" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• /intentwise (regras, PII, SLA)</text>
-  <text x="56" y="269" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• Brownfield: onboard-existing.sh</text>
-  <rect x="56" y="286" width="216" height="30" rx="7" fill="#082f49" stroke="#0284c7"/>
-  <text x="66" y="305" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">SAÍDA: .intentwise/ready/IW-*.md</text>
-  <text x="56" y="344" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11" font-style="italic">Sem tecniquês: assinar a planta antes da obra</text>
+  <!-- Step 1 (x=36..312, w=276, cx=174) -->
+  <rect x="36" y="130" width="276" height="254" rx="14" fill="#111827" stroke="#00d4ff" stroke-width="2"/>
+  <rect x="36" y="130" width="276" height="8" rx="4" fill="url(#cBar)"/>
+  <circle cx="294" cy="156" r="5" fill="#00d4ff" class="pulse-dot"/>
+  <text x="54" y="160" fill="#00d4ff" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-weight="800" letter-spacing="1">1. INTENÇÃO &amp; IMPACTO</text>
+  <text x="54" y="185" fill="#f8fafc" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="15.5" font-weight="700">Combinar Antes de Codar</text>
+  <text x="54" y="210" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Nota bruta ou Work Item ADO</text>
+  <text x="54" y="232" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Whyloom context &amp; impact</text>
+  <text x="54" y="254" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• /intentwise (regras, PII, SLA)</text>
+  <text x="54" y="276" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Brownfield: onboard-existing.sh</text>
+  <rect x="54" y="294" width="240" height="30" rx="7" fill="#082f49" stroke="#0284c7"/>
+  <text x="174" y="313" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" font-weight="700">SAÍDA: .intentwise/ready/IW-*</text>
+  <text x="54" y="346" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-style="italic">Sem tecniquês: assinar a planta</text>
+  <text x="54" y="362" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-style="italic">antes de começar a obra.</text>
 
-  <!-- Animated Arrow 1 -> 2 -->
-  <line x1="290" y1="244" x2="338" y2="244" stroke="#38bdf8" stroke-width="3" class="flow-line" marker-end="url(#mCyan)"/>
-  <text x="295" y="232" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="9.5">ready/</text>
+  <!-- Animated Arrow 1 -> 2 (x=314..358, cx=336) -->
+  <line x1="314" y1="256" x2="356" y2="256" stroke="#38bdf8" stroke-width="3" class="flow-line" marker-end="url(#mCyan)"/>
+  <text x="336" y="242" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="9.5">ready/</text>
 
-  <!-- Step 2 -->
-  <rect x="342" y="128" width="252" height="236" rx="14" fill="#151110" stroke="#ff6b35" stroke-width="2.5" class="gate-glow"/>
-  <rect x="342" y="128" width="252" height="8" rx="4" fill="url(#oBar)"/>
-  <circle cx="576" cy="154" r="5" fill="#ff6b35" class="pulse-dot"/>
-  <text x="360" y="158" fill="#fb923c" font-family="-apple-system,Inter,sans-serif" font-size="11" font-weight="800" letter-spacing="1.2">2. DELIBERAÇÃO &amp; 2 GATES</text>
-  <text x="360" y="182" fill="#f8fafc" font-family="-apple-system,Inter,sans-serif" font-size="16" font-weight="700">Aprovar Plano &amp; Grafo</text>
-  <text x="360" y="206" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• /ultrathink (3+ opções &amp; ADR)</text>
-  <text x="360" y="227" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• dge learnings --about (memória)</text>
-  <text x="360" y="248" fill="#fdba74" font-family="-apple-system,Inter,sans-serif" font-size="12" font-weight="700">• Gate 1: Demand Brief + Gaps</text>
-  <text x="360" y="269" fill="#fdba74" font-family="-apple-system,Inter,sans-serif" font-size="12" font-weight="700">• Gate 2: Nós + Provas + ADO Link</text>
-  <rect x="360" y="286" width="216" height="30" rx="7" fill="#431407" stroke="#ea580c"/>
-  <text x="370" y="305" fill="#fed7aa" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">SAÍDA: delivery-graph/graph.json</text>
-  <text x="360" y="344" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11" font-style="italic">Sem tecniquês: aprovar etapas na ordem certa</text>
+  <!-- Step 2 (x=360..636, w=276, cx=498) -->
+  <rect x="360" y="130" width="276" height="254" rx="14" fill="#151110" stroke="#ff6b35" stroke-width="2.5" class="gate-glow"/>
+  <rect x="360" y="130" width="276" height="8" rx="4" fill="url(#oBar)"/>
+  <circle cx="618" cy="156" r="5" fill="#ff6b35" class="pulse-dot"/>
+  <text x="378" y="160" fill="#fb923c" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-weight="800" letter-spacing="1">2. DELIBERAÇÃO &amp; 2 GATES</text>
+  <text x="378" y="185" fill="#f8fafc" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="15.5" font-weight="700">Aprovar Plano &amp; Grafo</text>
+  <text x="378" y="210" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• /ultrathink (3+ opções &amp; ADR)</text>
+  <text x="378" y="232" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• dge learnings --about</text>
+  <text x="378" y="254" fill="#fdba74" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="700">• Gate 1: Demand Brief + Gaps</text>
+  <text x="378" y="276" fill="#fdba74" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="700">• Gate 2: Nós + Provas + ADO</text>
+  <rect x="378" y="294" width="240" height="30" rx="7" fill="#431407" stroke="#ea580c"/>
+  <text x="498" y="313" text-anchor="middle" fill="#fed7aa" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" font-weight="700">SAÍDA: delivery-graph/graph.json</text>
+  <text x="378" y="346" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-style="italic">Sem tecniquês: aprovar as etapas</text>
+  <text x="378" y="362" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-style="italic">na ordem certa antes de executar.</text>
 
-  <!-- Animated Arrow 2 -> 3 -->
-  <line x1="594" y1="244" x2="642" y2="244" stroke="#fb923c" stroke-width="3" class="flow-line" marker-end="url(#mOrange)"/>
-  <text x="598" y="232" fill="#fdba74" font-family="ui-monospace,monospace" font-size="9.5">dge next</text>
+  <!-- Animated Arrow 2 -> 3 (x=638..682, cx=660) -->
+  <line x1="638" y1="256" x2="680" y2="256" stroke="#fb923c" stroke-width="3" class="flow-line" marker-end="url(#mOrange)"/>
+  <text x="660" y="242" text-anchor="middle" fill="#fdba74" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="9.5">dge next</text>
 
-  <!-- Step 3 -->
-  <rect x="646" y="128" width="252" height="236" rx="14" fill="#111827" stroke="#a78bfa" stroke-width="2"/>
-  <rect x="646" y="128" width="252" height="8" rx="4" fill="url(#pBar)"/>
-  <circle cx="880" cy="154" r="5" fill="#a78bfa" class="pulse-dot"/>
-  <text x="664" y="158" fill="#c4b5fd" font-family="-apple-system,Inter,sans-serif" font-size="11" font-weight="800" letter-spacing="1.2">3. DATABRICKS &amp; PROVAS</text>
-  <text x="664" y="182" fill="#f8fafc" font-family="-apple-system,Inter,sans-serif" font-size="16" font-weight="700">Executar &amp; Provar L1–L3</text>
-  <text x="664" y="206" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• DABs Serverless (Bronze→Gold)</text>
-  <text x="664" y="227" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• L1: bundle validate --strict</text>
-  <text x="664" y="248" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• L2: pytest + DQ + PII SHA-256</text>
-  <text x="664" y="269" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• FinOps Gate + Secrets Scanner</text>
-  <rect x="664" y="286" width="216" height="30" rx="7" fill="#2e1065" stroke="#7c3aed"/>
-  <text x="674" y="305" fill="#ddd6fe" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">SAÍDA: evidence/NODE-*/ + done</text>
-  <text x="664" y="344" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11" font-style="italic">Sem tecniquês: vistoria real antes do pronto</text>
+  <!-- Step 3 (x=684..960, w=276, cx=822) -->
+  <rect x="684" y="130" width="276" height="254" rx="14" fill="#111827" stroke="#a78bfa" stroke-width="2"/>
+  <rect x="684" y="130" width="276" height="8" rx="4" fill="url(#pBar)"/>
+  <circle cx="942" cy="156" r="5" fill="#a78bfa" class="pulse-dot"/>
+  <text x="702" y="160" fill="#c4b5fd" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-weight="800" letter-spacing="1">3. DATABRICKS &amp; PROVAS</text>
+  <text x="702" y="185" fill="#f8fafc" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="15.5" font-weight="700">Executar &amp; Provar L1–L3</text>
+  <text x="702" y="210" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• DABs Serverless (Bronze→Gold)</text>
+  <text x="702" y="232" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• L1: bundle validate --strict</text>
+  <text x="702" y="254" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• L2: pytest + DQ + PII SHA-256</text>
+  <text x="702" y="276" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• FinOps Gate + Secrets Scanner</text>
+  <rect x="702" y="294" width="240" height="30" rx="7" fill="#2e1065" stroke="#7c3aed"/>
+  <text x="822" y="313" text-anchor="middle" fill="#ddd6fe" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" font-weight="700">SAÍDA: evidence/NODE-* + done</text>
+  <text x="702" y="346" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-style="italic">Sem tecniquês: vistoria real com</text>
+  <text x="702" y="362" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-style="italic">laudo salvo antes do "pronto".</text>
 
-  <!-- Animated Arrow 3 -> 4 -->
-  <line x1="898" y1="244" x2="946" y2="244" stroke="#34d399" stroke-width="3" class="flow-line" marker-end="url(#mGreen)"/>
-  <text x="903" y="232" fill="#86efac" font-family="ui-monospace,monospace" font-size="9.5">verified</text>
+  <!-- Animated Arrow 3 -> 4 (x=962..1006, cx=984) -->
+  <line x1="962" y1="256" x2="1004" y2="256" stroke="#34d399" stroke-width="3" class="flow-line" marker-end="url(#mGreen)"/>
+  <text x="984" y="242" text-anchor="middle" fill="#86efac" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="9.5">verified</text>
 
-  <!-- Step 4 -->
-  <rect x="950" y="128" width="252" height="236" rx="14" fill="#111827" stroke="#3fb950" stroke-width="2"/>
-  <rect x="950" y="128" width="252" height="8" rx="4" fill="url(#gBar)"/>
-  <circle cx="1184" cy="154" r="5" fill="#3fb950" class="pulse-dot"/>
-  <text x="968" y="158" fill="#4ade80" font-family="-apple-system,Inter,sans-serif" font-size="11" font-weight="800" letter-spacing="1.2">4. ENTREGA &amp; GESTÃO</text>
-  <text x="968" y="182" fill="#f8fafc" font-family="-apple-system,Inter,sans-serif" font-size="16" font-weight="700">Handoff, Slides &amp; Semanal</text>
-  <text x="968" y="206" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• Brief-Spec Outcome Brief / Teams</text>
-  <text x="968" y="227" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• Archflow + Guard anti-sobrescrita</text>
-  <text x="968" y="248" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• Status Semanal (Gestão + Téc)</text>
-  <text x="968" y="269" fill="#cbd5e1" font-family="-apple-system,Inter,sans-serif" font-size="12">• Azure DevOps CI/CD + Boards</text>
-  <rect x="968" y="286" width="216" height="30" rx="7" fill="#052e16" stroke="#16a34a"/>
-  <text x="978" y="305" fill="#86efac" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">SAÍDA: vYYYY-MM-DD + Weekly</text>
-  <text x="968" y="344" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11" font-style="italic">Sem tecniquês: boletim e manual arquivados</text>
+  <!-- Step 4 (x=1008..1284, w=276, cx=1146) -->
+  <rect x="1008" y="130" width="276" height="254" rx="14" fill="#111827" stroke="#3fb950" stroke-width="2"/>
+  <rect x="1008" y="130" width="276" height="8" rx="4" fill="url(#gBar)"/>
+  <circle cx="1266" cy="156" r="5" fill="#3fb950" class="pulse-dot"/>
+  <text x="1026" y="160" fill="#4ade80" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-weight="800" letter-spacing="1">4. ENTREGA &amp; GESTÃO</text>
+  <text x="1026" y="185" fill="#f8fafc" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="15.5" font-weight="700">Handoff, Slides &amp; Semanal</text>
+  <text x="1026" y="210" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Brief-Spec Outcome / Teams</text>
+  <text x="1026" y="232" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Archflow + Guard versão</text>
+  <text x="1026" y="254" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Status Semanal (Exec + Téc)</text>
+  <text x="1026" y="276" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Azure DevOps CI/CD + Boards</text>
+  <rect x="1026" y="294" width="240" height="30" rx="7" fill="#052e16" stroke="#16a34a"/>
+  <text x="1146" y="313" text-anchor="middle" fill="#86efac" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" font-weight="700">SAÍDA: vYYYY-MM-DD + Weekly</text>
+  <text x="1026" y="346" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-style="italic">Sem tecniquês: boletim executivo</text>
+  <text x="1026" y="362" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-style="italic">e manual arquivados sem perda.</text>
 
   <!-- Animated Compound Learning Feedback Loop -->
-  <path d="M 1076 364 L 1076 404 L 164 404 L 164 368" fill="none" stroke="#fbbf24" stroke-width="2.2" class="flow-feedback" marker-end="url(#mAmber)"/>
-  <rect x="405" y="389" width="430" height="28" rx="14" fill="#1c160b" stroke="#f59e0b"/>
-  <text x="424" y="407" fill="#fde68a" font-family="-apple-system,Inter,sans-serif" font-size="11.5" font-weight="700">↻ LOOP DE APRENDIZADO: /dge-compound + whyloom accept alimentam novas demandas</text>
+  <path d="M 1146 384 L 1146 426 L 174 426 L 174 390" fill="none" stroke="#fbbf24" stroke-width="2.2" class="flow-feedback" marker-end="url(#mAmber)"/>
+  <rect x="310" y="410" width="700" height="32" rx="16" fill="#1c160b" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="660" y="430" text-anchor="middle" fill="#fde68a" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12" font-weight="700">↻ LOOP DE APRENDIZADO: /dge-compound + whyloom accept retroalimentam novas demandas</text>
 
-  <!-- 5-Layer Operational Strip -->
-  <rect x="38" y="436" width="1164" height="132" rx="14" fill="#0b1220" stroke="#334155" stroke-width="1.5"/>
-  <text x="58" y="462" fill="#e8b84b" font-family="-apple-system,Inter,sans-serif" font-size="11.5" font-weight="800" letter-spacing="1.2">CAMADA TRANSVERSAL • 100% SOBRE O GIT (FONTE ÚNICA DA VERDADE)</text>
+  <!-- 5-Layer Operational Strip (x=36..1284, w=1248) -->
+  <rect x="36" y="464" width="1248" height="154" rx="14" fill="#0b1220" stroke="#334155" stroke-width="1.5"/>
+  <text x="58" y="492" fill="#e8b84b" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11.5" font-weight="800" letter-spacing="1.2">CAMADA TRANSVERSAL • 100% SOBRE O GIT (FONTE ÚNICA DA VERDADE • SPEC v1.4.0)</text>
 
-  <rect x="58" y="476" width="212" height="74" rx="9" fill="#131c2e" stroke="#26344b"/>
-  <text x="72" y="498" fill="#38bdf8" font-family="-apple-system,Inter,sans-serif" font-size="12.5" font-weight="700">Cockpit DGE-IF</text>
-  <text x="72" y="516" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">4 Fases • Histórico &amp; ADO</text>
-  <text x="72" y="534" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">Status Semanal • HTMLs</text>
+  <!-- 5 Cards: 5*228 + 4*16 = 1204, start x=58 -> end x=1262 -->
+  <rect x="58" y="510" width="228" height="86" rx="10" fill="#131c2e" stroke="#26344b"/>
+  <text x="72" y="534" fill="#38bdf8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12.5" font-weight="700">Cockpit DGE-IF</text>
+  <text x="72" y="556" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">4 Fases • Histórico &amp; ADO</text>
+  <text x="72" y="576" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">Status Semanal • Visuais</text>
 
-  <rect x="286" y="476" width="212" height="74" rx="9" fill="#131c2e" stroke="#26344b"/>
-  <text x="300" y="498" fill="#e8b84b" font-family="-apple-system,Inter,sans-serif" font-size="12.5" font-weight="700">Databricks Medallion</text>
-  <text x="300" y="516" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">DABs Strict (dbx-workshop)</text>
-  <text x="300" y="534" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">Serverless SDP + PII SHA-256</text>
+  <rect x="302" y="510" width="228" height="86" rx="10" fill="#131c2e" stroke="#26344b"/>
+  <text x="316" y="534" fill="#e8b84b" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12.5" font-weight="700">Databricks Medallion</text>
+  <text x="316" y="556" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">DABs Strict (dbx-workshop)</text>
+  <text x="316" y="576" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">Serverless SDP + PII SHA-256</text>
 
-  <rect x="514" y="476" width="212" height="74" rx="9" fill="#131c2e" stroke="#26344b"/>
-  <text x="528" y="498" fill="#c4b5fd" font-family="-apple-system,Inter,sans-serif" font-size="12.5" font-weight="700">DevOps (ADO + GH)</text>
-  <text x="528" y="516" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">azure-pipelines.yml (WIF)</text>
-  <text x="528" y="534" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">ado-link-sync • Boards</text>
+  <rect x="546" y="510" width="228" height="86" rx="10" fill="#131c2e" stroke="#26344b"/>
+  <text x="560" y="534" fill="#c4b5fd" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12.5" font-weight="700">DevOps (ADO + GH)</text>
+  <text x="560" y="556" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">azure-pipelines.yml (WIF)</text>
+  <text x="560" y="576" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">ado-link-sync • Boards</text>
 
-  <rect x="742" y="476" width="212" height="74" rx="9" fill="#131c2e" stroke="#26344b"/>
-  <text x="756" y="498" fill="#4ade80" font-family="-apple-system,Inter,sans-serif" font-size="12.5" font-weight="700">FinOps &amp; Segurança</text>
-  <text x="756" y="516" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">finops_gate • billing.usage</text>
-  <text x="756" y="534" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">secrets-scan • Archflow Guard</text>
+  <rect x="790" y="510" width="228" height="86" rx="10" fill="#131c2e" stroke="#26344b"/>
+  <text x="804" y="534" fill="#4ade80" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12.5" font-weight="700">FinOps &amp; Segurança</text>
+  <text x="804" y="556" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">finops_gate • billing.usage</text>
+  <text x="804" y="576" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">secrets-scan • Archflow Guard</text>
 
-  <rect x="970" y="476" width="212" height="74" rx="9" fill="#131c2e" stroke="#26344b"/>
-  <text x="984" y="498" fill="#fb923c" font-family="-apple-system,Inter,sans-serif" font-size="12.5" font-weight="700">Brownfield &amp; Escala</text>
-  <text x="984" y="516" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">Whyloom + Understand-Anything</text>
-  <text x="984" y="534" fill="#94a3b8" font-family="-apple-system,Inter,sans-serif" font-size="11">AgentDash (worktrees)</text>
+  <rect x="1034" y="510" width="228" height="86" rx="10" fill="#131c2e" stroke="#26344b"/>
+  <text x="1048" y="534" fill="#fb923c" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12.5" font-weight="700">Brownfield &amp; Spec</text>
+  <text x="1048" y="556" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">Whyloom • Understand (opt)</text>
+  <text x="1048" y="576" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11">Spec Blueprint • AgentDash</text>
 </svg>
