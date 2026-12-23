@@ -53,6 +53,9 @@ jobs:
       - name: L2 — Power BI DAX ↔ UC Metric View Parity (30/30)
         run: python src/databricks_factory/metrics/metric_parity.py --repo-root .
 
+      - name: L2 — Autonomous 4-Way BI Reconciliation (Power BI ↔ UC Metric View ↔ React ↔ HTML)
+        run: python scripts/bi-e2e-reconciliation.py reconcile --repo-root .
+
       - name: L2 — Full Pytest Suite (Medallion, FinOps, Intake, Power BI, Weekly/ADO)
         run: PYTHONPATH=src pytest -v
 

@@ -1,0 +1,214 @@
+{
+  "generated_at": "2026-12-23T13:27:47.585645+00:00",
+  "lineage_mode": "databricks-live-unity-catalog (dbx-workshop)",
+  "live_statement_ids": {
+    "table_lineage": "<REDACTED_STATEMENT_ID>",
+    "information_schema": "<REDACTED_STATEMENT_ID>",
+    "live_9_metrics_query": "<REDACTED_STATEMENT_ID>"
+  },
+  "governance": {
+    "contract_name": null,
+    "owner": null,
+    "cost_center": "CC-DATA-ANALYTICS",
+    "pii_policy": "SHA-256 hash on customer_email -> customer_email_hash (raw PII dropped before Silver persistence)",
+    "finops_dev_dbu_cap_daily": 25,
+    "finops_dev_usd_cap_monthly": 300
+  },
+  "unity_catalog_tables": [
+    {
+      "table_name": "bronze_orders_raw",
+      "table_type": "STREAMING_TABLE",
+      "comment": "Raw orders ingested incrementally from Unity Catalog Volume via Auto Loader."
+    },
+    {
+      "table_name": "gold_daily_orders_revenue",
+      "table_type": "MATERIALIZED_VIEW",
+      "comment": "Daily revenue KPIs by currency for COMPLETED orders."
+    },
+    {
+      "table_name": "gold_orders_daily",
+      "table_type": "MATERIALIZED_VIEW",
+      "comment": "Executive Gold table feeding Unity Catalog Metric View (orders_executive_metrics) and Power BI."
+    },
+    {
+      "table_name": "orders_executive_metrics",
+      "table_type": "METRIC_VIEW",
+      "comment": "Camada semântica governada migrada do Power BI OrdersExecutive para Databricks Unity Catalog."
+    },
+    {
+      "table_name": "silver_orders_clean",
+      "table_type": "STREAMING_TABLE",
+      "comment": "Validated, deduplicated orders with hashed PII."
+    }
+  ],
+  "unity_catalog_lineage_edges": [
+    {
+      "source": "main.orders_medallion_dev.bronze_orders_raw",
+      "target": "main.orders_medallion_dev.silver_orders_clean",
+      "source_type": "STREAMING_TABLE",
+      "target_type": "STREAMING_TABLE"
+    },
+    {
+      "source": "main.orders_medallion_dev.gold_daily_orders_revenue",
+      "target": "main.orders_medallion_dev.gold_orders_daily",
+      "source_type": "MATERIALIZED_VIEW",
+      "target_type": "MATERIALIZED_VIEW"
+    },
+    {
+      "source": "main.orders_medallion_dev.gold_orders_daily",
+      "target": "main.orders_medallion_dev.orders_executive_metrics",
+      "source_type": "TABLE",
+      "target_type": "METRIC_VIEW"
+    },
+    {
+      "source": "main.orders_medallion_dev.silver_orders_clean",
+      "target": "main.orders_medallion_dev.gold_daily_orders_revenue",
+      "source_type": "STREAMING_TABLE",
+      "target_type": "MATERIALIZED_VIEW"
+    }
+  ],
+  "live_9_metrics_sample": [
+    {
+      "country_code": "BR",
+      "gross_revenue": 12950.0,
+      "net_revenue": 11655.0,
+      "discount_amount": 1295.0,
+      "discount_rate_pct": 10.0,
+      "completed_orders": 5,
+      "gross_ticket": 2590.0,
+      "average_ticket": 2331.0,
+      "net_margin_pct": 90.0
+    },
+    {
+      "country_code": "US",
+      "gross_revenue": 6830.0,
+      "net_revenue": 6165.0,
+      "discount_amount": 665.0,
+      "discount_rate_pct": 9.74,
+      "completed_orders": 3,
+      "gross_ticket": 2276.67,
+      "average_ticket": 2055.0,
+      "net_margin_pct": 90.26
+    },
+    {
+      "country_code": "MX",
+      "gross_revenue": 4000.0,
+      "net_revenue": 3600.0,
+      "discount_amount": 400.0,
+      "discount_rate_pct": 10.0,
+      "completed_orders": 2,
+      "gross_ticket": 2000.0,
+      "average_ticket": 1800.0,
+      "net_margin_pct": 90.0
+    }
+  ],
+  "kpi_catalog": [
+    {
+      "metric_name": "Average Ticket",
+      "display_folder": "02. Volume",
+      "format_string": "R$ #,##0.00",
+      "pbi_table": "gold_orders_daily",
+      "pbi_dax": "DIVIDE([Net Revenue], [Completed Orders], 0)",
+      "uc_metric_view_expr": "COALESCE(TRY_DIVIDE(MEASURE(`Net Revenue`), MEASURE(`Completed Orders`)), 0)",
+      "uc_source_table": "main.orders_medallion_dev.gold_orders_daily",
+      "reconciled_4_way": true
+    },
+    {
+      "metric_name": "Completed Orders",
+      "display_folder": "02. Volume",
+      "format_string": "#,##0",
+      "pbi_table": "gold_orders_daily",
+      "pbi_dax": "COALESCE(SUM(gold_orders_daily[completed_orders]), 0)",
+      "uc_metric_view_expr": "COALESCE(SUM(completed_orders), 0)",
+      "uc_source_table": "main.orders_medallion_dev.gold_orders_daily",
+      "reconciled_4_way": true
+    },
+    {
+      "metric_name": "Discount Amount",
+      "display_folder": "05. Indicadores Recriados",
+      "format_string": "R$ #,##0.00",
+      "pbi_table": "gold_orders_daily",
+      "pbi_dax": "[Gross Revenue] - [Net Revenue]",
+      "uc_metric_view_expr": "MEASURE(`Gross Revenue`) - MEASURE(`Net Revenue`)",
+      "uc_source_table": "main.orders_medallion_dev.gold_orders_daily",
+      "reconciled_4_way": true
+    },
+    {
+      "metric_name": "Discount Rate %",
+      "display_folder": "05. Indicadores Recriados",
+      "format_string": "0.0%",
+      "pbi_table": "gold_orders_daily",
+      "pbi_dax": "DIVIDE([Discount Amount], [Gross Revenue], 0)",
+      "uc_metric_view_expr": "COALESCE(TRY_DIVIDE(MEASURE(`Discount Amount`), MEASURE(`Gross Revenue`)), 0)",
+      "uc_source_table": "main.orders_medallion_dev.gold_orders_daily",
+      "reconciled_4_way": true
+    },
+    {
+      "metric_name": "Gross Revenue",
+      "display_folder": "01. Receita",
+      "format_string": "R$ #,##0.00",
+      "pbi_table": "gold_orders_daily",
+      "pbi_dax": "COALESCE(SUM(gold_orders_daily[gross_revenue]), 0)",
+      "uc_metric_view_expr": "COALESCE(SUM(gross_revenue), 0)",
+      "uc_source_table": "main.orders_medallion_dev.gold_orders_daily",
+      "reconciled_4_way": true
+    },
+    {
+      "metric_name": "Gross Ticket",
+      "display_folder": "05. Indicadores Recriados",
+      "format_string": "R$ #,##0.00",
+      "pbi_table": "gold_orders_daily",
+      "pbi_dax": "DIVIDE([Gross Revenue], [Completed Orders], 0)",
+      "uc_metric_view_expr": "COALESCE(TRY_DIVIDE(MEASURE(`Gross Revenue`), MEASURE(`Completed Orders`)), 0)",
+      "uc_source_table": "main.orders_medallion_dev.gold_orders_daily",
+      "reconciled_4_way": true
+    },
+    {
+      "metric_name": "Net Margin %",
+      "display_folder": "03. Rentabilidade",
+      "format_string": "0.00%",
+      "pbi_table": "gold_orders_daily",
+      "pbi_dax": "DIVIDE([Net Revenue], [Gross Revenue], 0)",
+      "uc_metric_view_expr": "COALESCE(TRY_DIVIDE(MEASURE(`Net Revenue`), MEASURE(`Gross Revenue`)), 0)",
+      "uc_source_table": "main.orders_medallion_dev.gold_orders_daily",
+      "reconciled_4_way": true
+    },
+    {
+      "metric_name": "Net Revenue",
+      "display_folder": "01. Receita",
+      "format_string": "R$ #,##0.00",
+      "pbi_table": "gold_orders_daily",
+      "pbi_dax": "COALESCE(SUM(gold_orders_daily[net_revenue]), 0)",
+      "uc_metric_view_expr": "COALESCE(SUM(net_revenue), 0)",
+      "uc_source_table": "main.orders_medallion_dev.gold_orders_daily",
+      "reconciled_4_way": true
+    },
+    {
+      "metric_name": "Net Revenue YTD",
+      "display_folder": "04. Time Intelligence",
+      "format_string": "R$ #,##0.00",
+      "pbi_table": "gold_orders_daily",
+      "pbi_dax": "TOTALYTD([Net Revenue], dim_calendar[order_date])",
+      "uc_metric_view_expr": "COALESCE(SUM(net_revenue), 0)",
+      "uc_source_table": "main.orders_medallion_dev.gold_orders_daily",
+      "reconciled_4_way": true
+    }
+  ],
+  "four_way_reconciliation": {
+    "ok": true,
+    "suite": "4-way-autonomous-reconciliation",
+    "endpoints_verified": [
+      "Origin: Power BI PBIP/TMDL (bi/orders_executive_rebuilt)",
+      "Target 1: Databricks Unity Catalog Metric View YAML 1.1 (orders_executive.metric_view.sql)",
+      "Target 2: React Databricks App & Portal API (apps/orders_bi_app + apps/factory_portal)",
+      "Target 3: Generated HTML Dashboard (docs/architecture/pbi-rebuilt-fake-demo.html)"
+    ],
+    "pbi_measures_count": 9,
+    "uc_measures_count": 9,
+    "missing_in_uc": [],
+    "total_comparisons": 103,
+    "max_diff_pct": 0.0,
+    "tolerance_pct": 0.01,
+    "discrepancies": []
+  }
+}
