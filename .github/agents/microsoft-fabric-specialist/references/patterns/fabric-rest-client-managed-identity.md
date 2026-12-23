@@ -1,6 +1,6 @@
 # Fabric REST client with managed identity
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.89
 
 ## When to use this pattern

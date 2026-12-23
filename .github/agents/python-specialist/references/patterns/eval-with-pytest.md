@@ -1,6 +1,6 @@
 # Eval harness with pytest + parametrize + mock LLM
 
-> **Last validated**: 2026-04-27
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 
 ## When to use this pattern

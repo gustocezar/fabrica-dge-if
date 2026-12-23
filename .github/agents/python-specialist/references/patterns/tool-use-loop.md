@@ -1,6 +1,6 @@
 # Tool-use loop with bounded iterations
 
-> **Last validated**: 2026-04-27
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.92
 > **Source**: https://platform.openai.com/docs/guides/function-calling
 

@@ -1,4 +1,4 @@
-spec_version: "1.7.0"
+spec_version: "1.8.0"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -182,6 +182,7 @@ required_paths:
   - docs/spec/factory-blueprint.yaml
   - docs/spec/REPLICATION_GUIDE.md
   - docs/spec/STUDY_PATH.md
+  - docs/OPERATIONAL_RUNBOOK.md
   - whyloom.yaml
   - databricks.yml
   - azure-pipelines.yml

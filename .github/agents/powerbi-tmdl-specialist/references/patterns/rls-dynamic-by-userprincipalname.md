@@ -1,6 +1,6 @@
 # Dynamic RLS via USERPRINCIPALNAME
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 
 ## When to use this pattern

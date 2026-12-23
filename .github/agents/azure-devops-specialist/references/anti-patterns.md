@@ -1,6 +1,6 @@
 # Azure DevOps — Anti-Patterns
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 > Wrong / Correct pairs for every anti-pattern the agent flags on sight.
 

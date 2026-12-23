@@ -1,6 +1,6 @@
 # Cost & token accounting for LLM calls
 
-> **Last validated**: 2026-04-27
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.90
 > **Source**: https://www.python-httpx.org/
 

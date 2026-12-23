@@ -1,7 +1,7 @@
 # observability Quick Reference
 
 > See [index.md](index.md) for the full KB structure.
-> Last validated: 2026-04-26
+> Last validated: 2026-12-23
 
 This KB does not currently maintain a separate quick-reference card.
 Refer to:

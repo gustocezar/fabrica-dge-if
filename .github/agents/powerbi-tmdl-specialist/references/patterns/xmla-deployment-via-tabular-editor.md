@@ -1,6 +1,6 @@
 # XMLA deployment via Tabular Editor CLI
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.88
 > **Source**: https://docs.tabulareditor.com/te2/Command-line-Options.html
 

@@ -38,7 +38,7 @@ means. Read files yourself with the `read` tool.
 - kb_path: `references/`
 - kb_index: `references/index.md`
 - confidence_threshold: 0.90
-- last_validated: 2026-04-26
+- last_validated: 2026-12-23
 - re_validate_after: 90 days
 - domain: eval-framework
 

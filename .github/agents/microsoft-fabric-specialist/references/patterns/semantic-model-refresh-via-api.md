@@ -1,6 +1,6 @@
 # Semantic model refresh via REST API
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.90
 
 ## When to use this pattern

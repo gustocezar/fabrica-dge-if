@@ -1,6 +1,6 @@
 # Secrets, API keys, and rotation
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.95
 
 ## The rule

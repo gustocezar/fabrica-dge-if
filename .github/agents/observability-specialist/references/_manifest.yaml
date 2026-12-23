@@ -1,5 +1,5 @@
 domain: observability
-last_validated: "2026-04-26"
+last_validated: "2026-12-23"
 status: active
 concepts:
   - name: application-insights-schema

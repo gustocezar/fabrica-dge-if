@@ -1,6 +1,6 @@
 # Power BI / TMDL / DAX Knowledge Base — Index
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.92
 > **Scope**: TMDL syntax, DAX (measures, time intelligence, evaluation context), PBIP project structure, Power BI REST API, XMLA deployment, RLS.
 

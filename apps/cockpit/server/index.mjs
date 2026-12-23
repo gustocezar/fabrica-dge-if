@@ -388,6 +388,19 @@ const server = createServer(async (req, res) => {
   sendJson(res, 404, { error: 'Not found' });
 });
 
+if (process.argv.includes('--smoke')) {
+  const snap = buildSnapshot();
+  console.log(JSON.stringify({
+    ok: true,
+    framework: snap.framework,
+    demandsCount: (snap.graph.demands || []).length,
+    nodesCount: (snap.graph.nodes || []).length,
+    intakeOk: Boolean(snap.intakeInventory && snap.intakeInventory.ok),
+    archflowStatus: snap.archflowGuard.status,
+  }));
+  process.exit(0);
+}
+
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Cockpit DGE-IF API em http://127.0.0.1:${PORT} (repo: ${REPO_ROOT})`);
 });

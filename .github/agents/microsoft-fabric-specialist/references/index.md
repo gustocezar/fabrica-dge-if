@@ -1,6 +1,6 @@
 # Microsoft Fabric Knowledge Base — Index
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 > **Scope**: Lakehouse, Warehouse, OneLake, Delta tables (V-Order, OPTIMIZE, VACUUM), shortcuts, Fabric SQL endpoint, semantic model REST API, capacity SKUs, Fabric permissions.
 

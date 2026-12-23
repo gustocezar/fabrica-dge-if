@@ -1,6 +1,6 @@
 # Delta table fundamentals (Fabric flavor)
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 > **Source**: https://delta.io/, https://learn.microsoft.com/en-us/fabric/data-engineering/delta-optimization-and-v-order
 

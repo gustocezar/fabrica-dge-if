@@ -1,5 +1,5 @@
 domain: python
-last_validated: "2026-04-27"
+last_validated: "2026-12-23"
 status: active
 concepts:
   - name: async-await-fundamentals
