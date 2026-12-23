@@ -16,6 +16,10 @@ include:
 - '*.json'
 - '*.yaml'
 - '*.yml'
+- '**/*.tmdl'
+- '**/*.pbir'
+- '**/*.pbip'
+- bi/**/*.json
 - resources/**/*.yaml
 - resources/**/*.yml
 - src/**/*.yaml

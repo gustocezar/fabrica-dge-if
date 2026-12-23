@@ -1,0 +1,62 @@
+table gold_orders_daily
+
+	measure 'Gross Revenue' = COALESCE(SUM(gold_orders_daily[gross_revenue]), 0)
+		formatString: "R$ #,##0.00"
+		displayFolder: "01. Receita"
+
+	measure 'Net Revenue' = COALESCE(SUM(gold_orders_daily[net_revenue]), 0)
+		formatString: "R$ #,##0.00"
+		displayFolder: "01. Receita"
+
+	measure 'Completed Orders' = COALESCE(SUM(gold_orders_daily[completed_orders]), 0)
+		formatString: "#,##0"
+		displayFolder: "02. Volume"
+
+	measure 'Average Ticket' = DIVIDE([Net Revenue], [Completed Orders], 0)
+		formatString: "R$ #,##0.00"
+		displayFolder: "02. Volume"
+
+	measure 'Net Margin %' = DIVIDE([Net Revenue], [Gross Revenue], 0)
+		formatString: "0.0%"
+		displayFolder: "03. Rentabilidade"
+
+	measure 'Net Revenue YTD' = TOTALYTD([Net Revenue], dim_calendar[order_date])
+		formatString: "R$ #,##0.00"
+		displayFolder: "04. Time Intelligence"
+
+	column order_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: order_date
+
+	column country_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country_code
+
+	column completed_orders
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: completed_orders
+
+	column gross_revenue
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: gross_revenue
+
+	column net_revenue
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: net_revenue
+
+	partition gold_orders_daily = m
+		mode: directQuery
+		source =
+			let
+				Source = Databricks.Catalogs(DatabricksHost, DatabricksHttpPath, [Catalog = DatabricksCatalog, Database = DatabricksSchema]),
+				Catalog = Source{[Name = DatabricksCatalog, Kind = "Database"]}[Data],
+				Schema = Catalog{[Name = DatabricksSchema, Kind = "Schema"]}[Data],
+				GoldTable = Schema{[Name = "gold_orders_daily", Kind = "Table"]}[Data]
+			in
+				GoldTable

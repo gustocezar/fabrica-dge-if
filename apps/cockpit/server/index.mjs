@@ -222,6 +222,10 @@ async function handleAction(body) {
       const contractId = String(param || 'IW-001').replace(/[^A-Za-z0-9_-]/g, '') || 'IW-001';
       return runCommand(py, ['scripts/intake-inventory.py', 'mark-processed', '--repo-root', '.', '--contract', contractId]);
     }
+    case 'pbi-gate':
+      return runCommand(py, ['scripts/pbi-tmdl-gate.py', '--project-dir', 'bi/orders_executive', '--strict']);
+    case 'pbi-migrate':
+      return runCommand(py, ['scripts/pbi-to-html.py', '--repo-root', '.', '--project-dir', 'bi/orders_executive']);
     case 'dabs-validate':
       return runCommand('databricks', ['bundle', 'validate', '--strict', '--target', 'dev']);
     default:
@@ -336,6 +340,8 @@ const server = createServer(async (req, res) => {
       target = existsSync(latest) ? latest : init;
     } else if (kind === 'weekly-exec') {
       target = join(REPO_ROOT, 'docs', 'reports', 'weekly', 'latest-executive-slides.html');
+    } else if (kind === 'pbi-migrated') {
+      target = join(REPO_ROOT, 'docs', 'architecture', 'pbi-migrated-dashboard.html');
     } else if (kind === 'archflow') {
       const rootHtml = join(REPO_ROOT, 'architecture-diagram.html');
       if (existsSync(rootHtml)) {

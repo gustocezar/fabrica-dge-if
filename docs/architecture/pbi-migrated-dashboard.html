@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visão Executiva de Pedidos (Databricks Gold) — Migração Power BI → Web</title>
+  <style>
+    :root { --bg:#080d18; --card:#111a2e; --border:#1f2e4d; --text:#f1f5f9; --muted:#94a3b8; --cyan:#38bdf8; --green:#34d399; --amber:#fbbf24; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif; background:var(--bg); color:var(--text); padding:28px; }
+    .wrap { max-width:1240px; margin:0 auto; }
+    .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:1px; background:#082f49; color:var(--cyan); border:1px solid #0284c7; }
+    h1 { margin:10px 0 6px; font-size:26px; }
+    .sub { color:var(--muted); font-size:14px; margin-bottom:20px; }
+    .filters { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px; align-items:center; }
+    select { background:var(--card); color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:13px; }
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:22px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+    .kpi-title { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; }
+    .kpi-val { font-size:26px; font-weight:800; margin:8px 0 4px; color:var(--green); }
+    .kpi-src { font-size:11px; color:var(--cyan); font-family:ui-monospace,monospace; }
+    .bars { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+    .bar-row { display:grid; grid-template-columns:60px 1fr 110px; gap:10px; align-items:center; font-size:13px; }
+    .bar-track { background:#0b1324; border-radius:8px; height:22px; overflow:hidden; border:1px solid var(--border); }
+    .bar-fill { height:100%; background:linear-gradient(90deg,#0284c7,#34d399); border-radius:8px; transition:width .35s ease; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; font-size:12.5px; }
+    th, td { text-align:left; padding:10px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--cyan); font-size:11px; text-transform:uppercase; }
+    code { background:#0b1324; padding:2px 6px; border-radius:5px; color:#cbd5e1; font-size:11.5px; }
+    code.sql { color:var(--amber); }
+    .grid-2 { display:grid; grid-template-columns:1.2fr 1fr; gap:16px; margin-bottom:20px; }
+    @media (max-width:860px) { .grid-2 { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">POWER BI (PBIP/TMDL/PBIR) → WEB APP + DATABRICKS METRIC VIEW</span>
+    <h1>Visão Executiva de Pedidos (Databricks Gold)</h1>
+    <div class="sub">Gerado automaticamente a partir de <code>bi/orders_executive</code> (2 tabelas • 6 medidas DAX • 1 relacionamentos • 1 páginas PBIR).</div>
+
+    <div class="filters">
+      <label>País:
+        <select id="countryFilter">
+          <option value="ALL">Todos os Países</option>
+          <option value="BR">BR — Brasil</option>
+          <option value="US">US — Estados Unidos</option>
+          <option value="MX">MX — México</option>
+        </select>
+      </label>
+      <label>Ano:
+        <select id="yearFilter">
+          <option value="ALL">Todos os Anos</option>
+          <option value="2026">2026</option>
+          <option value="2025">2025</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Receita Líquida por País (Visual PBIR Migrado)</h3>
+        <div class="bars" id="countryBars"></div>
+      </div>
+      <div class="card">
+        <h3>Star Schema Extraído do TMDL</h3>
+        <ul><li><code>gold_orders_daily.order_date</code> → <code>dim_calendar.order_date</code></li></ul>
+        <p class="sub" style="margin-top:14px;">Próximo passo para produção: apontar os endpoints deste front-end (ou Databricks AppKit React) para a Unity Catalog Metric View gerada em <code>docs/architecture/pbi-databricks-metrics.yaml</code>.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Mapa Auditável de Tradução: DAX (Power BI) → Databricks SQL / Metric View</h3>
+      <table>
+        <thead><tr><th>Medida Power BI</th><th>Tabela</th><th>Expressão DAX Original</th><th>Tradução Databricks SQL</th></tr></thead>
+        <tbody><tr><td><strong>Gross Revenue</strong></td><td><code>gold_orders_daily</code></td><td><code>COALESCE(SUM(gold_orders_daily[gross_revenue]), 0)</code></td><td><code class='sql'>COALESCE(SUM(gross_revenue), 0)</code></td></tr>
+<tr><td><strong>Net Revenue</strong></td><td><code>gold_orders_daily</code></td><td><code>COALESCE(SUM(gold_orders_daily[net_revenue]), 0)</code></td><td><code class='sql'>COALESCE(SUM(net_revenue), 0)</code></td></tr>
+<tr><td><strong>Completed Orders</strong></td><td><code>gold_orders_daily</code></td><td><code>COALESCE(SUM(gold_orders_daily[completed_orders]), 0)</code></td><td><code class='sql'>COALESCE(SUM(completed_orders), 0)</code></td></tr>
+<tr><td><strong>Average Ticket</strong></td><td><code>gold_orders_daily</code></td><td><code>DIVIDE([Net Revenue], [Completed Orders], 0)</code></td><td><code class='sql'>COALESCE(TRY_DIVIDE(MEASURE(net_revenue), MEASURE(completed_orders)), 0)</code></td></tr>
+<tr><td><strong>Net Margin %</strong></td><td><code>gold_orders_daily</code></td><td><code>DIVIDE([Net Revenue], [Gross Revenue], 0)</code></td><td><code class='sql'>COALESCE(TRY_DIVIDE(MEASURE(net_revenue), MEASURE(gross_revenue)), 0)</code></td></tr>
+<tr><td><strong>Net Revenue YTD</strong></td><td><code>gold_orders_daily</code></td><td><code>TOTALYTD([Net Revenue], dim_calendar[order_date])</code></td><td><code class='sql'>SUM(net_revenue) OVER (PARTITION BY YEAR(order_date) ORDER BY order_date)</code></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    const SAMPLE_DATA = [
+      { year: "2026", country: "BR", completed: 1420, gross: 540000, net: 486000 },
+      { year: "2026", country: "US", completed: 980,  gross: 420000, net: 382200 },
+      { year: "2026", country: "MX", completed: 510,  gross: 190000, net: 169100 },
+      { year: "2025", country: "BR", completed: 1180, gross: 430000, net: 382700 },
+      { year: "2025", country: "US", completed: 810,  gross: 340000, net: 306000 }
+    ];
+    const CARDS = [{"id": "kpi-net-revenue", "type": "card", "title": "Receita Líquida", "measure": "Net Revenue", "format": "currency"}, {"id": "kpi-orders", "type": "card", "title": "Pedidos Concluídos", "measure": "Completed Orders", "format": "integer"}, {"id": "kpi-avg-ticket", "type": "card", "title": "Ticket Médio", "measure": "Average Ticket", "format": "currency"}, {"id": "kpi-margin", "type": "card", "title": "Margem Líquida %", "measure": "Net Margin %", "format": "percent"}, {"id": "kpi-ytd", "type": "card", "title": "Receita Líquida YTD", "measure": "Net Revenue YTD", "format": "currency"}];
+    const fmt = (v, kind) => {
+      if (kind === "currency") return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (kind === "percent") return (v * 100).toFixed(1) + "%";
+      return Math.round(v).toLocaleString("pt-BR");
+    };
+    function render() {
+      const c = document.getElementById("countryFilter").value;
+      const y = document.getElementById("yearFilter").value;
+      const rows = SAMPLE_DATA.filter(r => (c === "ALL" || r.country === c) && (y === "ALL" || r.year === y));
+      const net = rows.reduce((s, r) => s + r.net, 0);
+      const gross = rows.reduce((s, r) => s + r.gross, 0);
+      const ord = rows.reduce((s, r) => s + r.completed, 0);
+      const vals = {
+        "Net Revenue": net,
+        "Gross Revenue": gross,
+        "Completed Orders": ord,
+        "Average Ticket": ord ? net / ord : 0,
+        "Net Margin %": gross ? net / gross : 0,
+        "Net Revenue YTD": net
+      };
+      document.getElementById("kpiGrid").innerHTML = CARDS.map(card => `
+        <div class="card">
+          <div class="kpi-title">${card.title}</div>
+          <div class="kpi-val">${fmt(vals[card.measure] ?? 0, card.format)}</div>
+          <div class="kpi-src">DAX: [${card.measure}]</div>
+        </div>
+      `).join("");
+      const byC = {};
+      rows.forEach(r => { byC[r.country] = (byC[r.country] || 0) + r.net; });
+      const maxV = Math.max(1, ...Object.values(byC));
+      document.getElementById("countryBars").innerHTML = Object.entries(byC).map(([k, v]) => `
+        <div class="bar-row">
+          <strong>${k}</strong>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v / maxV * 100)}%"></div></div>
+          <span>${fmt(v, "currency")}</span>
+        </div>
+      `).join("") || "<p>Sem dados para o filtro.</p>";
+    }
+    document.getElementById("countryFilter").addEventListener("change", render);
+    document.getElementById("yearFilter").addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>

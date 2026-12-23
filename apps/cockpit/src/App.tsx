@@ -120,7 +120,7 @@ export default function App() {
   const [intakeContractId, setIntakeContractId] = useState('IW-002');
   const [contextQuery, setContextQuery] = useState('orders medallion revenue pii');
   const [impactTarget, setImpactTarget] = useState('src/databricks_factory/transformations/orders_medallion.py');
-  const [embedKind, setEmbedKind] = useState<'dge-viewer' | 'whyloom-map' | 'archflow'>('dge-viewer');
+  const [embedKind, setEmbedKind] = useState<'dge-viewer' | 'whyloom-map' | 'archflow' | 'pbi-migrated'>('dge-viewer');
   const [weeklyView, setWeeklyView] = useState<'exec' | 'tech'>('exec');
   const [weeklyNonce, setWeeklyNonce] = useState(0);
   const [adoParentId, setAdoParentId] = useState('');
@@ -429,6 +429,8 @@ export default function App() {
                 <button className="btn" disabled={loading} onClick={() => runAction('ado-sync', 'Azure DevOps Sync (Dry-Run)')}>Azure DevOps: Sync Dry-Run</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('secrets-scan', 'Secrets Scanner')}>Segurança: Scan Segredos</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('dabs-validate', 'L1 DABs Validate')}>L1: DABs Validate</button>
+                <button className="btn primary" disabled={loading} onClick={() => runAction('pbi-gate', 'Power BI-as-Code Gate (TMDL/PBIR)')}>Power BI: Gate TMDL/PBIR</button>
+                <button className="btn" disabled={loading} onClick={() => runAction('pbi-migrate', 'Migrar PBIP → HTML + Metric View')}>Power BI → HTML/SQL</button>
                 <button className="btn primary" disabled={loading} onClick={() => runAction('compound-refresh', 'Consolidar Aprendizados & Grafos')}>Aprendizados → Atualizar Grafos</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('whyloom-index', 'Whyloom Re-index')}>Reindexar Whyloom</button>
               </div>
@@ -594,6 +596,9 @@ export default function App() {
                 </button>
                 <button className={embedKind === 'archflow' ? 'btn primary' : 'btn'} onClick={() => setEmbedKind('archflow')}>
                   Archflow Medallion
+                </button>
+                <button className={embedKind === 'pbi-migrated' ? 'btn primary' : 'btn'} onClick={() => setEmbedKind('pbi-migrated')}>
+                  Power BI → Web HTML
                 </button>
               </div>
             </div>

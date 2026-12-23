@@ -1,4 +1,4 @@
-spec_version: "1.4.0"
+spec_version: "1.5.0"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -125,6 +125,11 @@ gates:
     level: L1
     command: ".venv/bin/whyloom doctor"
     blocking: true
+  - id: G-PBI
+    name: "Power BI-as-Code Gate (PBIP + TMDL + PBIR)"
+    level: L1
+    command: ".venv/bin/python scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive --strict"
+    blocking: true
 
 scripts:
   onboard_brownfield: scripts/onboard-existing.sh
@@ -135,6 +140,9 @@ scripts:
   archive_delivery: scripts/archive-delivery.sh
   factory_spec_validator: scripts/validate-factory-spec.py
   intake_inventory: scripts/intake-inventory.py
+  pbi_tmdl_gate: scripts/pbi-tmdl-gate.py
+  pbi_add_measure: scripts/pbi-add-measure.py
+  pbi_to_html: scripts/pbi-to-html.py
 
 extension_points:
   change_data_platform:
@@ -189,4 +197,11 @@ required_paths:
   - scripts/archive-delivery.sh
   - scripts/validate-factory-spec.py
   - scripts/intake-inventory.py
+  - scripts/pbi-tmdl-gate.py
+  - scripts/pbi-add-measure.py
+  - scripts/pbi-to-html.py
+  - .vscode/mcp.json
+  - .mcp.json
+  - bi/orders_executive/OrdersExecutive.pbip
+  - .agents/skills/powerbi-to-webapp/SKILL.md
   - apps/cockpit/package.json
