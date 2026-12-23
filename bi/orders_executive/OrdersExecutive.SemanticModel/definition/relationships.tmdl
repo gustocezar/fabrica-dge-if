@@ -1,0 +1,4 @@
+relationship rel_orders_calendar
+	fromColumn: gold_orders_daily.order_date
+	toColumn: dim_calendar.order_date
+	crossFilteringBehavior: oneDirection

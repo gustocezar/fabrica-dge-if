@@ -1,0 +1,27 @@
+# Gerado automaticamente a partir do PBIP/TMDL via scripts/pbi-to-html.py
+version: 0.1
+source: prod_analytics.orders_medallion.gold_orders_daily
+dimensions:
+  - name: order_date
+    expr: order_date
+  - name: country_code
+    expr: country_code
+measures:
+  - name: gross_revenue
+    comment: "Migrado do Power BI: Gross Revenue"
+    expr: "COALESCE(SUM(gross_revenue), 0)"
+  - name: net_revenue
+    comment: "Migrado do Power BI: Net Revenue"
+    expr: "COALESCE(SUM(net_revenue), 0)"
+  - name: completed_orders
+    comment: "Migrado do Power BI: Completed Orders"
+    expr: "COALESCE(SUM(completed_orders), 0)"
+  - name: average_ticket
+    comment: "Migrado do Power BI: Average Ticket"
+    expr: "COALESCE(TRY_DIVIDE(MEASURE(net_revenue), MEASURE(completed_orders)), 0)"
+  - name: net_margin
+    comment: "Migrado do Power BI: Net Margin %"
+    expr: "COALESCE(TRY_DIVIDE(MEASURE(net_revenue), MEASURE(gross_revenue)), 0)"
+  - name: net_revenue_ytd
+    comment: "Migrado do Power BI: Net Revenue YTD"
+    expr: "SUM(net_revenue) OVER (PARTITION BY YEAR(order_date) ORDER BY order_date)"
