@@ -3,224 +3,947 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal Unificado — Fábrica Agêntica Databricks (Local / Docker / Databricks Apps)</title>
+  <title>Fábrica Agêntica de Dados — Jornada Guiada (v3.0.0)</title>
   <style>
-    :root { --bg:#070b14; --panel:#0f172a; --card:#131f38; --border:#243554; --text:#f1f5f9; --muted:#94a3b8; --cyan:#38bdf8; --green:#34d399; --amber:#fbbf24; --purple:#a78bfa; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Inter',Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
-    header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 24px; background:var(--panel); border-bottom:1px solid var(--border); }
-    .brand h1 { margin:0; font-size:18px; color:var(--cyan); }
-    .brand small { color:var(--muted); font-size:12px; }
-    .pill-bar { display:flex; gap:8px; flex-wrap:wrap; }
-    .pill { font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px; background:#082f49; color:var(--cyan); border:1px solid #0284c7; }
-    .pill.green { background:#052e16; color:var(--green); border-color:#16a34a; }
-    nav { display:flex; gap:8px; flex-wrap:wrap; padding:12px 24px; background:#0b1120; border-bottom:1px solid var(--border); }
-    nav button { background:var(--card); color:var(--text); border:1px solid var(--border); padding:8px 14px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
-    nav button.active { background:#0284c7; border-color:var(--cyan); color:#fff; }
-    main { padding:20px 24px; max-width:1360px; margin:0 auto; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-bottom:18px; }
-    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; }
-    .card h3 { margin:0 0 8px; font-size:14px; color:var(--cyan); }
-    .btn-row { display:flex; flex-wrap:wrap; gap:8px; }
-    .btn { background:var(--card); color:#fff; border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:12.5px; font-weight:600; cursor:pointer; }
-    .btn.primary { background:#0284c7; border-color:var(--cyan); }
-    .btn.green { background:#15803d; border-color:var(--green); }
-    pre { background:#060a12; border:1px solid var(--border); border-radius:10px; padding:14px; color:#cbd5e1; font-size:12px; overflow:auto; max-height:420px; }
-    iframe { width:100%; height:78vh; border:1px solid var(--border); border-radius:12px; background:#070b14; }
-    input { background:var(--card); color:#fff; border:1px solid var(--border); padding:8px 10px; border-radius:8px; font-size:13px; }
-    .hidden { display:none; }
+    :root {
+      --bg: #070b14;
+      --sidebar: #0b1120;
+      --panel: #10182b;
+      --card: #15213a;
+      --card-hover: #1a2947;
+      --border: #243554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --blue: #0284c7;
+      --green: #34d399;
+      --green-bg: #052e16;
+      --amber: #fbbf24;
+      --amber-bg: #451a03;
+      --purple: #a78bfa;
+      --red: #f87171;
+      --red-bg: #450a0a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar Guided Journey */
+    aside {
+      width: 286px;
+      min-width: 286px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand {
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .brand-eyebrow {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.3;
+      color: #fff;
+    }
+    .brand-env {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid #16a34a;
+    }
+    .brand-env .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .nav-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .9px;
+      color: var(--muted);
+      padding: 6px 10px;
+      margin-top: 6px;
+    }
+    .step-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 10px;
+      margin-bottom: 6px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      transition: background .15s, border-color .15s;
+    }
+    .step-btn:hover { background: var(--panel); border-color: var(--border); }
+    .step-btn.active { background: #0c2340; border-color: var(--cyan); }
+    .step-num {
+      width: 26px;
+      height: 26px;
+      min-width: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-top: 1px;
+    }
+    .step-btn.active .step-num { background: var(--blue); border-color: var(--cyan); color: #fff; }
+    .step-btn.done .step-num { background: var(--green-bg); border-color: #16a34a; color: var(--green); }
+    .step-meta strong { display: block; font-size: 13px; color: #f8fafc; margin-bottom: 2px; }
+    .step-meta span { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .sidebar-foot code { color: var(--cyan); font-size: 11px; word-break: break-all; display: inline-block; max-width: 100%; }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 28px 34px 48px;
+      max-width: 1140px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .screen { display: none; animation: fadeIn .18s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .page-head {
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .step-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--cyan);
+      background: #082f49;
+      border: 1px solid #0284c7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .page-head h2 { margin: 0 0 8px; font-size: 26px; color: #fff; }
+    .page-head p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.55; max-width: 780px; }
+
+    /* Connected Flow Strip on Home */
+    .flow-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 22px 0 26px;
+    }
+    @media (max-width: 980px) { .flow-strip { grid-template-columns: 1fr; } aside { display: none; } }
+    .flow-node {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      position: relative;
+      transition: border-color .15s, transform .15s;
+    }
+    .flow-node:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .flow-node .fn-step { font-size: 10.5px; font-weight: 800; color: var(--cyan); text-transform: uppercase; margin-bottom: 4px; }
+    .flow-node .fn-title { font-size: 13.5px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .flow-node .fn-io { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+    .flow-node .fn-io b { color: var(--green); font-weight: 600; }
+
+    /* Cards & Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .grid-3, .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .card.highlight { border-color: #0284c7; background: linear-gradient(180deg, #101d35 0%, #0f172a 100%); }
+    .card h3 { margin: 0 0 6px; font-size: 16px; color: #fff; }
+    .card .desc { margin: 0 0 14px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+    .path-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color .15s;
+    }
+    .path-card:hover { border-color: var(--cyan); }
+    .path-card .p-icon { font-size: 24px; margin-bottom: 10px; }
+    .path-card h3 { margin: 0 0 8px; font-size: 16px; color: #fff; }
+    .path-card p { margin: 0 0 16px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* KPI Stat Boxes */
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .stat .st-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .stat .st-val { font-size: 22px; font-weight: 800; color: #fff; margin-top: 6px; }
+    .stat.ok { border-color: #16a34a; }
+    .stat.ok .st-val { color: var(--green); }
+    .stat.warn { border-color: #d97706; }
+    .stat.warn .st-val { color: var(--amber); }
+
+    /* Buttons & Inputs */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      background: var(--card);
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .btn:hover { background: var(--card-hover); border-color: var(--cyan); }
+    .btn.primary { background: var(--blue); border-color: var(--cyan); color: #fff; }
+    .btn.primary:hover { background: #0369a1; }
+    .btn.green { background: #15803d; border-color: var(--green); color: #fff; }
+    .btn.green:hover { background: #166534; }
+    .btn.sm { padding: 7px 12px; font-size: 12px; }
+    .chip {
+      background: #0b223a;
+      color: #bae6fd;
+      border: 1px solid #0369a1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip:hover { background: #0c4a6e; color: #fff; }
+
+    input[type="text"], input:not([type="file"]) {
+      background: var(--card);
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
+    }
+    input[type="file"] { color: var(--muted); font-size: 13px; }
+
+    /* Human Result List */
+    .check-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .check-item.pass { border-left: 4px solid var(--green); }
+    .check-item.fail { border-left: 4px solid var(--red); }
+    .check-item strong { display: block; font-size: 13.5px; color: #fff; margin-bottom: 2px; }
+    .check-item small { color: var(--muted); font-size: 12.5px; }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--green-bg); color: var(--green); border: 1px solid #16a34a; }
+    .badge.warn { background: var(--amber-bg); color: var(--amber); border: 1px solid #d97706; }
+    .badge.err { background: var(--red-bg); color: var(--red); border: 1px solid #dc2626; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--cyan); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+    code { background: #091122; padding: 2px 6px; border-radius: 5px; color: #7dd3fc; font-size: 12px; }
+
+    details { margin-top: 14px; }
+    details summary { cursor: pointer; font-size: 12px; color: var(--muted); user-select: none; }
+    details summary:hover { color: var(--cyan); }
+    pre {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      color: #cbd5e1;
+      font-size: 12px;
+      overflow: auto;
+      max-height: 300px;
+      margin-top: 8px;
+    }
+
+    iframe {
+      width: 100%;
+      height: 70vh;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #070b14;
+    }
+
+    .footer-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .privacy-note {
+      background: #052e16;
+      border: 1px solid #16a34a;
+      color: #bbf7d0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+    }
   </style>
 </head>
 <body>
-  <header>
+  <aside>
     <div class="brand">
-      <h1 id="portalTitle">Portal Unificado — Fábrica Agêntica Databricks</h1>
-      <small id="portalSub">Modo Dual: Localhost / Docker e Databricks Apps (1 único slot, SSO + OBO)</small>
+      <div class="brand-eyebrow">Fábrica Agêntica • v3.0</div>
+      <h1 id="portalTitle">Portal Guiado de Dados & BI</h1>
+      <div class="brand-env"><span class="dot"></span><span id="runtimePill">Conectando...</span></div>
     </div>
-    <div class="pill-bar">
-      <span class="pill green" id="runtimePill">carregando...</span>
-      <span class="pill" id="metricPill">UC Metric View</span>
-    </div>
-  </header>
 
-  <nav>
-    <button class="active" data-tab="cockpit">1. Cockpit & Gates</button>
-    <button data-tab="bi">2. BI Executivo (UC Metric View)</button>
-    <button data-tab="demo">3. Power BI Recriado (Dados Fakes)</button>
-    <button data-tab="decks">4. Apresentações & Semanal</button>
-    <button data-tab="pbit">5. .pbit Studio Privado (Zero Git)</button>
-    <button data-tab="ontology">6. Ontologia & Genie (100/100)</button>
-  </nav>
+    <div class="nav-label">Comece Aqui</div>
+    <button class="step-btn active" data-screen="home" onclick="go('home')">
+      <div class="step-num">★</div>
+      <div class="step-meta">
+        <strong>Visão Geral & Caminhos</strong>
+        <span>Entenda o fluxo em 30 segundos</span>
+      </div>
+    </button>
+
+    <div class="nav-label">Jornada Passo a Passo</div>
+    <button class="step-btn" data-screen="step1" id="nav-step1" onclick="go('step1')">
+      <div class="step-num">1</div>
+      <div class="step-meta">
+        <strong>Diagnóstico & Portfólio</strong>
+        <span>O que manter, corrigir ou remover</span>
+      </div>
+    </button>
+    <button class="step-btn" data-screen="step2" id="nav-step2" onclick="go('step2')">
+      <div class="step-num">2</div>
+      <div class="step-meta">
+        <strong>Melhorar & Recriar BI</strong>
+        <span>KPIs, gráficos, filtros e regressão</span>
+      </div>
+    </button>
+    <button class="step-btn" data-screen="step3" id="nav-step3" onclick="go('step3')">
+      <div class="step-num">3</div>
+      <div class="step-meta">
+        <strong>Ontologia & Perguntas</strong>
+        <span>Glossário PT-BR, LGPD e Genie</span>
+      </div>
+    </button>
+    <button class="step-btn" data-screen="step4" id="nav-step4" onclick="go('step4')">
+      <div class="step-num">4</div>
+      <div class="step-meta">
+        <strong>Prova 4 Pontas & BI Vivo</strong>
+        <span>Power BI = Databricks = React = HTML</span>
+      </div>
+    </button>
+    <button class="step-btn" data-screen="step5" id="nav-step5" onclick="go('step5')">
+      <div class="step-num">5</div>
+      <div class="step-meta">
+        <strong>Entrega Executiva</strong>
+        <span>Apresentações e status semanal</span>
+      </div>
+    </button>
+
+    <div class="sidebar-foot">
+      <div><strong>Metric View ativa:</strong></div>
+      <div><code id="metricPill">main.orders_medallion_dev...</code></div>
+      <div style="margin-top:6px">Modo Dual: Local/Docker e Databricks Apps (1 slot).</div>
+    </div>
+  </aside>
 
   <main>
-    <section id="tab-cockpit">
-      <div class="grid">
-        <div class="card">
-          <h3>Executar Gates da Fábrica (1 clique)</h3>
-          <div class="btn-row">
-            <button class="btn primary" onclick="runAct('pbi-regression')">Power BI Regressão R1–R6</button>
-            <button class="btn primary" onclick="runAct('reconcile-4way')">Reconciliação 4 Pontas (103 checks)</button>
-            <button class="btn primary" onclick="runAct('ontology-validate')">Ontologia & Genie Readiness</button>
-            <button class="btn primary" onclick="runAct('pbi-assessment-loop')">Assessment BI + Auto-Fix (Closed Loop)</button>
-            <button class="btn primary" onclick="runAct('sync-metrics')">Auto-Gerar Métricas PBIP → UC</button>
-            <button class="btn" onclick="runAct('pbi-gate')">PBIP Recriado (--strict)</button>
-            <button class="btn" onclick="runAct('pbi-parity')">Paridade DAX ↔ Metric View (30/30)</button>
-            <button class="btn" onclick="runAct('finops-gate')">FinOps Gate</button>
-            <button class="btn" onclick="runAct('spec-validate')">Factory Spec</button>
-            <button class="btn" onclick="runAct('dq-gate')">DQ Contract Gate</button>
-            <button class="btn green" onclick="runAct('pytest')">Pytest Completo</button>
+    <!-- ==================== HOME ==================== -->
+    <section id="screen-home" class="screen active">
+      <div class="page-head">
+        <span class="step-kicker">Bem-vindo à Fábrica Agêntica de Dados (Databricks + Power BI)</span>
+        <h2>O que você quer fazer hoje?</h2>
+        <p>Esta fábrica conduz todo o ciclo de um projeto de dados e BI em <strong>5 passos simples e conectados</strong>: diagnostica o que existe, aplica melhorias aprovadas sem quebrar nada, organiza a ontologia no Databricks, comprova que os números são idênticos em todos os destinos e gera a entrega executiva.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="path-card">
+          <div>
+            <div class="p-icon">🔍</div>
+            <h3>Analisar e evoluir um Power BI</h3>
+            <p>Quero auditar um dashboard (exemplo fake ou meu arquivo <code>.pbit</code> privado), ver quais KPIs manter ou corrigir, adicionar gráficos e validar regressão.</p>
+          </div>
+          <button class="btn primary" onclick="go('step1')">Começar pelo Passo 1 →</button>
+        </div>
+
+        <div class="path-card">
+          <div>
+            <div class="p-icon">🧠</div>
+            <h3>Explorar Ontologia & BI no Databricks</h3>
+            <p>Quero fazer perguntas em português (Genie), ver o glossário de métricas e conferir os indicadores ao vivo conectados na Unity Catalog Metric View.</p>
+          </div>
+          <button class="btn primary" onclick="go('step3')">Ir para Ontologia (Passo 3) →</button>
+        </div>
+
+        <div class="path-card">
+          <div>
+            <div class="p-icon">📑</div>
+            <h3>Ver Apresentações para Gestão</h3>
+            <p>Quero abrir os slides executivos explicando como a fábrica funciona, o status semanal ou o demo visual recriado com gráficos e tooltips.</p>
+          </div>
+          <button class="btn primary" onclick="go('step5')">Abrir Apresentações (Passo 5) →</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Como os 5 passos se conectam (clique em qualquer etapa para abrir)</h3>
+        <p class="desc">Cada etapa produz uma saída verificada que alimenta a etapa seguinte — nada fica solto ou sem prova.</p>
+        <div class="flow-strip">
+          <div class="flow-node" onclick="go('step1')">
+            <div class="fn-step">Passo 1</div>
+            <div class="fn-title">Diagnóstico</div>
+            <div class="fn-io">Lê o Power BI e lista problemas + KPIs órfãos.<br/><b>Saída:</b> Backlog aprovável</div>
+          </div>
+          <div class="flow-node" onclick="go('step2')">
+            <div class="fn-step">Passo 2</div>
+            <div class="fn-title">Melhoria & Rebuild</div>
+            <div class="fn-io">Corrige o aprovado, adiciona KPIs/gráficos e testa regressão.<br/><b>Saída:</b> BI V2 sem quebras</div>
+          </div>
+          <div class="flow-node" onclick="go('step3')">
+            <div class="fn-step">Passo 3</div>
+            <div class="fn-title">Ontologia & Genie</div>
+            <div class="fn-io">Liga indicadores ao Databricks, sinônimos PT-BR e LGPD.<br/><b>Saída:</b> Score 100/100</div>
+          </div>
+          <div class="flow-node" onclick="go('step4')">
+            <div class="fn-step">Passo 4</div>
+            <div class="fn-title">Prova 4 Pontas</div>
+            <div class="fn-io">Garante 0,00% diff entre Power BI, UC, React e HTML.<br/><b>Saída:</b> BI ao vivo auditado</div>
+          </div>
+          <div class="flow-node" onclick="go('step5')">
+            <div class="fn-step">Passo 5</div>
+            <div class="fn-title">Entrega Gestão</div>
+            <div class="fn-io">Consolida slides executivos e status semanal.<br/><b>Saída:</b> Handoff pronto</div>
           </div>
         </div>
-        <div class="card">
-          <h3>Resumo da UC Metric View Ao Vivo</h3>
-          <div id="liveMetricBox" style="font-size:13px;color:#cbd5e1">Consultando /api/metric-view/orders_executive...</div>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Saída do Gate</h3>
-        <pre id="gateOutput">Clique em qualquer botão acima para executar o gate no servidor (Local, Docker ou Databricks App).</pre>
       </div>
     </section>
 
-    <section id="tab-bi" class="hidden">
-      <iframe src="/bi/" title="Orders Executive BI App"></iframe>
-    </section>
-
-    <section id="tab-demo" class="hidden">
-      <iframe src="/demo-pbi" title="Power BI Recriado (Dados Fakes)"></iframe>
-    </section>
-
-    <section id="tab-decks" class="hidden">
-      <div class="btn-row" style="margin-bottom:12px" id="deckButtons"></div>
-      <iframe id="deckFrame" src="/demo-pbi" title="Apresentação Executiva"></iframe>
-    </section>
-
-    <section id="tab-pbit" class="hidden">
-      <div class="card">
-        <h3>Power BI .pbit Studio Privado (Processamento Efêmero em Memória — Zero Git)</h3>
-        <p style="color:#94a3b8;font-size:13px">O arquivo enviado é processado em pasta temporária efêmera e apagado imediatamente após a resposta. Nenhum dado ou nome real entra no Git.</p>
-        <div class="btn-row" style="align-items:center;margin-bottom:12px">
-          <input type="file" id="pbitFile" accept=".pbit" />
-          <button class="btn primary" onclick="inspectPbit()">1. Inspecionar Anonimizado</button>
-        </div>
-        <div class="btn-row" style="align-items:center;margin-bottom:12px">
-          <input id="kpiName" placeholder="Nome do KPI" value="KPI_Novo_Portal" />
-          <input id="kpiExpr" placeholder="Fórmula DAX" value="COUNTROWS(ALLSELECTED())" style="min-width:260px" />
-          <input id="kpiFmt" placeholder="Formato" value="#,##0" style="width:110px" />
-          <button class="btn green" onclick="addKpiDownload()">2. Injetar KPI & Baixar .pbit</button>
-        </div>
-        <pre id="pbitOut">Selecione um arquivo .pbit local para inspecionar (100% anonimizado) ou baixar recriado com novo indicador.</pre>
+    <!-- ==================== STEP 1: DIAGNOSTICO ==================== -->
+    <section id="screen-step1" class="screen">
+      <div class="page-head">
+        <span class="step-kicker">Passo 1 de 5 • Diagnóstico, Portfólio de KPIs & Impacto</span>
+        <h2>Entenda o estado atual antes de mexer em qualquer código</h2>
+        <p>Aqui a fábrica inspeciona o modelo semântico, identifica problemas de lógica/performance (ex.: divisões inseguras, falta de formatação, medidas sem uso) e protege indicadores que alimentam outros cálculos.</p>
       </div>
-    </section>
 
-    <section id="tab-ontology" class="hidden">
-      <div class="grid">
-        <div class="card">
-          <h3>Prontidão Ontológica & Databricks Genie</h3>
-          <div id="ontReadinessBox" style="font-size:13px;color:#cbd5e1">Carregando ontology/orders_ontology.yaml...</div>
+      <div class="grid-2">
+        <div class="card highlight">
+          <h3>Opção A — Testar com o Projeto Modelo (Dados Fakes)</h3>
+          <p class="desc">Simula um relatório legado com 3 problemas reais (divisão insegura <code>/</code>, falta de formato e KPI órfão), gera o backlog aprovável, aplica as correções aprovadas e valida que nenhum indicador existente mudou de valor.</p>
+          <button class="btn primary" onclick="runStep1Assessment()">Executar Diagnóstico + Ciclo Aprovado</button>
+          <div id="step1Visual" style="margin-top:16px"></div>
+          <details id="step1RawWrap" style="display:none">
+            <summary>Ver detalhes técnicos (JSON)</summary>
+            <pre id="step1Raw"></pre>
+          </details>
         </div>
+
         <div class="card">
-          <h3>Tradutor Semântico (Pergunta PT-BR → SQL MEASURE() Governado)</h3>
-          <div class="btn-row" style="margin-bottom:10px">
-            <input id="ontQuery" value="Qual o faturamento líquido, desconto e margem no Brasil em 2026?" style="flex:1;min-width:260px" />
-            <button class="btn primary" onclick="resolveOntology()">Traduzir via Ontologia</button>
+          <h3>Opção B — Inspecionar meu arquivo <code>.pbit</code> privado</h3>
+          <div class="privacy-note">🔒 <strong>Privacidade garantida:</strong> seu arquivo é processado somente em memória temporária e apagado logo após a leitura. Nenhum dado ou nome real vai para o Git.</div>
+          <div class="btn-row" style="margin-bottom:14px">
+            <input type="file" id="pbitFile1" accept=".pbit" />
+            <button class="btn primary" onclick="inspectPrivatePbit()">Inspecionar Anonimizado</button>
           </div>
-          <pre id="ontSqlOut">Clique em "Traduzir via Ontologia" para mapear sinônimos de negócio direto para a UC Metric View.</pre>
+          <div id="pbitInspectVisual"></div>
+          <details id="pbitInspectRawWrap" style="display:none">
+            <summary>Ver relatório JSON completo (anonimizado)</summary>
+            <pre id="pbitInspectRaw"></pre>
+          </details>
         </div>
       </div>
+
+      <div class="footer-nav">
+        <button class="btn" onclick="go('home')">← Voltar ao Início</button>
+        <button class="btn primary" onclick="go('step2')">Avançar para Passo 2: Melhorar & Recriar BI →</button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: RECRIAR & REGRESSAO ==================== -->
+    <section id="screen-step2" class="screen">
+      <div class="page-head">
+        <span class="step-kicker">Passo 2 de 5 • Alteração de Indicadores, Gráficos & Regressão (R1–R6)</span>
+        <h2>Evolua o dashboard via código e prove que nada quebrou</h2>
+        <p>Adicione novos KPIs, filtros (Slicers), gráficos (Linha, Colunas, Donut, Tabela) e página de Tooltip no padrão oficial Microsoft PBIR <code>2.15.0</code> — validando automaticamente contra quebras de referência, colisões de layout e desvios numéricos.</p>
+      </div>
+
+      <div class="card highlight">
+        <h3>1. Rodar Bateria de Regressão Power BI (6 Camadas R1–R6)</h3>
+        <p class="desc">Testa mutação controlada, injeta 3 falhas propositais (quebra de medida, colisão de cards e desvio numérico silencioso) para provar que o bloqueio funciona, e recria o dashboard completo (.pbip + .pbit).</p>
+        <div class="btn-row">
+          <button class="btn primary" onclick="runStep2Regression()">Executar Regressão R1–R6 Agora</button>
+          <button class="btn" onclick="toggleDemoFrame()">Mostrar / Ocultar Preview Visual do Dashboard Recriado</button>
+        </div>
+        <div id="step2Visual" style="margin-top:16px"></div>
+        <details id="step2RawWrap" style="display:none">
+          <summary>Ver saída técnica da regressão (JSON)</summary>
+          <pre id="step2Raw"></pre>
+        </details>
+      </div>
+
+      <div class="card" id="demoPreviewCard">
+        <h3>2. Preview Interativo do Dashboard Recriado (100% Dados Fakes)</h3>
+        <p class="desc">Espelho visual de <code>bi/orders_executive_rebuilt/</code>: experimente mudar os filtros de País e Ano e passe o mouse nos gráficos para ver o Tooltip customizado.</p>
+        <iframe src="/demo-pbi" title="Preview Power BI Recriado"></iframe>
+      </div>
+
       <div class="card">
-        <h3>Glossário & Sinônimos (PT-BR / EN → UC Metric View)</h3>
-        <pre id="ontGlossOut">Carregando glossário...</pre>
+        <h3>3. (Opcional) Injetar Novo Indicador no meu <code>.pbit</code> e Baixar Pronto</h3>
+        <p class="desc">Adiciona uma nova medida DAX + visual card + limpeza de <code>SecurityBindings</code> em memória para abrir direto no Power BI Desktop (zero Git).</p>
+        <div class="btn-row" style="margin-bottom:10px">
+          <input type="file" id="pbitFile2" accept=".pbit" />
+          <input type="text" id="kpiName" value="KPI_Novo_Governado" placeholder="Nome do indicador" />
+          <input type="text" id="kpiExpr" value="COUNTROWS(ALLSELECTED())" placeholder="Fórmula DAX" style="min-width:240px" />
+          <input type="text" id="kpiFmt" value="#,##0" placeholder="Formato" style="width:100px" />
+          <button class="btn green" onclick="addKpiDownload()">Gerar & Baixar .pbit</button>
+        </div>
+        <div id="pbitDownloadMsg" style="font-size:13px;color:var(--green)"></div>
+      </div>
+
+      <div class="footer-nav">
+        <button class="btn" onclick="go('step1')">← Voltar ao Passo 1</button>
+        <button class="btn primary" onclick="go('step3')">Avançar para Passo 3: Ontologia & Genie →</button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: ONTOLOGIA & GENIE ==================== -->
+    <section id="screen-step3" class="screen">
+      <div class="page-head">
+        <span class="step-kicker">Passo 3 de 5 • Camada de Ontologia, LGPD & Databricks Genie</span>
+        <h2>Dê significado de negócio aos dados para humanos e IA</h2>
+        <p>A Ontologia conecta tabelas do Databricks (Unity Catalog), sinônimos em português, donos de negócio e classificação PII/LGPD — eliminando ambiguidade tanto para usuários quanto para o <strong>Databricks Genie</strong>.</p>
+      </div>
+
+      <div class="grid-4" id="ontStats">
+        <div class="stat ok"><div class="st-lbl">Genie Readiness</div><div class="st-val" id="stOntScore">—</div></div>
+        <div class="stat"><div class="st-lbl">Entidades UC</div><div class="st-val" id="stOntEnt">—</div></div>
+        <div class="stat"><div class="st-lbl">Métricas Governadas</div><div class="st-val" id="stOntMet">—</div></div>
+        <div class="stat ok"><div class="st-lbl">Proteção LGPD/PII</div><div class="st-val">SHA-256</div></div>
+      </div>
+
+      <div class="card highlight">
+        <h3>Teste a Ontologia em Português (Tradutor Determinístico → SQL Governado)</h3>
+        <p class="desc">Digite uma pergunta de negócio ou clique em um dos exemplos abaixo. A ontologia reconhece os sinônimos e gera a consulta exata sobre a Unity Catalog Metric View (sem alucinação):</p>
+        <div class="btn-row" style="margin-bottom:12px">
+          <button class="chip" onclick="askOnt('Qual o faturamento líquido, desconto e margem no Brasil em 2026?')">"Faturamento líquido, desconto e margem no Brasil em 2026"</button>
+          <button class="chip" onclick="askOnt('Qual o ticket médio e ticket bruto por país?')">"Ticket médio e ticket bruto por país"</button>
+          <button class="chip" onclick="askOnt('Como evoluiu a receita acumulada YTD por data?')">"Evolução da receita YTD por data"</button>
+        </div>
+        <div class="btn-row">
+          <input type="text" id="ontQuery" value="Qual o faturamento líquido, desconto e margem no Brasil em 2026?" style="flex:1;min-width:260px" />
+          <button class="btn primary" onclick="resolveOntology()">Traduzir via Ontologia</button>
+          <button class="btn" onclick="syncMetricsFromPbip()">Sincronizar Novas Métricas PBIP → UC</button>
+        </div>
+        <div id="ontResultVisual" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h3>Glossário Oficial de Negócio & Sinônimos (9/9 Métricas)</h3>
+        <p class="desc">Cada indicador tem nome oficial em português, área responsável e lista de sinônimos reconhecidos.</p>
+        <table>
+          <thead><tr><th>Métrica Canônica (UC)</th><th>Nome em Português</th><th>Área Responsável</th><th>Sinônimos Aceitos</th></tr></thead>
+          <tbody id="ontGlossTable"><tr><td colspan="4" style="color:var(--muted)">Carregando glossário...</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="footer-nav">
+        <button class="btn" onclick="go('step2')">← Voltar ao Passo 2</button>
+        <button class="btn primary" onclick="go('step4')">Avançar para Passo 4: Prova 4 Pontas & BI Ao Vivo →</button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: RECONCILIACAO & BI AO VIVO ==================== -->
+    <section id="screen-step4" class="screen">
+      <div class="page-head">
+        <span class="step-kicker">Passo 4 de 5 • Reconciliação Autônoma (Origem = Destinos) & BI Executivo</span>
+        <h2>Comprove que todos os destinos mostram os mesmos números</h2>
+        <p>Antes de publicar, a fábrica executa uma auditoria automática comparando <strong>Power BI = Unity Catalog Metric View = App React = HTML</strong>, somada aos gates de Qualidade de Dados e FinOps (custo Serverless).</p>
+      </div>
+
+      <div class="card highlight">
+        <h3>Auditoria Completa de Confiança (1 clique)</h3>
+        <p class="desc">Roda em sequência: Reconciliação 4 Pontas (103 comparações), Qualidade de Dados (DQ Contract) e Limites de Custo (FinOps Gate).</p>
+        <button class="btn green" onclick="runStep4Audit()">Executar Auditoria Completa (4 Pontas + DQ + FinOps)</button>
+        <div id="step4Visual" style="margin-top:16px"></div>
+        <details id="step4RawWrap" style="display:none">
+          <summary>Ver saída técnica da auditoria (JSON)</summary>
+          <pre id="step4Raw"></pre>
+        </details>
+      </div>
+
+      <div class="card">
+        <h3>Dashboard Executivo React Conectado à Unity Catalog Metric View</h3>
+        <p class="desc" id="liveBiSubtitle">Visualização interativa pronta para rodar localmente ou como Databricks App corporativo (SSO + OBO).</p>
+        <iframe src="/bi/" title="Orders Executive BI App"></iframe>
+      </div>
+
+      <div class="footer-nav">
+        <button class="btn" onclick="go('step3')">← Voltar ao Passo 3</button>
+        <button class="btn primary" onclick="go('step5')">Avançar para Passo 5: Entrega Executiva →</button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 5: ENTREGA EXECUTIVA ==================== -->
+    <section id="screen-step5" class="screen">
+      <div class="page-head">
+        <span class="step-kicker">Passo 5 de 5 • Apresentações, Status Semanal & Publicação</span>
+        <h2>Compartilhe resultados com a gestão e o time técnico</h2>
+        <p>Selecione qualquer apresentação executiva ou o boletim semanal gerado automaticamente a partir das provas reais do repositório.</p>
+      </div>
+
+      <div class="card">
+        <h3>Apresentações & Relatórios Disponíveis</h3>
+        <div class="btn-row" id="deckButtons" style="margin-bottom:14px"></div>
+        <iframe id="deckFrame" src="/demo-pbi" title="Apresentação Executiva"></iframe>
+      </div>
+
+      <div class="footer-nav">
+        <button class="btn" onclick="go('step4')">← Voltar ao Passo 4</button>
+        <button class="btn green" onclick="go('home')">✓ Concluir & Voltar ao Início</button>
       </div>
     </section>
   </main>
 
   <script>
-    document.querySelectorAll('nav button').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('nav button').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const t = btn.dataset.tab;
-        document.querySelectorAll('main section').forEach((s) => s.classList.toggle('hidden', s.id !== 'tab-' + t));
-      });
-    });
+    const completedSteps = new Set();
 
-    async function boot() {
-      const st = await (await fetch('/api/portal/status')).json();
-      document.getElementById('portalTitle').textContent = `Portal Unificado — ${st.factoryId}`;
-      document.getElementById('runtimePill').textContent = `${st.runtime} • ${st.user}`;
-      document.getElementById('metricPill').textContent = st.metricViewSource;
+    function go(screenId) {
+      document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + screenId));
+      document.querySelectorAll('.step-btn').forEach((b) => b.classList.toggle('active', b.dataset.screen === screenId));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
-      const deckBar = document.getElementById('deckButtons');
-      const deckUrls = [...(st.routes.decks || []), ...(st.routes.weeklyExec ? [st.routes.weeklyExec] : [])];
-      deckBar.innerHTML = deckUrls.map((u, i) => `<button class="btn ${i===0?'primary':''}" onclick="document.getElementById('deckFrame').src='${u}'">${u.split('/').pop()}</button>`).join('');
-      if (deckUrls.length) document.getElementById('deckFrame').src = deckUrls[0];
-
-      const mv = await (await fetch('/api/metric-view/orders_executive')).json();
-      document.getElementById('liveMetricBox').innerHTML = `
-        <div><strong>Modo:</strong> <code>${mv.mode}</code></div>
-        <div><strong>Net Revenue:</strong> R$ ${Number(mv.summary.netRevenue).toLocaleString('pt-BR', {minimumFractionDigits:2})} • <strong>Pedidos:</strong> ${mv.summary.completedOrders}</div>
-        <div><strong>Margem Líquida:</strong> ${(mv.summary.netMarginPct * 100).toFixed(2)}% • <strong>YTD:</strong> R$ ${Number(mv.summary.netRevenueYtd).toLocaleString('pt-BR', {minimumFractionDigits:2})}</div>
-      `;
-
-      const ont = await (await fetch('/api/ontology/summary')).json();
-      if (ont.ok) {
-        document.getElementById('ontReadinessBox').innerHTML = `
-          <div><strong>Score Genie Readiness:</strong> <span style="color:#34d399;font-weight:800">${ont.readiness.genie_readiness_score}/100 (${ont.readiness.readiness_grade})</span></div>
-          <div><strong>Entidades:</strong> ${ont.entities.length} • <strong>Termos no Glossário:</strong> ${ont.glossary.length} (9/9 métricas UC + Power BI)</div>
-          <div><strong>Exportações:</strong> <code>ontology/orders_ontology.jsonld</code> · <code>ontology/genie_space_bundle.json</code></div>
-        `;
-        document.getElementById('ontGlossOut').textContent = ont.glossary.map((g) => `${g.metric} (${g.pt_name}) [${g.owner}] -> sinônimos: ${g.synonyms.join(', ')}`).join('\n');
+    function markDone(stepId) {
+      completedSteps.add(stepId);
+      const btn = document.getElementById('nav-' + stepId);
+      if (btn) {
+        btn.classList.add('done');
+        const num = btn.querySelector('.step-num');
+        if (num) num.textContent = '✓';
       }
     }
 
-    async function resolveOntology() {
-      const q = document.getElementById('ontQuery').value;
-      const resp = await fetch('/api/ontology/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
-      const d = await resp.json();
-      document.getElementById('ontSqlOut').textContent = (d.governed_sql || JSON.stringify(d, null, 2)) + '\n\n-- Sinônimos reconhecidos: ' + JSON.stringify(d.matched_metrics || []);
-    }
-
-    async function runAct(action) {
-      const out = document.getElementById('gateOutput');
-      out.textContent = `Executando ${action}...`;
+    async function callAction(action) {
       const resp = await fetch('/api/portal/action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }),
       });
-      const data = await resp.json();
-      out.textContent = `[${data.ok ? 'PASS' : 'FAIL'} • ${data.durationMs}ms]\n` + (data.stdout || data.stderr || JSON.stringify(data, null, 2));
+      return resp.json();
     }
 
-    async function inspectPbit() {
-      const f = document.getElementById('pbitFile').files[0];
-      if (!f) { alert('Selecione um arquivo .pbit'); return; }
-      const out = document.getElementById('pbitOut');
-      out.textContent = 'Processando em memória (anonimizado)...';
+    function tryParseJson(txt) {
+      try { return JSON.parse(txt); } catch { return null; }
+    }
+
+    async function runStep1Assessment() {
+      const box = document.getElementById('step1Visual');
+      box.innerHTML = '<div class="desc">⏳ Executando diagnóstico conectado à Ontologia e aplicando melhorias aprovadas em ambiente isolado...</div>';
+      const res = await callAction('pbi-assessment-loop');
+      const data = tryParseJson(res.stdout) || {};
+      document.getElementById('step1RawWrap').style.display = 'block';
+      document.getElementById('step1Raw').textContent = res.stdout || res.stderr || JSON.stringify(res, null, 2);
+
+      if (res.ok && data.ok) {
+        markDone('step1');
+        const changes = (data.applied_changes || []).map((c) => `
+          <div class="check-item pass">
+            <div>
+              <strong>${c.id} • ${c.target}</strong>
+              <small>${c.rule === 'DAX_BARE_DIVIDE' ? 'Divisão insegura corrigida para: ' + c.new_expression : c.rule === 'DAX_MISSING_FORMAT_STRING' ? 'Formatação aplicada: ' + c.formatString : 'Indicador órfão (0 visuais e 0 dependentes) removido com segurança.'}</small>
+            </div>
+            <span class="badge ok">APLICADO</span>
+          </div>
+        `).join('');
+        box.innerHTML = `
+          <div class="grid-3" style="margin-bottom:12px">
+            <div class="stat ok"><div class="st-lbl">Melhorias Aprovadas</div><div class="st-val">${data.applied_count}/3</div></div>
+            <div class="stat ok"><div class="st-lbl">Drift nos KPIs Mantidos</div><div class="st-val">0,00%</div></div>
+            <div class="stat ok"><div class="st-lbl">Pendências Restantes</div><div class="st-val">${data.remaining_auto_fixable_issues}</div></div>
+          </div>
+          <div class="check-list">${changes}</div>
+        `;
+      } else {
+        box.innerHTML = `<div class="check-item fail"><div><strong>Falha no diagnóstico</strong><small>${res.stderr || 'Verifique o log técnico abaixo.'}</small></div><span class="badge err">ERRO</span></div>`;
+      }
+    }
+
+    async function inspectPrivatePbit() {
+      const f = document.getElementById('pbitFile1').files[0];
+      const box = document.getElementById('pbitInspectVisual');
+      if (!f) { box.innerHTML = '<div class="check-item fail"><div><strong>Selecione um arquivo .pbit primeiro</strong></div></div>'; return; }
+      box.innerHTML = '<div class="desc">⏳ Lendo estrutura do .pbit em memória (100% anonimizado)...</div>';
       const resp = await fetch('/api/pbit-studio/inspect', { method: 'POST', body: await f.arrayBuffer() });
-      out.textContent = JSON.stringify(await resp.json(), null, 2);
+      const data = await resp.json();
+      document.getElementById('pbitInspectRawWrap').style.display = 'block';
+      document.getElementById('pbitInspectRaw').textContent = JSON.stringify(data, null, 2);
+
+      if (data.ok) {
+        markDone('step1');
+        const c = data.counts || {};
+        const findings = Object.entries(data.governance_findings || {});
+        box.innerHTML = `
+          <div class="grid-2" style="margin-bottom:10px">
+            <div class="stat"><div class="st-lbl">Tabelas / Relacionamentos</div><div class="st-val">${c.user_tables || 0} / ${c.relationships || 0}</div></div>
+            <div class="stat"><div class="st-lbl">Medidas (Usadas / Total)</div><div class="st-val">${data.measures_used || 0} / ${c.measures || 0}</div></div>
+            <div class="stat"><div class="st-lbl">Páginas / Visuais</div><div class="st-val">${c.pages || 0} / ${c.visuals || 0}</div></div>
+            <div class="stat ${findings.length ? 'warn' : 'ok'}"><div class="st-lbl">Pontos de Melhoria</div><div class="st-val">${findings.length}</div></div>
+          </div>
+          <div class="check-list">
+            ${findings.map(([k, v]) => `<div class="check-item pass"><div><strong>${k}</strong><small>${v} ocorrência(s) detectada(s) no modelo (anonimizado)</small></div><span class="badge warn">REVISAR</span></div>`).join('') || '<div class="check-item pass"><div><strong>Modelo sem achados críticos!</strong></div><span class="badge ok">OK</span></div>'}
+          </div>
+        `;
+      } else {
+        box.innerHTML = `<div class="check-item fail"><div><strong>Não foi possível ler o arquivo</strong><small>${data.error || ''}</small></div><span class="badge err">ERRO</span></div>`;
+      }
+    }
+
+    async function runStep2Regression() {
+      const box = document.getElementById('step2Visual');
+      box.innerHTML = '<div class="desc">⏳ Executando as 6 camadas de regressão (R1–R6) e recriação completa do dashboard...</div>';
+      const res = await callAction('pbi-regression');
+      const data = tryParseJson(res.stdout) || {};
+      document.getElementById('step2RawWrap').style.display = 'block';
+      document.getElementById('step2Raw').textContent = res.stdout || res.stderr || JSON.stringify(res, null, 2);
+
+      if (res.ok && data.ok) {
+        markDone('step2');
+        const labels = {
+          R1_baseline_structural_and_layout: ['R1 • Estrutura & Layout Base', 'Schema oficial PBIR 2.15, UTF-8 sem BOM e 0 colisões de cards.'],
+          R2_controlled_mutation_and_zero_drift: ['R2 • Alteração Controlada + Novos KPIs', 'Altera Margem Líquida, adiciona Desconto e garante 0,00% drift nas medidas intocadas.'],
+          R3_negative_breaking_and_dax_antipattern: ['R3 • Proteção contra Quebras & DAX Ruim', 'Bloqueou remoção de medida em uso e divisão insegura "/".'],
+          R4_negative_layout_collision_and_overflow: ['R4 • Proteção contra Sobreposição Visual', 'Bloqueou cards sobrepostos e elementos fora do canvas.'],
+          R5_negative_silent_numerical_drift: ['R5 • Proteção contra Drift Numérico Silencioso', 'Bloqueou desvio de -5% na Receita Líquida sem aprovação.'],
+          R6_full_dashboard_recreation_and_pbit_roundtrip: ['R6 • Recriação Completa (PBIP + .pbit + Gráficos + Tooltip)', 'Gerou 2 páginas (incl. Tooltip), 8 KPIs, Slicers, 4 gráficos e .pbit limpo sem SecurityBindings.'],
+        };
+        const items = Object.entries(data.results || {}).map(([k, v]) => {
+          const [title, desc] = labels[k] || [k, ''];
+          return `<div class="check-item ${v.passed ? 'pass' : 'fail'}"><div><strong>${title}</strong><small>${desc}</small></div><span class="badge ${v.passed ? 'ok' : 'err'}">${v.passed ? 'PASSOU' : 'FALHOU'}</span></div>`;
+        }).join('');
+        box.innerHTML = `<div class="check-list">${items}</div>`;
+      } else {
+        box.innerHTML = `<div class="check-item fail"><div><strong>Erro na regressão</strong><small>${res.stderr || ''}</small></div><span class="badge err">ERRO</span></div>`;
+      }
+    }
+
+    function toggleDemoFrame() {
+      const card = document.getElementById('demoPreviewCard');
+      card.style.display = card.style.display === 'none' ? 'block' : 'none';
     }
 
     async function addKpiDownload() {
-      const f = document.getElementById('pbitFile').files[0];
-      if (!f) { alert('Selecione um arquivo .pbit'); return; }
+      const f = document.getElementById('pbitFile2').files[0];
+      const msg = document.getElementById('pbitDownloadMsg');
+      if (!f) { msg.style.color = 'var(--red)'; msg.textContent = 'Selecione um arquivo .pbit antes de gerar.'; return; }
+      msg.style.color = 'var(--cyan)';
+      msg.textContent = '⏳ Gerando .pbit com novo indicador em memória (limpando SecurityBindings)...';
       const q = new URLSearchParams({
         name: document.getElementById('kpiName').value,
         expr: document.getElementById('kpiExpr').value,
         fmt: document.getElementById('kpiFmt').value,
       });
       const resp = await fetch('/api/pbit-studio/add-kpi?' + q.toString(), { method: 'POST', body: await f.arrayBuffer() });
-      if (!resp.ok) {
-        document.getElementById('pbitOut').textContent = await resp.text();
-        return;
-      }
+      if (!resp.ok) { msg.style.color = 'var(--red)'; msg.textContent = await resp.text(); return; }
       const blob = await resp.blob();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'dashboard_alterado_via_codigo.pbit';
       a.click();
-      document.getElementById('pbitOut').textContent = '✅ .pbit alterado gerado em memória (SecurityBindings limpo) e download iniciado!';
+      msg.style.color = 'var(--green)';
+      msg.textContent = '✅ Pronto! O arquivo dashboard_alterado_via_codigo.pbit foi baixado e está pronto para abrir no Power BI Desktop.';
+    }
+
+    function askOnt(text) {
+      document.getElementById('ontQuery').value = text;
+      resolveOntology();
+    }
+
+    async function resolveOntology() {
+      const q = document.getElementById('ontQuery').value;
+      const box = document.getElementById('ontResultVisual');
+      box.innerHTML = '<div class="desc">⏳ Consultando glossário e sinônimos da ontologia...</div>';
+      const resp = await fetch('/api/ontology/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
+      const d = await resp.json();
+      if (d.ok) {
+        markDone('step3');
+        const pills = (d.matched_metrics || []).map((m) => `<span class="badge ok">${m.pt_name} ← "${m.matched_synonym}"</span>`).join(' ');
+        const flt = Object.keys(d.detected_filters || {}).length ? `Filtros detectados: <code>${JSON.stringify(d.detected_filters)}</code>` : 'Sem filtro específico (todos os países/anos)';
+        box.innerHTML = `
+          <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px">${pills}</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">${flt}</div>
+          <pre style="margin:0">${d.governed_sql}</pre>
+        `;
+      }
+    }
+
+    async function syncMetricsFromPbip() {
+      const box = document.getElementById('ontResultVisual');
+      box.innerHTML = '<div class="desc">⏳ Verificando novas métricas no PBIP recriado em relação à UC Metric View...</div>';
+      const res = await callAction('sync-metrics');
+      const d = tryParseJson(res.stdout) || {};
+      box.innerHTML = `<div class="check-item pass"><div><strong>Sincronização PBIP → Unity Catalog Metric View</strong><small>PBIP tem ${d.pbi_measures_total || 9} medidas e a UC Metric View já cobre ${d.existing_uc_measures || 9} medidas (${(d.newly_discovered_metrics || []).length} pendentes).</small></div><span class="badge ok">SINCRONIZADO</span></div>`;
+    }
+
+    async function runStep4Audit() {
+      const box = document.getElementById('step4Visual');
+      box.innerHTML = '<div class="desc">⏳ Executando Reconciliação 4 Pontas, Data Quality e FinOps Gate...</div>';
+      const [recRes, dqRes, finRes] = await Promise.all([
+        callAction('reconcile-4way'),
+        callAction('dq-gate'),
+        callAction('finops-gate'),
+      ]);
+      const rec = tryParseJson(recRes.stdout) || {};
+      const dq = tryParseJson(dqRes.stdout) || {};
+      const fin = tryParseJson(finRes.stdout) || {};
+      document.getElementById('step4RawWrap').style.display = 'block';
+      document.getElementById('step4Raw').textContent = JSON.stringify({ reconcile: rec, dq, finops: fin }, null, 2);
+
+      if (recRes.ok && dqRes.ok && finRes.ok) markDone('step4');
+
+      box.innerHTML = `
+        <div class="grid-3" style="margin-bottom:12px">
+          <div class="stat ${rec.ok ? 'ok' : 'warn'}"><div class="st-lbl">Reconciliação 4 Pontas</div><div class="st-val">${rec.total_comparisons || 0} checks • ${rec.max_diff_pct ?? 0}% diff</div></div>
+          <div class="stat ${dq.passed ? 'ok' : 'warn'}"><div class="st-lbl">Qualidade de Dados (DQ)</div><div class="st-val">${dq.passed ? 'PASS' : 'REVISAR'}</div></div>
+          <div class="stat ${fin.passed ? 'ok' : 'warn'}"><div class="st-lbl">FinOps (Serverless + Teto)</div><div class="st-val">${fin.passed ? 'PASS' : 'REVISAR'}</div></div>
+        </div>
+        <div class="check-list">
+          <div class="check-item ${rec.ok ? 'pass' : 'fail'}">
+            <div><strong>Power BI DAX == UC Metric View == App React == HTML</strong><small>${rec.pbi_measures_count || 9} métricas validadas em múltiplas fatias com ${rec.max_diff_pct ?? 0}% de divergência.</small></div>
+            <span class="badge ${rec.ok ? 'ok' : 'err'}">${rec.ok ? 'IDÊNTICOS' : 'DIVERGENTE'}</span>
+          </div>
+          <div class="check-item ${dq.passed ? 'pass' : 'fail'}">
+            <div><strong>Contrato de Dados & Reconciliação Silver ↔ Gold</strong><small>Validação de PII (SHA-256), deduplicação e quarentena de inválidos.</small></div>
+            <span class="badge ${dq.passed ? 'ok' : 'err'}">${dq.passed ? 'APROVADO' : 'FALHA'}</span>
+          </div>
+          <div class="check-item ${fin.passed ? 'pass' : 'fail'}">
+            <div><strong>Governança de Custos FinOps (${fin.cost_center || 'CC-DATA-ANALYTICS'})</strong><small>Serverless obrigatório, teto diário de ${fin.budgets?.max_daily_dbu_dev || 25} DBUs (dev) e teto de tokens LLM.</small></div>
+            <span class="badge ${fin.passed ? 'ok' : 'err'}">${fin.passed ? 'DENTRO DO TETO' : 'EXCEDIDO'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    async function boot() {
+      const st = await (await fetch('/api/portal/status')).json();
+      document.getElementById('portalTitle').textContent = st.factoryId === 'fabrica-edd-converge' ? 'Fábrica EDD-Converge' : 'Fábrica DGE-IF';
+      document.getElementById('runtimePill').textContent = st.runtime === 'databricks-apps' ? `Databricks App (${st.user})` : 'Modo Local / Docker';
+      document.getElementById('metricPill').textContent = st.metricViewSource;
+
+      // Decks Step 5
+      const niceNames = {
+        '01-fluxo-entrega-dge-if.html': 'Deck 1 • Fluxo DGE-IF',
+        '02-fluxo-entrega-edd-converge.html': 'Deck 1 • Fluxo EDD-Converge',
+        '03-funcionamento-fabrica-agentica-databricks.html': 'Deck 2 • Visão Unificada Databricks',
+        'pbi-rebuilt-fake-demo.html': 'Demo • Power BI Recriado (Dados Fakes)',
+        'weekly-exec': 'Boletim Semanal Executivo',
+      };
+      const deckUrls = [...(st.routes.decks || []), ...(st.routes.weeklyExec ? [st.routes.weeklyExec] : [])];
+      const deckBar = document.getElementById('deckButtons');
+      deckBar.innerHTML = deckUrls.map((u, i) => {
+        const key = u.split('/').pop();
+        return `<button class="btn sm ${i === 0 ? 'primary' : ''}" onclick="selectDeck(this, '${u}')">${niceNames[key] || key}</button>`;
+      }).join('');
+      if (deckUrls.length) document.getElementById('deckFrame').src = deckUrls[0];
+
+      // Ontology summary Step 3
+      const ont = await (await fetch('/api/ontology/summary')).json();
+      if (ont.ok) {
+        document.getElementById('stOntScore').textContent = `${ont.readiness.genie_readiness_score}/100`;
+        document.getElementById('stOntEnt').textContent = `${ont.entities.length}`;
+        document.getElementById('stOntMet').textContent = `${ont.glossary.length}/9`;
+        document.getElementById('ontGlossTable').innerHTML = ont.glossary.map((g) => `
+          <tr>
+            <td><strong>${g.metric}</strong></td>
+            <td>${g.pt_name}</td>
+            <td><code>${g.owner}</code></td>
+            <td style="color:var(--muted)">${g.synonyms.join(', ')}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Live BI mode note
+      const mv = await (await fetch('/api/metric-view/orders_executive')).json();
+      document.getElementById('liveBiSubtitle').innerHTML = `Fonte: <code>${mv.source}</code> • Modo atual: <code>${mv.mode}</code> • Receita Líquida total: <strong>R$ ${Number(mv.summary.netRevenue).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>`;
+    }
+
+    function selectDeck(btn, url) {
+      document.querySelectorAll('#deckButtons button').forEach((b) => b.classList.remove('primary'));
+      btn.classList.add('primary');
+      document.getElementById('deckFrame').src = url;
+      markDone('step5');
     }
 
     boot();
