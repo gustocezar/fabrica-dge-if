@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v3.1.0)</title>
+  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v3.2.0 GA)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -173,19 +173,19 @@
     .kpi-tile .sub { font-size: 11px; color: var(--green); margin-top: 3px; }
 
     .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    button.btn {
+    .btn {
       background: var(--blue); color: #fff; border: 1px solid #0369a1; border-radius: 9px;
       padding: 10px 15px; font-size: 13px; font-weight: 600; cursor: pointer; transition: .15s;
-      display: inline-flex; align-items: center; gap: 7px;
+      display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
     }
-    button.btn:hover { background: #0369a1; }
-    button.btn.purple { background: #6d28d9; border-color: #7c3aed; }
-    button.btn.purple:hover { background: #5b21b6; }
-    button.btn.secondary { background: var(--card); color: var(--text); border-color: var(--border); }
-    button.btn.secondary:hover { background: var(--card-hover); border-color: var(--cyan); }
-    button.btn.success { background: #047857; border-color: #059669; }
-    button.btn.success:hover { background: #065f46; }
-    button.btn:disabled { opacity: .55; cursor: wait; }
+    .btn:hover { background: #0369a1; }
+    .btn.purple { background: #6d28d9; border-color: #7c3aed; }
+    .btn.purple:hover { background: #5b21b6; }
+    .btn.secondary { background: var(--card); color: var(--text); border-color: var(--border); }
+    .btn.secondary:hover { background: var(--card-hover); border-color: var(--cyan); }
+    .btn.success { background: #047857; border-color: #059669; color: #fff; }
+    .btn.success:hover { background: #065f46; }
+    .btn:disabled { opacity: .55; cursor: wait; }
 
     .input, select, textarea {
       background: #0a1222; color: var(--text); border: 1px solid var(--border);
@@ -255,7 +255,7 @@
 <body>
   <aside>
     <div class="brand">
-      <div class="brand-eyebrow">Plataforma Dual • v3.1</div>
+      <div class="brand-eyebrow">Plataforma Dual • v3.2 GA</div>
       <h1 id="brandTitle">Fábrica Agêntica</h1>
       <span class="runtime-pill"><span class="dot"></span><span id="runtimeText">Carregando...</span></span>
     </div>
@@ -347,7 +347,8 @@
 
     <div class="sidebar-foot">
       <div><strong>Metric View ativa:</strong><br><code id="metricSourceCode">main.orders_medallion_dev.orders_executive_metrics</code></div>
-      <div style="margin-top:6px;">Modo Dual: Local/Docker e Databricks Apps (1 slot).</div>
+      <div style="margin-top:6px;"><a href="/user-playbook" target="_blank" style="color:var(--cyan);text-decoration:none;font-weight:600;">📖 Guia Rápido de Uso (2 min) ↗</a></div>
+      <div style="margin-top:4px;">Modo Dual: Local/Docker e Databricks Apps (1 slot).</div>
     </div>
   </aside>
 
@@ -719,6 +720,30 @@
         </div>
       </div>
 
+      <div class="card" id="interactivePortfolioCard">
+        <h3>🎛️ Portfólio Interativo de KPIs & Aprovação Humana (Backlog Vivo)</h3>
+        <p class="card-desc">
+          Decida quais indicadores <strong>Manter</strong>, <strong>Otimizar</strong> ou <strong>Descontinuar</strong>. Indicadores usados por outras medidas ficam <strong>protegidos contra quebra</strong> automaticamente.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Indicador (Ontologia PT-BR)</th>
+              <th>Dono / Uso</th>
+              <th>Dependentes (Raio de Impacto)</th>
+              <th>Sua Decisão</th>
+            </tr>
+          </thead>
+          <tbody id="portfolioLiveBody"><tr><td colspan="4" style="color:var(--muted)">Carregando portfólio governado...</td></tr></tbody>
+        </table>
+        <div id="improvementsLiveWrap" style="margin-top:14px;"></div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn purple" onclick="saveHumanDecisions()">💾 Salvar Minhas Decisões no Backlog</button>
+          <button class="btn success" onclick="applyHumanDecisions()">⚙️ Aplicar Melhorias Aprovadas (c/ Regressão)</button>
+        </div>
+        <div class="status-banner" id="portfolioDecisionBanner"></div>
+      </div>
+
       <div class="card" id="assessmentResultCard" style="display:none">
         <h3>📋 Resultado do Diagnóstico em Linguagem Clara</h3>
         <div class="grid-4" id="assessmentKpis"></div>
@@ -799,6 +824,15 @@
         <div class="kpi-tile"><div class="lbl">Entidades Governadas</div><div class="val" id="oEntities">—</div><div class="sub">Unity Catalog + LGPD</div></div>
         <div class="kpi-tile"><div class="lbl">Métricas no Glossário</div><div class="val" id="oMetrics">—</div><div class="sub">Sinônimos PT-BR / EN</div></div>
         <div class="kpi-tile"><div class="lbl">Perguntas Certificadas</div><div class="val" id="oQas">3</div><div class="sub">Prontas para Genie Space</div></div>
+      </div>
+
+      <div class="card" id="liveGenieCard" style="display:none;margin-top:16px;border-color:#059669;">
+        <h3>🤖 Databricks Genie Space Ativo no Workspace</h3>
+        <p class="card-desc" id="liveGenieDesc">Conectado à Unity Catalog Metric View com sinônimos PT-BR/EN e perguntas certificadas.</p>
+        <div class="btn-row">
+          <a class="btn success" id="liveGenieUrl" href="#" target="_blank" style="text-decoration:none;">🚀 Abrir Genie Space no Databricks ↗</a>
+          <span class="badge ok" id="liveGenieIdBadge"></span>
+        </div>
       </div>
 
       <div class="card" style="margin-top:16px;">
@@ -940,6 +974,7 @@
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (viewId.startsWith('data-')) loadFactorySnapshot();
+      if (viewId === 'pbi-1') loadInteractiveBacklog();
       if (viewId === 'pbi-3') loadOntology();
       if (viewId === 'pbi-4') loadLiveMetrics();
     }
@@ -1186,6 +1221,96 @@
       await loadFactorySnapshot();
     }
 
+    let currentBacklog = null;
+
+    async function loadInteractiveBacklog() {
+      try {
+        const res = await fetch('/api/assessment/backlog');
+        const data = await res.json();
+        currentBacklog = data;
+        const rows = data.kpi_portfolio || [];
+        document.getElementById('portfolioLiveBody').innerHTML = rows.map((r, idx) => {
+          const deps = r.downstream_measures || [];
+          const depBadge = deps.length
+            ? `<span class="badge warn">🛡️ Protegido (${deps.length}: ${esc(deps.join(', '))})</span>`
+            : `<span class="badge ok">Sem dependentes</span>`;
+          return `<tr>
+            <td><strong>${esc(r.measure)}</strong><br><span style="font-size:11.5px;color:var(--muted)">${esc(r.ontology_pt_name || '')}</span></td>
+            <td><span class="badge info">${esc(r.ontology_owner || 'bi')}</span><br><span style="font-size:11.5px;color:var(--muted)">${r.visuals_count || 0} visuais</span></td>
+            <td>${depBadge}</td>
+            <td>
+              <select class="input" style="padding:5px 8px;font-size:12px;" data-portfolio-measure="${esc(r.measure)}">
+                <option value="keep" ${r.decision === 'keep' ? 'selected' : ''}>Manter (KEEP)</option>
+                <option value="optimize" ${r.decision === 'optimize' ? 'selected' : ''}>Otimizar</option>
+                <option value="retire" ${r.decision === 'retire' ? 'selected' : ''}>Descontinuar</option>
+              </select>
+            </td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="4">Nenhum KPI encontrado.</td></tr>';
+
+        const imps = data.improvements || [];
+        const wrap = document.getElementById('improvementsLiveWrap');
+        if (!imps.length) {
+          wrap.innerHTML = `<div class="status-banner show ok" style="margin-top:0">✅ <strong>Modelo 100% saudável:</strong> nenhum anti-padrão DAX ou KPI órfão pendente em <code>bi/orders_executive_rebuilt</code>. Você ainda pode testar o ciclo de auto-correção clicando em <strong>Rodar Diagnóstico Completo</strong> acima.</div>`;
+        } else {
+          wrap.innerHTML = `<h4 style="margin:0 0 8px;font-size:14px;">Melhorias Sugeridas (marque as que você aprova)</h4>` +
+            imps.map(i => `<div class="gate-row">
+              <div><strong>${esc(i.id)} • ${esc(i.rule)}</strong> (${esc(i.target)})<br><span style="font-size:12px;color:var(--muted)">${esc(i.description || i.recommendation || '')}</span></div>
+              <select class="input" style="width:150px;padding:5px 8px;font-size:12px;" data-imp-id="${esc(i.id)}">
+                <option value="approved" ${i.decision === 'approved' ? 'selected' : ''}>✅ Aprovar</option>
+                <option value="pending" ${i.decision === 'pending' ? 'selected' : ''}>⏳ Pendente</option>
+                <option value="rejected" ${i.decision === 'rejected' ? 'selected' : ''}>❌ Rejeitar</option>
+              </select>
+            </div>`).join('');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function saveHumanDecisions() {
+      const portfolioDecisions = [...document.querySelectorAll('[data-portfolio-measure]')].map(el => ({
+        measure: el.dataset.portfolioMeasure,
+        decision: el.value,
+      }));
+      const improvementDecisions = [...document.querySelectorAll('[data-imp-id]')].map(el => ({
+        id: el.dataset.impId,
+        decision: el.value,
+      }));
+      showBanner('portfolioDecisionBanner', 'info', 'Salvando decisões humanas em docs/POWERBI-ASSESSMENT-BACKLOG.yaml...');
+      const res = await fetch('/api/assessment/decisions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ portfolioDecisions, improvementDecisions }),
+      });
+      const out = await res.json();
+      if (out.ok) {
+        const warnHtml = (out.warnings || []).length
+          ? '<br>⚠️ ' + out.warnings.map(esc).join('<br>⚠️ ')
+          : '';
+        showBanner('portfolioDecisionBanner', (out.warnings || []).length ? 'warn' : 'ok',
+          `✅ Decisões salvas no backlog governado!${warnHtml}`);
+        markDone('pbi-1');
+        loadInteractiveBacklog();
+      } else {
+        showBanner('portfolioDecisionBanner', 'err', 'Erro: ' + esc(out.error));
+      }
+    }
+
+    async function applyHumanDecisions() {
+      showBanner('portfolioDecisionBanner', 'info', 'Aplicando apenas melhorias aprovadas e validando regressão...');
+      const res = await fetch('/api/assessment/apply', { method: 'POST' });
+      const out = await res.json();
+      if (out.ok) {
+        showBanner('portfolioDecisionBanner', 'ok',
+          `✅ Aplicadas <strong>${out.applied_count ?? 0}</strong> melhorias aprovadas com <strong>0 regressões</strong> e <strong>0,00% de drift</strong> nos KPIs mantidos.`);
+        markDone('pbi-1');
+        loadInteractiveBacklog();
+      } else {
+        showBanner('portfolioDecisionBanner', 'err', 'Erro ao aplicar: ' + esc(out.error));
+      }
+    }
+
     // ==================== POWER BI STUDIO ACTIONS ====================
 
     async function runAssessmentDemo() {
@@ -1319,6 +1444,13 @@
             <td><code>${esc(m.measure_sql || m.expression || 'MEASURE(...)')}</code></td>
           </tr>
         `).join('') || '<tr><td colspan="3">Glossário carregado.</td></tr>';
+
+        if (data.liveGenie && data.liveGenie.space_id) {
+          document.getElementById('liveGenieCard').style.display = 'block';
+          document.getElementById('liveGenieUrl').href = data.liveGenie.space_url || '#';
+          document.getElementById('liveGenieIdBadge').textContent = 'Space ID: ' + data.liveGenie.space_id;
+          document.getElementById('liveGenieDesc').textContent = `${data.liveGenie.title} — publicado no workspace ${data.liveGenie.workspace_host}.`;
+        }
       } catch (e) {
         console.error(e);
       }

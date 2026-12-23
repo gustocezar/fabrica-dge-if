@@ -1,0 +1,75 @@
+# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v3.2.0 GA`)
+
+Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) opera a plataforma no dia a dia.
+
+---
+
+## 1. Como abrir a plataforma
+
+### Opção A — Localhost (desenvolvimento / avaliação rápida)
+```bash
+node apps/factory_portal/server/index.mjs
+# Acesse: http://127.0.0.1:4185/
+```
+
+### Opção B — Docker (ambiente Linux idêntico à produção)
+```bash
+docker compose up portal
+# Acesse: http://127.0.0.1:4185/
+```
+
+### Opção C — Databricks Apps (1 único slot corporativo com HTTPS + SSO)
+```bash
+cd apps/factory_portal
+databricks bundle validate --strict
+databricks bundle deploy
+databricks bundle run factory_portal
+```
+
+---
+
+## 2. Qual ambiente escolher na tela inicial?
+
+Ao abrir o Portal, você escolhe entre **2 ambientes separados** (ou alterna no topo da barra lateral a qualquer momento):
+
+### 🏭 Ambiente 1 — Fábrica Agêntica de Dados (Projetos Databricks)
+Use para conduzir **novas demandas ou evoluir projetos existentes** no Databricks com agentes:
+
+1. **Passo 1 — Entrada & Entendimento:**
+   - Salve notas brutas de negócio em `docs/raw_notes/` (pode organizar por subpastas).
+   - Clique em **Escanear Delta Incremental**: a fábrica usa SHA-256 para ler **somente arquivos novos ou alterados** (sem reler o passado).
+   - Para projetos já existentes (*Brownfield*), clique em **Reindexar Projeto Existente** e explore o mapa de impacto (`Whyloom`).
+2. **Passo 2 — Spec, Agentes & DevOps:**
+   - Veja todas as demandas e tarefas em cartões legíveis (sem JSON cru).
+   - Valide que o diagrama de arquitetura (**Archflow**) está versionado.
+   - Vincule cada atividade da fábrica ao card correspondente do **Azure DevOps**.
+3. **Passo 3 — Databricks & FinOps:**
+   - Clique em **Rodar Todos os 4 Gates Agora** para validar Qualidade de Dados (DQ), Orçamento Serverless (FinOps), Spec da Fábrica e Suíte Pytest (L1/L2).
+4. **Passo 4 — Aprendizado & Status Semanal:**
+   - Clique em **Executar Aprendizado & Atualizar Grafos** para consolidar lições aprendidas.
+   - Clique em **Gerar Status Semanal Agora** para produzir automaticamente o relatório técnico e os slides semanais para gestão.
+
+---
+
+### 📊 Ambiente 2 — Estúdio Exclusivo Power BI & Modernização
+Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem abrir o Power BI Desktop):
+
+1. **Passo 1 — Diagnóstico & Portfólio (com Aprovação Humana):**
+   - No **Portfólio Interativo**, escolha para cada KPI: **Manter**, **Otimizar** ou **Descontinuar** (medidas usadas por outras ficam **protegidas automaticamente**).
+   - Salve suas decisões no backlog (`docs/POWERBI-ASSESSMENT-BACKLOG.yaml`) e clique em **Aplicar Melhorias Aprovadas** — somente o que você aprovou é modificado, com validação de regressão automática.
+   - Para arquivos reais confidenciais, faça upload do seu **`.pbit` privado**: ele é processado **100% em memória** e descartado em seguida (**Zero-Git**).
+2. **Passo 2 — Melhorar & Recriar BI:**
+   - Rode a **Suíte de Regressão R1–R6** para provar que nenhuma fórmula, visual ou layout quebrou.
+   - Injete novos KPIs via código no seu `.pbit` e baixe o arquivo recriado pronto para abrir no Power BI Desktop/Web.
+3. **Passo 3 — Ontologia & Databricks Genie:**
+   - Consulte o glossário PT-BR/EN, as regras LGPD e o score de prontidão (**100/100 A+**).
+   - Teste perguntas em português convertidas em SQL `MEASURE()` ou abra diretamente o **Genie Space ao vivo** no Databricks.
+4. **Passo 4 — Prova 4 Pontas & BI Vivo:**
+   - Execute a **Conciliação Autônoma 4 Pontas** para provar **0,00% de diferença** entre **Power BI ↔ Databricks Unity Catalog ↔ React App ↔ HTML** e consulte os indicadores ao vivo filtrados por país e ano.
+
+---
+
+## 3. Boas práticas de governança no dia a dia
+- **Nunca commite `.pbit` ou `.pbix` privados** — use sempre o modo em memória do Estúdio Power BI (o `.gitignore` e os gates bloqueiam binários privados).
+- **Nunca edite métricas direto em produção** — passe pelo backlog aprovável + regressão R1–R6 + conciliação 4 pontas.
+- **Mantenha a Ontologia como fonte única de verdade** — novos indicadores entram primeiro em `ontology/orders_ontology.yaml` e na Unity Catalog Metric View, propagando automaticamente para Power BI, React, HTML e Genie.
