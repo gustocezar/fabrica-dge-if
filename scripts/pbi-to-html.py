@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Migra projeto Power BI (PBIP/TMDL/PBIR) para App HTML Interativo + Databricks Metric View YAML.
-
-Consome diretamente os scripts oficiais de engenharia reversa do
-`powerbi-reverse-engineer` (extract_model_semantics.py + extract_query_registry.py)
-e o layout PBIR para gerar:
-1. Um Dashboard HTML Interativo autocontido (pronto para evoluir para React / Databricks App)
-2. Um esqueleto de Unity Catalog Metric View YAML traduzindo medidas DAX -> Databricks SQL.
-"""
+"""Migra projeto Power BI (PBIP/TMDL + Schema Oficial PBIR 2.15) para HTML Interativo + Databricks Metric View."""
 
 from __future__ import annotations
 
@@ -37,6 +30,41 @@ def dax_to_databricks_sql(dax: str) -> str:
     return f"-- Tradução manual recomendada para DAX: {expr}"
 
 
+def _extract_cards_from_pbir(rep_dirs: list[Path]) -> tuple[str, list[dict], int]:
+    pages_count = 0
+    page_title = "Power BI Migrado para Web (Databricks)"
+    cards: list[dict] = []
+
+    for rep in rep_dirs:
+        pages_dir = rep / "definition" / "pages"
+        if not pages_dir.exists():
+            continue
+        for pjson in sorted(pages_dir.rglob("page.json")):
+            pages_count += 1
+            pdata = json.loads(pjson.read_text(encoding="utf-8"))
+            if pages_count == 1 and pdata.get("displayName"):
+                page_title = pdata["displayName"]
+            visuals_dir = pjson.parent / "visuals"
+            if visuals_dir.exists():
+                for vjson in sorted(visuals_dir.rglob("visual.json")):
+                    vd = json.loads(vjson.read_text(encoding="utf-8"))
+                    v = vd.get("visual", {})
+                    if v.get("visualType") not in ("cardVisual", "card"):
+                        continue
+                    projs = v.get("query", {}).get("queryState", {}).get("Data", {}).get("projections", [])
+                    if not projs:
+                        continue
+                    m_name = projs[0].get("field", {}).get("Measure", {}).get("Property")
+                    if not m_name:
+                        continue
+                    t_arr = v.get("visualContainerObjects", {}).get("title", [])
+                    raw_t = t_arr[0].get("properties", {}).get("text", {}).get("expr", {}).get("Literal", {}).get("Value", "") if t_arr else ""
+                    title = raw_t.strip("'") or m_name
+                    fmt = "percent" if "%" in m_name else ("integer" if "Orders" in m_name else "currency")
+                    cards.append({"title": title, "measure": m_name, "format": fmt})
+    return page_title, cards, pages_count
+
+
 def migrate_pbip_to_web(repo_root: Path, project_rel: str = "bi/orders_executive") -> dict:
     project_dir = (repo_root / project_rel).resolve()
     sem_dirs = [p for p in project_dir.iterdir() if p.is_dir() and p.name.endswith(".SemanticModel")]
@@ -48,34 +76,17 @@ def migrate_pbip_to_web(repo_root: Path, project_rel: str = "bi/orders_executive
     skill_scripts = repo_root / ".agents" / "skills" / "powerbi-reverse-engineer" / "scripts"
     py = sys.executable
 
-    sem_proc = subprocess.run(
-        [py, str(skill_scripts / "extract_model_semantics.py"), str(tmdl_dir)],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    reg_proc = subprocess.run(
-        [py, str(skill_scripts / "extract_query_registry.py"), str(tmdl_dir)],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    sem_proc = subprocess.run([py, str(skill_scripts / "extract_model_semantics.py"), str(tmdl_dir)], capture_output=True, text=True, check=True)
+    reg_proc = subprocess.run([py, str(skill_scripts / "extract_query_registry.py"), str(tmdl_dir)], capture_output=True, text=True, check=True)
     semantics = json.loads(sem_proc.stdout)
     registry = json.loads(reg_proc.stdout)
 
-    pages = []
-    for rep in rep_dirs:
-        pages_dir = rep / "definition" / "pages"
-        if pages_dir.exists():
-            for pjson in sorted(pages_dir.rglob("page.json")):
-                pages.append(json.loads(pjson.read_text(encoding="utf-8")))
-
+    page_title, cards_meta, pages_count = _extract_cards_from_pbir(rep_dirs)
     measures = semantics.get("measures", [])
     relationships = semantics.get("relationships", [])
 
-    # 1. Generate Unity Catalog Metric View YAML skeleton
     metric_lines = [
-        "# Gerado automaticamente a partir do PBIP/TMDL via scripts/pbi-to-html.py",
+        "# Gerado automaticamente a partir do PBIP/TMDL + PBIR 2.15 via scripts/pbi-to-html.py",
         "version: 0.1",
         "source: prod_analytics.orders_medallion.gold_orders_daily",
         "dimensions:",
@@ -92,22 +103,12 @@ def migrate_pbip_to_web(repo_root: Path, project_rel: str = "bi/orders_executive
         metric_lines.append(f"  - name: {slug}")
         metric_lines.append(f'    comment: "Migrado do Power BI: {m["name"]}"')
         metric_lines.append(f'    expr: "{sql_expr}"')
-        translated_rows.append({
-            "name": m["name"],
-            "slug": slug,
-            "table": m["table"],
-            "dax": m["expression"],
-            "sql": sql_expr,
-        })
+        translated_rows.append({"name": m["name"], "slug": slug, "table": m["table"], "dax": m["expression"], "sql": sql_expr})
 
     out_dir = repo_root / "docs" / "architecture"
     out_dir.mkdir(parents=True, exist_ok=True)
     yaml_path = out_dir / "pbi-databricks-metrics.yaml"
     yaml_path.write_text("\n".join(metric_lines) + "\n", encoding="utf-8")
-
-    # 2. Generate Interactive Self-Contained HTML Dashboard (ready for React / Databricks AppKit)
-    page_title = pages[0]["displayName"] if pages else "Power BI Migrado para Web (Databricks)"
-    cards_meta = [v for p in pages for v in p.get("visuals", []) if v.get("type") == "card"]
 
     rows_html = "\n".join(
         f"<tr><td><strong>{html.escape(r['name'])}</strong></td><td><code>{html.escape(r['table'])}</code></td>"
@@ -156,10 +157,9 @@ def migrate_pbip_to_web(repo_root: Path, project_rel: str = "bi/orders_executive
 </head>
 <body>
   <div class="wrap">
-    <span class="badge">POWER BI (PBIP/TMDL/PBIR) → WEB APP + DATABRICKS METRIC VIEW</span>
+    <span class="badge">POWER BI (PBIP/TMDL + PBIR 2.15) → WEB APP + DATABRICKS METRIC VIEW</span>
     <h1>{html.escape(page_title)}</h1>
-    <div class="sub">Gerado automaticamente a partir de <code>{html.escape(project_rel)}</code> ({len(registry)} tabelas • {len(measures)} medidas DAX • {len(relationships)} relacionamentos • {len(pages)} páginas PBIR).</div>
-
+    <div class="sub">Gerado automaticamente a partir de <code>{html.escape(project_rel)}</code> ({len(registry)} tabelas • {len(measures)} medidas DAX • {len(relationships)} relacionamentos • {pages_count} páginas PBIR • {len(cards_meta)} cards).</div>
     <div class="filters">
       <label>País:
         <select id="countryFilter">
@@ -177,9 +177,7 @@ def migrate_pbip_to_web(repo_root: Path, project_rel: str = "bi/orders_executive
         </select>
       </label>
     </div>
-
     <div class="kpi-grid" id="kpiGrid"></div>
-
     <div class="grid-2">
       <div class="card">
         <h3>Receita Líquida por País (Visual PBIR Migrado)</h3>
@@ -188,10 +186,8 @@ def migrate_pbip_to_web(repo_root: Path, project_rel: str = "bi/orders_executive
       <div class="card">
         <h3>Star Schema Extraído do TMDL</h3>
         <ul>{rels_html}</ul>
-        <p class="sub" style="margin-top:14px;">Próximo passo para produção: apontar os endpoints deste front-end (ou Databricks AppKit React) para a Unity Catalog Metric View gerada em <code>docs/architecture/pbi-databricks-metrics.yaml</code>.</p>
       </div>
     </div>
-
     <div class="card">
       <h3>Mapa Auditável de Tradução: DAX (Power BI) → Databricks SQL / Metric View</h3>
       <table>
@@ -222,12 +218,8 @@ def migrate_pbip_to_web(repo_root: Path, project_rel: str = "bi/orders_executive
       const gross = rows.reduce((s, r) => s + r.gross, 0);
       const ord = rows.reduce((s, r) => s + r.completed, 0);
       const vals = {{
-        "Net Revenue": net,
-        "Gross Revenue": gross,
-        "Completed Orders": ord,
-        "Average Ticket": ord ? net / ord : 0,
-        "Net Margin %": gross ? net / gross : 0,
-        "Net Revenue YTD": net
+        "Net Revenue": net, "Gross Revenue": gross, "Completed Orders": ord,
+        "Average Ticket": ord ? net / ord : 0, "Net Margin %": gross ? net / gross : 0, "Net Revenue YTD": net
       }};
       document.getElementById("kpiGrid").innerHTML = CARDS.map(card => `
         <div class="card">
@@ -240,12 +232,8 @@ def migrate_pbip_to_web(repo_root: Path, project_rel: str = "bi/orders_executive
       rows.forEach(r => {{ byC[r.country] = (byC[r.country] || 0) + r.net; }});
       const maxV = Math.max(1, ...Object.values(byC));
       document.getElementById("countryBars").innerHTML = Object.entries(byC).map(([k, v]) => `
-        <div class="bar-row">
-          <strong>${{k}}</strong>
-          <div class="bar-track"><div class="bar-fill" style="width:${{Math.round(v / maxV * 100)}}%"></div></div>
-          <span>${{fmt(v, "currency")}}</span>
-        </div>
-      `).join("") || "<p>Sem dados para o filtro.</p>";
+        <div class="bar-row"><strong>${{k}}</strong><div class="bar-track"><div class="bar-fill" style="width:${{Math.round(v / maxV * 100)}}%"></div></div><span>${{fmt(v, "currency")}}</span></div>
+      `).join("");
     }}
     document.getElementById("countryFilter").addEventListener("change", render);
     document.getElementById("yearFilter").addEventListener("change", render);
@@ -263,14 +251,15 @@ def migrate_pbip_to_web(repo_root: Path, project_rel: str = "bi/orders_executive
         "tables_extracted": len(registry),
         "measures_extracted": len(measures),
         "relationships_extracted": len(relationships),
-        "pages_extracted": len(pages),
+        "pages_extracted": pages_count,
+        "cards_extracted": len(cards_meta),
         "html_output": html_path.relative_to(repo_root).as_posix(),
         "metric_view_yaml": yaml_path.relative_to(repo_root).as_posix(),
     }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Migra PBIP/TMDL/PBIR para HTML Interativo + Databricks Metric View")
+    parser = argparse.ArgumentParser(description="Migra PBIP/TMDL + PBIR 2.15 para HTML Interativo + Metric View")
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--project-dir", default="bi/orders_executive")
     args = parser.parse_args()

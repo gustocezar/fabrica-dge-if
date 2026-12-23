@@ -1,18 +1,8 @@
 {
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
   "name": "overview",
   "displayName": "Visão Executiva de Pedidos (Databricks Gold)",
-  "width": 1280,
+  "displayOption": "FitToPage",
   "height": 720,
-  "filters": [
-    { "field": "dim_calendar.year", "type": "slicer", "label": "Ano" },
-    { "field": "gold_orders_daily.country_code", "type": "slicer", "label": "País" }
-  ],
-  "visuals": [
-    { "id": "kpi-net-revenue", "type": "card", "title": "Receita Líquida", "measure": "Net Revenue", "format": "currency" },
-    { "id": "kpi-orders", "type": "card", "title": "Pedidos Concluídos", "measure": "Completed Orders", "format": "integer" },
-    { "id": "kpi-avg-ticket", "type": "card", "title": "Ticket Médio", "measure": "Average Ticket", "format": "currency" },
-    { "id": "kpi-margin", "type": "card", "title": "Margem Líquida %", "measure": "Net Margin %", "format": "percent" },
-    { "id": "kpi-ytd", "type": "card", "title": "Receita Líquida YTD", "measure": "Net Revenue YTD", "format": "currency" },
-    { "id": "chart-revenue-country", "type": "barChart", "title": "Receita Líquida por País", "dimension": "gold_orders_daily.country_code", "measure": "Net Revenue" }
-  ]
+  "width": 1280
 }

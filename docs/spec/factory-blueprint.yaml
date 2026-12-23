@@ -1,4 +1,4 @@
-spec_version: "1.5.0"
+spec_version: "1.6.0"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -143,6 +143,7 @@ scripts:
   pbi_tmdl_gate: scripts/pbi-tmdl-gate.py
   pbi_add_measure: scripts/pbi-add-measure.py
   pbi_to_html: scripts/pbi-to-html.py
+  pbi_pbit_studio: scripts/pbi-pbit-studio.py
 
 extension_points:
   change_data_platform:
@@ -200,6 +201,7 @@ required_paths:
   - scripts/pbi-tmdl-gate.py
   - scripts/pbi-add-measure.py
   - scripts/pbi-to-html.py
+  - scripts/pbi-pbit-studio.py
   - .vscode/mcp.json
   - .mcp.json
   - bi/orders_executive/OrdersExecutive.pbip

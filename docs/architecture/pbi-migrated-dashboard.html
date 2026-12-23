@@ -34,10 +34,9 @@
 </head>
 <body>
   <div class="wrap">
-    <span class="badge">POWER BI (PBIP/TMDL/PBIR) → WEB APP + DATABRICKS METRIC VIEW</span>
+    <span class="badge">POWER BI (PBIP/TMDL + PBIR 2.15) → WEB APP + DATABRICKS METRIC VIEW</span>
     <h1>Visão Executiva de Pedidos (Databricks Gold)</h1>
-    <div class="sub">Gerado automaticamente a partir de <code>bi/orders_executive</code> (2 tabelas • 6 medidas DAX • 1 relacionamentos • 1 páginas PBIR).</div>
-
+    <div class="sub">Gerado automaticamente a partir de <code>bi/orders_executive</code> (2 tabelas • 6 medidas DAX • 1 relacionamentos • 1 páginas PBIR • 5 cards).</div>
     <div class="filters">
       <label>País:
         <select id="countryFilter">
@@ -55,9 +54,7 @@
         </select>
       </label>
     </div>
-
     <div class="kpi-grid" id="kpiGrid"></div>
-
     <div class="grid-2">
       <div class="card">
         <h3>Receita Líquida por País (Visual PBIR Migrado)</h3>
@@ -66,10 +63,8 @@
       <div class="card">
         <h3>Star Schema Extraído do TMDL</h3>
         <ul><li><code>gold_orders_daily.order_date</code> → <code>dim_calendar.order_date</code></li></ul>
-        <p class="sub" style="margin-top:14px;">Próximo passo para produção: apontar os endpoints deste front-end (ou Databricks AppKit React) para a Unity Catalog Metric View gerada em <code>docs/architecture/pbi-databricks-metrics.yaml</code>.</p>
       </div>
     </div>
-
     <div class="card">
       <h3>Mapa Auditável de Tradução: DAX (Power BI) → Databricks SQL / Metric View</h3>
       <table>
@@ -91,7 +86,7 @@
       { year: "2025", country: "BR", completed: 1180, gross: 430000, net: 382700 },
       { year: "2025", country: "US", completed: 810,  gross: 340000, net: 306000 }
     ];
-    const CARDS = [{"id": "kpi-net-revenue", "type": "card", "title": "Receita Líquida", "measure": "Net Revenue", "format": "currency"}, {"id": "kpi-orders", "type": "card", "title": "Pedidos Concluídos", "measure": "Completed Orders", "format": "integer"}, {"id": "kpi-avg-ticket", "type": "card", "title": "Ticket Médio", "measure": "Average Ticket", "format": "currency"}, {"id": "kpi-margin", "type": "card", "title": "Margem Líquida %", "measure": "Net Margin %", "format": "percent"}, {"id": "kpi-ytd", "type": "card", "title": "Receita Líquida YTD", "measure": "Net Revenue YTD", "format": "currency"}];
+    const CARDS = [{"title": "Receita Líquida", "measure": "Net Revenue", "format": "currency"}, {"title": "Pedidos Concluídos", "measure": "Completed Orders", "format": "integer"}, {"title": "Ticket Médio", "measure": "Average Ticket", "format": "currency"}, {"title": "Margem Líquida %", "measure": "Net Margin %", "format": "percent"}, {"title": "Receita Líquida YTD", "measure": "Net Revenue YTD", "format": "currency"}];
     const fmt = (v, kind) => {
       if (kind === "currency") return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       if (kind === "percent") return (v * 100).toFixed(1) + "%";
@@ -105,12 +100,8 @@
       const gross = rows.reduce((s, r) => s + r.gross, 0);
       const ord = rows.reduce((s, r) => s + r.completed, 0);
       const vals = {
-        "Net Revenue": net,
-        "Gross Revenue": gross,
-        "Completed Orders": ord,
-        "Average Ticket": ord ? net / ord : 0,
-        "Net Margin %": gross ? net / gross : 0,
-        "Net Revenue YTD": net
+        "Net Revenue": net, "Gross Revenue": gross, "Completed Orders": ord,
+        "Average Ticket": ord ? net / ord : 0, "Net Margin %": gross ? net / gross : 0, "Net Revenue YTD": net
       };
       document.getElementById("kpiGrid").innerHTML = CARDS.map(card => `
         <div class="card">
@@ -123,12 +114,8 @@
       rows.forEach(r => { byC[r.country] = (byC[r.country] || 0) + r.net; });
       const maxV = Math.max(1, ...Object.values(byC));
       document.getElementById("countryBars").innerHTML = Object.entries(byC).map(([k, v]) => `
-        <div class="bar-row">
-          <strong>${k}</strong>
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v / maxV * 100)}%"></div></div>
-          <span>${fmt(v, "currency")}</span>
-        </div>
-      `).join("") || "<p>Sem dados para o filtro.</p>";
+        <div class="bar-row"><strong>${k}</strong><div class="bar-track"><div class="bar-fill" style="width:${Math.round(v / maxV * 100)}%"></div></div><span>${fmt(v, "currency")}</span></div>
+      `).join("");
     }
     document.getElementById("countryFilter").addEventListener("change", render);
     document.getElementById("yearFilter").addEventListener("change", render);

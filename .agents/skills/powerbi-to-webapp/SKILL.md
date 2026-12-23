@@ -12,12 +12,34 @@ Esta skill conecta os módulos do `copilot-collection` (`/powerbi-reverse-engine
 - Projetos legados `.pbix` precisam ser convertidos **uma única vez** para **PBIP (TMDL + PBIR)** (via *Salvar Como PBIP* no Power BI Desktop, `pbi-tools` ou exportação via `powerbi-modeling-mcp`).
 - Uma vez em PBIP no Git (ex.: `bi/<projeto>/`), **toda manutenção, criação de KPIs e auditoria ocorre 100% via código sem abrir o Power BI Desktop**.
 
-## Fluxo A — Manipular Power BI 100% via Código (Adicionar Indicadores Governados)
+## Fluxo A — Manipular Power BI 100% via Código (Sem MCP e Sem Abrir PBI Desktop)
+
+### A1. Trabalhando diretamente em `.pbit` PBIR moderno (`scripts/pbi-pbit-studio.py`)
+- **Inspecionar com anonimização total (0 vazamento de nomes):**
+  ```bash
+  .venv/bin/python scripts/pbi-pbit-studio.py inspect --input meu_dash.pbit --anonymize
+  ```
+- **Adicionar novo KPI DAX + `cardVisual` oficial PBIR (`2.15.0`) e limpar `SecurityBindings`:**
+  ```bash
+  .venv/bin/python scripts/pbi-pbit-studio.py add-kpi \
+    --input meu_dash.pbit --output meu_dash_mod.pbit \
+    --name "KPI_Novo" --expression "DIVIDE([Receita], [Pedidos], 0)" --format-string "R$ #,##0.00"
+  ```
+- **Converter `.pbit` → pasta PBIP oficial (TMDL + PBIR) pronta para Git / Power BI Web:**
+  ```bash
+  .venv/bin/python scripts/pbi-pbit-studio.py pbit-to-pbip --input meu_dash.pbit --output-dir bi/meu_projeto
+  ```
+- **Empacotar PBIP limpo para entrega Desktop (`.zip` sem `.abf`):**
+  ```bash
+  .venv/bin/python scripts/pbi-pbit-studio.py package-pbip --project-dir bi/meu_projeto --output dist/meu_projeto_pbip.zip
+  ```
+
+### A2. Trabalhando em PBIP versionado no Git (`scripts/pbi-add-measure.py` + `pbi-tmdl-gate.py`)
 
 1. **Impacto & Contrato:**
    - Rode `.venv/bin/whyloom impact bi/<projeto>/...` para identificar tabelas Databricks e medidas DAX dependentes.
    - Feche o contrato no `/intentwise` (ou Pass 0–4 EDD) definindo fórmula, grão, formatação e critério de paridade.
-2. **Autoria de Medida DAX + Visual PBIR (sem abrir PBI Desktop):**
+2. **Autoria de Medida DAX + Visual PBIR `visual.json` (`2.15.0`) com auto-posicionamento:**
    - Delegue ao agente `powerbi-tmdl-specialist` ou use o utilitário determinístico:
      ```bash
      .venv/bin/python scripts/pbi-add-measure.py \
@@ -27,15 +49,14 @@ Esta skill conecta os módulos do `copilot-collection` (`/powerbi-reverse-engine
        --expression "DIVIDE([Gross Revenue] - [Net Revenue], [Gross Revenue], 0)" \
        --format-string "0.0%" \
        --page overview \
-       --title "Taxa de Desconto %" \
-       --card-format percent
+       --title "Taxa de Desconto %"
      ```
 3. **Gate Obrigatório de Governança (`pbi-tmdl-gate.py`):**
    ```bash
    .venv/bin/python scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive --strict
    ```
-   Bloqueia automaticamente: `/` direto sem `DIVIDE()`, `FORMAT()` em medida, `EARLIER()` em medida, `SUM([medida])`, ausência de `dataCategory: Time` com *Time Intelligence*, BOM UTF-8, EOL misto, segredos hardcoded e referências quebradas entre visuais PBIR (`page.json`) e o modelo TMDL.
-4. **Publicação Governada:** abra PR → revisão no Git → promoção via **Power BI/Fabric Git Integration** ou **XMLA / Tabular Editor** (sempre com aprovação humana explícita).
+   Valida TMDL + `database.tmdl` + schema PBIR (`pages.json`, `page.json`, `visuals/*/visual.json`), bloqueia anti-patterns DAX e retorna o mapa completo **Medida → Visuais** (`measure_usage` + `unused_measures`).
+4. **Publicação Governada:** abra PR → revisão no Git → entregue a pasta/ZIP PBIP para Power BI Desktop **ou** faça `git push` para **Power BI/Fabric Git Integration** (Web).
 
 ## Fluxo B — Migrar Power BI Inteiro para HTML / React / Databricks App
 
