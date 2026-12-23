@@ -69,6 +69,10 @@ stages:
             displayName: "L2 — Power BI DAX ↔ UC Metric View Parity (30/30)"
 
           - script: |
+              python scripts/bi-e2e-reconciliation.py reconcile --repo-root .
+            displayName: "L2 — Autonomous 4-Way BI Reconciliation (Power BI ↔ UC Metric View ↔ React ↔ HTML)"
+
+          - script: |
               PYTHONPATH=src pytest -v
             displayName: "L2 — Run Full Unit & Integration Test Suite"
 

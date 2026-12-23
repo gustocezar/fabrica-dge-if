@@ -42,4 +42,13 @@ AS $$
           range: cumulative
           semiadditive: last
       comment: "Receita líquida acumulada no ano (migrada de DAX: TOTALYTD([Net Revenue], dim_calendar[order_date]))"
+    - name: Discount Amount
+      expr: "MEASURE(`Gross Revenue`) - MEASURE(`Net Revenue`)"
+      comment: "Métrica gerada automaticamente a partir de DAX (bi/orders_executive_rebuilt): [Gross Revenue] - [Net Revenue]"
+    - name: Discount Rate %
+      expr: "COALESCE(TRY_DIVIDE(MEASURE(`Discount Amount`), MEASURE(`Gross Revenue`)), 0)"
+      comment: "Métrica gerada automaticamente a partir de DAX (bi/orders_executive_rebuilt): DIVIDE([Discount Amount], [Gross Revenue], 0)"
+    - name: Gross Ticket
+      expr: "COALESCE(TRY_DIVIDE(MEASURE(`Gross Revenue`), MEASURE(`Completed Orders`)), 0)"
+      comment: "Métrica gerada automaticamente a partir de DAX (bi/orders_executive_rebuilt): DIVIDE([Gross Revenue], [Completed Orders], 0)"
 $$;

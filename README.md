@@ -2,7 +2,7 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v2.6.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v2.7.0)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <img alt="Release v2.6.0" src="https://img.shields.io/badge/Release-v2.6.0%20Dual%20Mode%20(Local%2FDocker%20%2B%20Databricks%20App)-3FB950?style=flat-square" />
+  <img alt="Release v2.7.0" src="https://img.shields.io/badge/Release-v2.7.0%204--Way%20Reconciliation%20%2B%20UC%20Lineage-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
@@ -29,6 +29,7 @@ Em português direto: **Fábrica Agêntica Guiada por Intenção e Grafo de Entr
 | **`if`** | **I**ntent-**F**irst | **Intenção Primeiro** | Nenhuma linha de código é gerada antes de transformar o pedido de negócio em um contrato validado por humanos (`/intentwise`). |
 
 > **Comparação rápida:** use **`fabrica-dge-if`** para **fluxo contínuo e ágil** (2 Gates humanos + Cockpit visual + Power BI-as-Code + Databricks Serverless). Para demandas regulatórias ou de criticidade máxima com revisão adversarial multi-modelo e selo HMAC, use o repositório irmão **[`fabrica-edd-converge`](https://github.com/gustocezar/fabrica-edd-converge)**.  
+> **Governança, Linhagem Databricks & Reconciliação Autônoma 4 Pontas:** linhagem real coletada de `system.access.table_lineage` + geração automática de novas métricas YAML `1.1` (`9/9` `MEASURE()` ao vivo no `dbx-workshop`) + prova de **0,00% de diferença em 103 comparações** entre Power BI ↔ UC Metric View ↔ React App ↔ HTML ([Catálogo de Governança](docs/DATA-GOVERNANCE-CATALOG.md)).
 > **Modo Dual (Localhost/Docker + Databricks Apps):** rode localmente (`docker compose up portal` ou `node apps/factory_portal/server/index.mjs` na `:4185`) **OU** faça deploy em **1 único slot de Databricks App** (`cd apps/factory_portal && databricks bundle deploy && databricks bundle run factory_portal`) com HTTPS/SSO corporativo, OBO na Metric View e `.pbit` Studio em memória (zero Git).
 > **Validação L3 + Docker QA + Power BI Regression:** comprovada ao vivo em cloud Databricks (`dbx-workshop` — [evidência L3](docs/RELEASE-v2.0-L3-EVIDENCE.md)), regressão/recriação Power BI PBIR `2.15.0` com gráficos/slicers/tooltips em dados fakes ([documentação dos testes](docs/POWERBI-REGRESSION-TESTS.md) · [PBIP recriado](bi/orders_executive_rebuilt/) · [demo HTML](docs/architecture/pbi-rebuilt-fake-demo.html)) e reprodutível em Linux via `docker compose run --rm qa`.
 

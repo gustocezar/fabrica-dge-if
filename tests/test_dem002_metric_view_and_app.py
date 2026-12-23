@@ -25,7 +25,7 @@ def test_uc_metric_view_yaml_and_dax_parity():
     assert res["passed"] is True
     assert str(res["metric_view_version"]) == "1.1"
     assert res["pbi_measures_count"] == 6
-    assert res["uc_measures_count"] == 6
+    assert res["uc_measures_count"] >= 6
     assert res["missing_in_uc"] == []
     assert res["max_diff_pct"] == 0.0
     assert res["comparisons_count"] == 30

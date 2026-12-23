@@ -37,10 +37,13 @@ python3 scripts/pbi-pbit-studio.py package-pbip \
 python3 scripts/pbi-to-html.py --repo-root . --project-dir bi/orders_executive >/dev/null
 echo "  ✓ PBIP/TMDL/PBIR 2.15.0 modificado via código, revalidado --strict, empacotado (.zip) e migrado para Web!"
 
-echo "[7/8] Power BI Regression & Dashboard Recreation Suite (R1–R6: Mutação, Layout, Drift, Fault Injection, .pbit/.pbip Rebuild)..."
+echo "[7/9] Power BI Regression & Dashboard Recreation Suite (R1–R6: Mutação, Layout, Drift, Fault Injection, .pbit/.pbip Rebuild)..."
 python3 scripts/pbi-regression.py run-suite --project-dir bi/orders_executive
 
-echo "[8/8] Live HTTP Verification dentro do Container (Cockpit :4175 + BI App :4180 + Portal Unificado :4185)..."
+echo "[8/9] Autonomous 4-Way BI Reconciliation (Power BI DAX ↔ UC Metric View ↔ React API ↔ HTML)..."
+python3 scripts/bi-e2e-reconciliation.py reconcile --repo-root .
+
+echo "[9/9] Live HTTP Verification dentro do Container (Cockpit :4175 + BI App :4180 + Portal Unificado :4185)..."
 HOST=127.0.0.1 PORT=4175 node apps/cockpit/server/index.mjs >/tmp/cockpit.log 2>&1 &
 PID_COCKPIT=$!
 HOST=127.0.0.1 PORT=4180 node apps/orders_bi_app/server/index.mjs >/tmp/biapp.log 2>&1 &
@@ -62,5 +65,5 @@ curl -fsS -X POST http://127.0.0.1:4185/api/portal/action -H "Content-Type: appl
 echo "  ✓ Cockpit (:4175), Orders BI App (:4180) e Portal Unificado (:4185) responderam HTTP 200 com payloads validados!"
 
 echo "================================================================"
-echo "  ✅ ALL 8 LINUX DOCKER QA GATES PASSED (100%)"
+echo "  ✅ ALL 9 LINUX DOCKER QA GATES PASSED (100%)"
 echo "================================================================"
