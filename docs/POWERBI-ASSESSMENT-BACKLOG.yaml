@@ -1,0 +1,123 @@
+ok: true
+generated_at: '2026-12-23T13:40:12.947904+00:00'
+project_dir: /Users/developer/fabrica_agentica_edd/fabrica-dge-if/bi/orders_executive_rebuilt
+ontology_domain: commercial-orders
+ontology_entities_count: 5
+summary:
+  measures_total: 9
+  keep: 9
+  keep_dependency: 0
+  optimize: 0
+  retire_candidates: 0
+  improvements_total: 0
+  auto_fixable_count: 0
+  layout_issues_count: 0
+kpi_portfolio:
+- measure: Average Ticket
+  ontology_pt_name: Ticket Médio Líquido
+  ontology_owner: commercial-ops
+  visuals_count: 2
+  downstream_measures: []
+  in_ontology: true
+  in_uc_metric_view: true
+  issues: []
+  recommendation: KEEP
+  decision: keep
+- measure: Completed Orders
+  ontology_pt_name: Pedidos Concluídos
+  ontology_owner: commercial-ops
+  visuals_count: 3
+  downstream_measures:
+  - Average Ticket
+  - Gross Ticket
+  in_ontology: true
+  in_uc_metric_view: true
+  issues: []
+  recommendation: KEEP
+  decision: keep
+- measure: Discount Amount
+  ontology_pt_name: Total de Descontos
+  ontology_owner: pricing-governance
+  visuals_count: 3
+  downstream_measures:
+  - Discount Rate %
+  in_ontology: true
+  in_uc_metric_view: true
+  issues: []
+  recommendation: KEEP
+  decision: keep
+- measure: Discount Rate %
+  ontology_pt_name: Taxa de Desconto %
+  ontology_owner: pricing-governance
+  visuals_count: 3
+  downstream_measures: []
+  in_ontology: true
+  in_uc_metric_view: true
+  issues: []
+  recommendation: KEEP
+  decision: keep
+- measure: Gross Revenue
+  ontology_pt_name: Receita Bruta
+  ontology_owner: finance-analytics
+  visuals_count: 1
+  downstream_measures:
+  - Net Margin %
+  - Discount Amount
+  - Discount Rate %
+  - Gross Ticket
+  in_ontology: true
+  in_uc_metric_view: true
+  issues: []
+  recommendation: KEEP
+  decision: keep
+- measure: Gross Ticket
+  ontology_pt_name: Ticket Médio Bruto
+  ontology_owner: pricing-governance
+  visuals_count: 1
+  downstream_measures: []
+  in_ontology: true
+  in_uc_metric_view: true
+  issues: []
+  recommendation: KEEP
+  decision: keep
+- measure: Net Margin %
+  ontology_pt_name: Margem Líquida %
+  ontology_owner: finance-analytics
+  visuals_count: 3
+  downstream_measures: []
+  in_ontology: true
+  in_uc_metric_view: true
+  issues: []
+  recommendation: KEEP
+  decision: keep
+- measure: Net Revenue
+  ontology_pt_name: Receita Líquida
+  ontology_owner: finance-analytics
+  visuals_count: 6
+  downstream_measures:
+  - Average Ticket
+  - Net Margin %
+  - Net Revenue YTD
+  - Discount Amount
+  in_ontology: true
+  in_uc_metric_view: true
+  issues: []
+  recommendation: KEEP
+  decision: keep
+- measure: Net Revenue YTD
+  ontology_pt_name: Receita Líquida Acumulada no Ano (YTD)
+  ontology_owner: finance-analytics
+  visuals_count: 2
+  downstream_measures: []
+  in_ontology: true
+  in_uc_metric_view: true
+  issues: []
+  recommendation: KEEP
+  decision: keep
+improvements: []
+suggested_dimensions:
+- dimension: Order Month
+  uc_expr: DATE_FORMAT(order_date, 'yyyy-MM')
+  ontology_entity: FiscalCalendar
+  benefit: Habilita comparativo mensal (MoM) no Power BI, UC Metric View, Genie e
+    React.

@@ -59,6 +59,9 @@ jobs:
       - name: L2 — Ontology Layer & Databricks Genie Readiness (100/100)
         run: python scripts/ontology-engine.py validate --repo-root .
 
+      - name: L2 — Power BI Assessment, KPI Portfolio & Approved Auto-Fix Closed Loop
+        run: python scripts/pbi-assessment.py demo-closed-loop --repo-root .
+
       - name: L2 — Full Pytest Suite (Medallion, FinOps, Intake, Power BI, Weekly/ADO)
         run: PYTHONPATH=src pytest -v
 

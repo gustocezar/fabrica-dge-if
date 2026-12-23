@@ -1,4 +1,4 @@
-spec_version: "2.8.0"
+spec_version: "2.9.0"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -219,6 +219,9 @@ required_paths:
   - scripts/pbi-regression.py
   - scripts/bi-e2e-reconciliation.py
   - scripts/ontology-engine.py
+  - scripts/pbi-assessment.py
+  - docs/POWERBI-ASSESSMENT-REPORT.md
+  - docs/POWERBI-ASSESSMENT-BACKLOG.yaml
   - ontology/orders_ontology.yaml
   - ontology/orders_ontology.jsonld
   - ontology/genie_space_bundle.json
