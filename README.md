@@ -2,7 +2,7 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.6.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.7.0)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <img alt="Release v1.6.0" src="https://img.shields.io/badge/Release-v1.6.0%20PBIR%202.15%20%2B%20PBIT%20Studio-3FB950?style=flat-square" />
+  <img alt="Release v1.7.0" src="https://img.shields.io/badge/Release-v1.7.0%20DEM--002%20MetricView%20%2B%20App-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
@@ -127,6 +127,7 @@ Toda comunicação entre módulos acontece por **artefatos versionados no Git ou
 | **L5** | **FinOps — Databricks Cloud + Agêntico (`finops_gate.py`, `finops_budget.yaml`, `billing_queries.sql`, `databricks-finops-specialist`)** | Aplicar guardrails de custo DBU (Serverless obrigatório, sem `continuous: true` em dev, tags `cost_center`, `system.billing.usage`) e teto de tokens LLM por demanda. | Evita explosão de custo em nuvem (clusters ociosos) e desperdício de tokens de IA via `whyloom context --compact` + roteamento por risco. | `finops_gate.py` **`passed: true`** (5/5 `pytest`), SQL de chargeback pronto e botão **Rodar FinOps Gate** no Cockpit. | ✅ Validado |
 | **L1** | **Inventário Incremental de Arquivos Brutos (`scripts/intake-inventory.py`)** | Escanear `docs/raw_notes/**` (com subpastas) por SHA-256 sem LLM, enviando ao `/intentwise` apenas `NEW`/`MODIFIED` e rastreando contratos impactados. | Elimina releitura repetida (FinOps de tokens) e *context rot* em projetos com muitas atas/specs. | `.intake-inventory.json` + painel na Fase 1 do Cockpit + `pytest` PASS. | ✅ Validado |
 | **L4/L5** | **Power BI-as-Code & `.pbit` Studio (`pbi-pbit-studio.py`, `pbi-tmdl-gate.py`, `pbi-add-measure.py`, `pbi-to-html.py`, `/powerbi-to-webapp`, `powerbi-modeling-mcp`)** | Ler/auditar `.pbit` (modo `--anonymize`), adicionar medidas DAX + `cardVisual` PBIR `2.15.0` sem abrir PBI Desktop (limpando `SecurityBindings`), converter `.pbit → PBIP` oficial e migrar para HTML/Databricks Metric Views. | Permite governar, evoluir ou migrar Power BI 100% via código Python no Git — usuário final só abre no Desktop ou Power BI Web. | `bi/orders_executive/` (PBIR `2.15.0`) + `pbi-pbit-studio.py` + `pytest` PASS. | ✅ Validado |
+| **L4/L1** | **DEM-002 — Unity Catalog Metric View (YAML 1.1) + Databricks App React (`apps/orders_bi_app/`)** | Centralizar as 6 métricas DAX do Power BI em `orders_executive.metric_view.sql` (via DABs `sql_task`), provar paridade `0.00%` (`metric_parity.py`) e servir App React com `config/metric-views/definitions.json` (`executor: "user"` OBO), estados loading/empty/error e linhagem DAX→SQL. | Fecha o ciclo completo de migração Power BI → Databricks Lakehouse + App Web com governança Unity Catalog. | `8/8 nós done` (`DEM-001` + `DEM-002`), `30/30` paridade `0.00%`, `DABs --strict` OK e App ao vivo (`localhost:4180`). | ✅ Validado |
 | **L5** | **Segurança & Paralelismo (`secrets-scanner`, `kb-staleness-warning`, `AgentDash`)** | Bloquear segredos hardcoded, alertar KBs > 90 dias e detectar colisões entre agentes em `git worktrees`. | Mitiga vazamento de credenciais, código obsoleto e conflitos de merge em paralelo. | `secrets-scanner` 0 achados; alerta de KBs auditado em `RELEASE-v1.0-AUDIT.md`. | ✅ Ativo *(AgentDash: 🔌)* |
 
 ---

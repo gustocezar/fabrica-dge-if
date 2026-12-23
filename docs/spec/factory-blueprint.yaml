@@ -1,4 +1,4 @@
-spec_version: "1.6.0"
+spec_version: "1.7.0"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -207,3 +207,8 @@ required_paths:
   - bi/orders_executive/OrdersExecutive.pbip
   - .agents/skills/powerbi-to-webapp/SKILL.md
   - apps/cockpit/package.json
+  - src/databricks_factory/metrics/orders_executive.metric_view.sql
+  - src/databricks_factory/metrics/metric_parity.py
+  - resources/orders_metrics_deploy.job.yml
+  - apps/orders_bi_app/app.yaml
+  - apps/orders_bi_app/config/metric-views/definitions.json

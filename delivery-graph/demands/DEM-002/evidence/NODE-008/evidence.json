@@ -1,0 +1,19 @@
+{
+  "node_id": "NODE-008",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "python3 .agents/skills/intentwise/scripts/validate_contract.py .intentwise/completed/IW-002-pbi-to-databricks-app.md passed",
+      "satisfies": "validate_contract + dge validate",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "python3",
+        ".agents/skills/intentwise/scripts/validate_contract.py",
+        ".intentwise/completed/IW-002-pbi-to-databricks-app.md"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-23T03:53:59.669Z"
+    }
+  ]
+}

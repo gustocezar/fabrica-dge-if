@@ -1,0 +1,19 @@
+{
+  "node_id": "NODE-007",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "node --check apps/orders_bi_app/server/index.mjs passed",
+      "satisfies": "tsc --noEmit && vite build",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "node",
+        "--check",
+        "apps/orders_bi_app/server/index.mjs"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-23T03:53:22.872Z"
+    }
+  ]
+}

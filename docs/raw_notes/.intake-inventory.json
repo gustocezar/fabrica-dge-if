@@ -1,15 +1,25 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-23T02:24:38.639695+00:00",
+  "updated_at": "2026-12-23T03:50:58.266651+00:00",
   "files": {
     "DEM-001-medallion-orders.md": {
       "sha256": "ca697c175ea8848009f01f4afd072d483d1416640b149846f380296ce78ec3b6",
       "size_bytes": 1626,
       "folder": ".",
       "contracts": [
-        "IW-001"
+        "IW-001",
+        "IW-002"
       ],
-      "processed_at": "2026-12-23T02:24:38.639695+00:00"
+      "processed_at": "2026-12-23T03:50:58.266651+00:00"
+    },
+    "bi_migration/DEM-002-pbi-to-databricks-app.md": {
+      "sha256": "18d178631783bfadae090be0b2004593697ff745696b23054a55b49215ad0891",
+      "size_bytes": 1680,
+      "folder": "bi_migration",
+      "contracts": [
+        "IW-002"
+      ],
+      "processed_at": "2026-12-23T03:50:58.266651+00:00"
     }
   }
 }

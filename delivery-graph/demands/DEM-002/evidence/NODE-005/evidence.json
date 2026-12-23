@@ -1,0 +1,14 @@
+{
+  "node_id": "NODE-005",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "manual",
+      "summary": "orders_executive.metric_view.sql YAML 1.1 + databricks bundle validate --strict OK on dbx-workshop + finops_gate PASS",
+      "satisfies": "validate metric view + DABs strict",
+      "result": "pass",
+      "artifact": null,
+      "created_at": "2026-12-23T03:53:58.991Z"
+    }
+  ]
+}

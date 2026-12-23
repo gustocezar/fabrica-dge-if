@@ -27,3 +27,6 @@ apps/cockpit/node_modules/
 # OS / editors
 .DS_Store
 *.log
+
+# Local dev symlink for orders_bi_app
+apps/orders_bi_app/node_modules

@@ -1,0 +1,8 @@
+command:
+  - node
+  - server/index.mjs
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: METRIC_VIEW_KEY
+    value: orders_executive

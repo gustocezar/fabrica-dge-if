@@ -1,0 +1,22 @@
+# Databricks Asset Bundle Job — Deploy da Unity Catalog Metric View (DEM-002)
+# Sem propriedade depreciada `development: true` (lição DEM-001). Serverless-first + FinOps tags.
+resources:
+  jobs:
+    orders_metrics_deploy:
+      name: "[${bundle.target}] orders_executive_metrics_deploy"
+      tags:
+        cost_center: CC-DATA-ANALYTICS
+        owner: data-engineering
+        layer: semantic-metric-view
+        demand: DEM-002
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+      tasks:
+        - task_key: deploy_orders_executive_metric_view
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/databricks_factory/metrics/orders_executive.metric_view.sql

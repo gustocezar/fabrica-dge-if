@@ -1,0 +1,14 @@
+{
+  "kind": "command",
+  "command": [
+    ".venv/bin/python",
+    "src/databricks_factory/metrics/metric_parity.py",
+    "--repo-root",
+    "."
+  ],
+  "exit_code": 0,
+  "stdout": "{\n  \"passed\": true,\n  \"metric_view_version\": 1.1,\n  \"pbi_measures_count\": 6,\n  \"uc_measures_count\": 6,\n  \"missing_in_uc\": [],\n  \"slices_tested\": 5,\n  \"comparisons_count\": 30,\n  \"max_diff_pct\": 0.0,\n  \"tolerance_pct\": 0.01,\n  \"lineage\": [\n    {\n      \"measure\": \"Average Ticket\",\n      \"pbi_dax\": \"DIVIDE([Net Revenue], [Completed Orders], 0)\",\n      \"uc_sql\": \"COALESCE(TRY_DIVIDE(MEASURE(`Net Revenue`), MEASURE(`Completed Orders`)), 0)\"\n    },\n    {\n      \"measure\": \"Completed Orders\",\n      \"pbi_dax\": \"COALESCE(SUM(gold_orders_daily[completed_orders]), 0)\",\n      \"uc_sql\": \"COALESCE(SUM(completed_orders), 0)\"\n    },\n    {\n      \"measure\": \"Gross Revenue\",\n      \"pbi_dax\": \"COALESCE(SUM(gold_orders_daily[gross_revenue]), 0)\",\n      \"uc_sql\": \"COALESCE(SUM(gross_revenue), 0)\"\n    },\n    {\n      \"measure\": \"Net Margin %\",\n      \"pbi_dax\": \"DIVIDE([Net Revenue], [Gross Revenue], 0)\",\n      \"uc_sql\": \"COALESCE(TRY_DIVIDE(MEASURE(`Net Revenue`), MEASURE(`Gross Revenue`)), 0)\"\n    },\n    {\n      \"measure\": \"Net Revenue\",\n      \"pbi_dax\": \"COALESCE(SUM(gold_orders_daily[net_revenue]), 0)\",\n      \"uc_sql\": \"COALESCE(SUM(net_revenue), 0)\"\n    },\n    {\n      \"measure\": \"Net Revenue YTD\",\n      \"pbi_dax\": \"TOTALYTD([Net Revenue], dim_calendar[order_date])\",\n      \"uc_sql\": \"COALESCE(SUM(net_revenue), 0)\"\n    }\n  ]\n}\n",
+  "stderr": "",
+  "created_at": "2026-12-23T03:53:22.268Z",
+  "artifacts": []
+}
