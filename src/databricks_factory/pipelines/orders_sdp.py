@@ -65,3 +65,28 @@ if dp is not None and F is not None:
                 F.round(F.sum("net_amount"), 2).alias("net_revenue"),
             )
         )
+
+    @dp.materialized_view(
+        name="gold_orders_daily",
+        comment="Executive Gold table feeding Unity Catalog Metric View (orders_executive_metrics) and Power BI.",
+        cluster_by=["order_date", "country_code"],
+    )
+    def gold_orders_daily():
+        return (
+            spark.read.table("gold_daily_orders_revenue")  # noqa: F821
+            .withColumn("order_date", F.to_date(F.col("order_date")))
+            .withColumn(
+                "country_code",
+                F.when(F.col("currency") == "BRL", F.lit("BR"))
+                .when(F.col("currency") == "USD", F.lit("US"))
+                .when(F.col("currency") == "MXN", F.lit("MX"))
+                .otherwise(F.col("currency")),
+            )
+            .select(
+                "order_date",
+                "country_code",
+                F.col("order_count").alias("completed_orders"),
+                "gross_revenue",
+                "net_revenue",
+            )
+        )

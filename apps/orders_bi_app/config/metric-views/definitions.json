@@ -2,7 +2,7 @@
   "$schema": "https://databricks.github.io/appkit/schemas/metric-source.schema.json",
   "metricViews": {
     "orders_executive": {
-      "source": "dev_analytics.orders_medallion_dev.orders_executive_metrics",
+      "source": "main.orders_medallion_dev.orders_executive_metrics",
       "executor": "user"
     }
   }
