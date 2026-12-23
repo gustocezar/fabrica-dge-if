@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "cht06revcountry00006",
+  "position": { "x": 32, "y": 200, "z": 6000, "height": 460, "width": 1214, "tabOrder": 6000 },
+  "visual": {
+    "visualType": "barChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "gold_orders_daily" } }, "Property": "country_code" } },
+              "queryRef": "gold_orders_daily.country_code",
+              "nativeQueryRef": "country_code"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "gold_orders_daily" } }, "Property": "Net Revenue" } },
+              "queryRef": "gold_orders_daily.Net Revenue",
+              "nativeQueryRef": "Net Revenue"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [{ "properties": { "show": { "expr": { "Literal": { "Value": "true" } } }, "text": { "expr": { "Literal": { "Value": "'Receita Líquida por País'" } } } } }]
+    }
+  }
+}
