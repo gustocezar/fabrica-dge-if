@@ -1,4 +1,4 @@
-name: CI — DGE-IF Databricks Quality, FinOps & Governance
+name: CI — DGE-IF Databricks Quality, FinOps, Power BI & Governance
 
 on:
   pull_request:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate-factory:
-    name: L1/L2 Proofs, FinOps Gate & Secrets Scan
+    name: L1/L2 Proofs, Spec, Archflow, Power BI, FinOps & Secrets
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -35,7 +35,19 @@ jobs:
       - name: L1 — Validate Delivery Graph
         run: npx dge validate
 
-      - name: L2 — Pytest Medallion & FinOps
+      - name: L1 — Validate Factory Spec Blueprint
+        run: python scripts/validate-factory-spec.py
+
+      - name: L1 — Archflow Overwrite Protection Guard
+        run: python scripts/validate-archflow-versioning.py
+
+      - name: L1 — Raw Intake Incremental Inventory Check
+        run: python scripts/intake-inventory.py scan
+
+      - name: L1 — Power BI-as-Code Gate (PBIP + TMDL + PBIR 2.15)
+        run: python scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive --strict
+
+      - name: L2 — Full Pytest Suite (Medallion, FinOps, Intake, Power BI, Weekly/ADO)
         run: PYTHONPATH=src pytest -v
 
       - name: L2 — Data Quality & Reconciliation Gate
