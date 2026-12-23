@@ -32,3 +32,18 @@ services:
     ports:
       - "4180:4180"
     command: ["node", "apps/orders_bi_app/server/index.mjs"]
+
+  portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fabrica-dge-if-qa:latest
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4185"
+      DATABRICKS_HOST: "${DATABRICKS_HOST:-}"
+      DATABRICKS_WAREHOUSE_ID: "${DATABRICKS_WAREHOUSE_ID:-}"
+      DATABRICKS_TOKEN: "${DATABRICKS_TOKEN:-}"
+    ports:
+      - "4185:4185"
+    command: ["node", "apps/factory_portal/server/index.mjs"]
