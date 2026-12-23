@@ -27,8 +27,10 @@ targets:
     workspace:
       profile: dbx-workshop
     variables:
-      catalog: dev_analytics
+      catalog: main
       schema: orders_medallion_dev
+      source_volume: /Volumes/main/orders_medallion_dev/raw_landing
+      warehouse_id: <DATABRICKS_WAREHOUSE_ID>
 
   prod:
     mode: production
