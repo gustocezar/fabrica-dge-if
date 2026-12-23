@@ -2,7 +2,7 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v2.1.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v2.2.0)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,11 +10,26 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <img alt="Release v2.1.0" src="https://img.shields.io/badge/Release-v2.1.0%20L3%20Cloud%20%2B%20Docker%20QA-3FB950?style=flat-square" />
+  <img alt="Release v2.2.0" src="https://img.shields.io/badge/Release-v2.2.0%20L3%20Cloud%20%2B%20Docker%20QA-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
 </p>
+
+---
+
+## O que significa o nome deste repositório (`fabrica-dge-if`)?
+
+Em português direto: **Fábrica Agêntica Guiada por Intenção e Grafo de Entregas (para Projetos de Dados em Databricks)**.
+
+| Parte do Nome | Sigla / Origem | Significado em Português | Papel na Prática |
+| :--- | :--- | :--- | :--- |
+| **`fabrica`** | Fábrica Agêntica de Dados | **Esteira padronizada de engenharia de dados com IA** | Orquestra agentes, contratos, pipelines Serverless, Power BI-as-Code, FinOps e provas auditáveis de ponta a ponta. |
+| **`dge`** | **D**elivery **G**raph **E**ngine | **Motor de Grafo de Entregas** | Divide cada demanda em nós rastreáveis (`NODE-*`) com dependências, integração Azure DevOps e exigência de evidência física para marcar `done`. |
+| **`if`** | **I**ntent-**F**irst | **Intenção Primeiro** | Nenhuma linha de código é gerada antes de transformar o pedido de negócio em um contrato validado por humanos (`/intentwise`). |
+
+> **Comparação rápida:** use **`fabrica-dge-if`** para **fluxo contínuo e ágil** (2 Gates humanos + Cockpit visual + Power BI-as-Code + Databricks Serverless). Para demandas regulatórias ou de criticidade máxima com revisão adversarial multi-modelo e selo HMAC, use o repositório irmão **[`fabrica-edd-converge`](https://github.com/gustocezar/fabrica-edd-converge)**.  
+> **Validação L3 + Docker QA:** comprovada ao vivo em cloud Databricks (`dbx-workshop` — [evidência L3](docs/RELEASE-v2.0-L3-EVIDENCE.md)) e reprodutível em Linux via `docker compose run --rm qa`.
 
 ---
 
