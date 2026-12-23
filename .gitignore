@@ -30,3 +30,5 @@ apps/cockpit/node_modules/
 
 # Local dev symlink for orders_bi_app
 apps/orders_bi_app/node_modules
+!apps/orders_bi_app/dist/
+!apps/orders_bi_app/dist/**
