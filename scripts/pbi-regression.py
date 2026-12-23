@@ -596,12 +596,227 @@ def _build_pbit_from_pbip(pbip_dir: Path, out_pbit: Path) -> dict[str, Any]:
     }
 
 
+def _make_measure_proj(entity: str, prop: str) -> dict[str, Any]:
+    return {
+        "field": {"Measure": {"Expression": {"SourceRef": {"Entity": entity}}, "Property": prop}},
+        "queryRef": f"{entity}.{prop}",
+        "nativeQueryRef": prop,
+    }
+
+
+def _make_column_proj(entity: str, prop: str) -> dict[str, Any]:
+    return {
+        "field": {"Column": {"Expression": {"SourceRef": {"Entity": entity}}, "Property": prop}},
+        "queryRef": f"{entity}.{prop}",
+        "nativeQueryRef": prop,
+    }
+
+
+def _make_title_vco(title: str, tooltip_page: str | None = None) -> dict[str, Any]:
+    vco: dict[str, Any] = {
+        "title": [
+            {
+                "properties": {
+                    "show": {"expr": {"Literal": {"Value": "true"}}},
+                    "text": {"expr": {"Literal": {"Value": f"'{title}'"}}},
+                }
+            }
+        ]
+    }
+    if tooltip_page:
+        vco["visualTooltip"] = [
+            {
+                "properties": {
+                    "show": {"expr": {"Literal": {"Value": "true"}}},
+                    "type": {"expr": {"Literal": {"Value": "'ReportPage'"}}},
+                    "section": {"expr": {"Literal": {"Value": f"'{tooltip_page}'"}}},
+                }
+            }
+        ]
+    return vco
+
+
+def _add_toolkit_charts_and_tooltip(pbip_root: Path, rep_dir: Path, available_measures: set[str]) -> dict[str, Any]:
+    """Adiciona Slicers (Toolkit), 4 gráficos PBIR 2.15 e Página de Tooltip customizada sem sobreposição."""
+    pages_dir = rep_dir / "definition" / "pages"
+    overview_dir = pages_dir / "overview"
+    vis_dir = overview_dir / "visuals"
+    page_json_path = overview_dir / "page.json"
+    pdata = json.loads(page_json_path.read_text(encoding="utf-8"))
+
+    max_y = 200.0
+    max_z = 6000
+    for vf in vis_dir.glob("*/visual.json"):
+        vd = json.loads(vf.read_text(encoding="utf-8"))
+        pos = vd.get("position", {})
+        max_y = max(max_y, float(pos.get("y", 0)) + float(pos.get("height", 0)))
+        max_z = max(max_z, int(pos.get("z", 6000)))
+
+    y_toolkit = int(max_y + 28)
+    y_charts = y_toolkit + 100
+    y_bottom = y_charts + 344
+    tooltip_page_id = "kpi_tooltip"
+
+    # Cria página oficial de Tooltip PBIR 2.15 (320x240)
+    tt_dir = pages_dir / tooltip_page_id
+    tt_vis_dir = tt_dir / "visuals" / "tt01kpitooltip00001"
+    tt_vis_dir.mkdir(parents=True, exist_ok=True)
+    (tt_dir / "page.json").write_text(
+        json.dumps(
+            {
+                "$schema": PBIR_PAGE_SCHEMA,
+                "name": tooltip_page_id,
+                "displayName": "Tooltip Executivo de KPIs",
+                "displayOption": "ActualSize",
+                "height": 240,
+                "width": 320,
+                "type": "Tooltip",
+                "visibility": "HiddenInViewMode",
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    tt_measures = [m for m in ("Net Revenue", "Net Margin %", "Discount Amount", "Discount Rate %") if m in available_measures]
+    (tt_vis_dir / "visual.json").write_text(
+        json.dumps(
+            {
+                "$schema": PBIR_VISUAL_SCHEMA,
+                "name": "tt01kpitooltip00001",
+                "position": {"x": 12, "y": 12, "z": 1000, "width": 296, "height": 216, "tabOrder": 1000},
+                "visual": {
+                    "visualType": "multiRowCard",
+                    "query": {"queryState": {"Values": {"projections": [_make_measure_proj("gold_orders_daily", m) for m in tt_measures]}}},
+                    "visualContainerObjects": _make_title_vco("Detalhes do Indicador (Tooltip)"),
+                },
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    pages_meta_path = pages_dir / "pages.json"
+    pages_meta = json.loads(pages_meta_path.read_text(encoding="utf-8"))
+    order = pages_meta.get("pageOrder", ["overview"])
+    if tooltip_page_id not in order:
+        order.append(tooltip_page_id)
+    pages_meta["pageOrder"] = order
+    pages_meta_path.write_text(json.dumps(pages_meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    col_measures = [m for m in ("Gross Revenue", "Net Revenue", "Discount Amount") if m in available_measures]
+    tbl_measures = [m for m in ("Net Revenue", "Completed Orders", "Average Ticket", "Net Margin %", "Discount Rate %") if m in available_measures]
+    line_measures = [m for m in ("Net Revenue", "Net Revenue YTD") if m in available_measures]
+
+    new_visuals = [
+        {
+            "name": "slc01country0000001",
+            "position": {"x": 32, "y": y_toolkit, "z": max_z + 1000, "width": 590, "height": 76, "tabOrder": max_z + 1000},
+            "visual": {
+                "visualType": "slicer",
+                "query": {"queryState": {"Values": {"projections": [_make_column_proj("gold_orders_daily", "country_code")]}}},
+                "visualContainerObjects": _make_title_vco("Toolkit Filtro: País (BR / US / MX)"),
+            },
+        },
+        {
+            "name": "slc02year0000000002",
+            "position": {"x": 646, "y": y_toolkit, "z": max_z + 2000, "width": 600, "height": 76, "tabOrder": max_z + 2000},
+            "visual": {
+                "visualType": "slicer",
+                "query": {"queryState": {"Values": {"projections": [_make_column_proj("dim_calendar", "order_year")]}}},
+                "visualContainerObjects": _make_title_vco("Toolkit Filtro: Ano Fiscal (2025–2026)"),
+            },
+        },
+        {
+            "name": "cht07netrevtrend0007",
+            "position": {"x": 32, "y": y_charts, "z": max_z + 3000, "width": 590, "height": 320, "tabOrder": max_z + 3000},
+            "visual": {
+                "visualType": "lineChart",
+                "query": {
+                    "queryState": {
+                        "Category": {"projections": [_make_column_proj("dim_calendar", "order_date")]},
+                        "Y": {"projections": [_make_measure_proj("gold_orders_daily", m) for m in line_measures]},
+                    }
+                },
+                "visualContainerObjects": _make_title_vco("Tendência Temporal: Net Revenue vs YTD", tooltip_page_id),
+            },
+        },
+        {
+            "name": "cht08grossnetdisc008",
+            "position": {"x": 646, "y": y_charts, "z": max_z + 4000, "width": 600, "height": 320, "tabOrder": max_z + 4000},
+            "visual": {
+                "visualType": "clusteredColumnChart",
+                "query": {
+                    "queryState": {
+                        "Category": {"projections": [_make_column_proj("gold_orders_daily", "country_code")]},
+                        "Y": {"projections": [_make_measure_proj("gold_orders_daily", m) for m in col_measures]},
+                    }
+                },
+                "visualContainerObjects": _make_title_vco("Comparativo: Gross vs Net vs Desconto por País", tooltip_page_id),
+            },
+        },
+        {
+            "name": "cht09ordersshare0009",
+            "position": {"x": 32, "y": y_bottom, "z": max_z + 5000, "width": 590, "height": 280, "tabOrder": max_z + 5000},
+            "visual": {
+                "visualType": "donutChart",
+                "query": {
+                    "queryState": {
+                        "Category": {"projections": [_make_column_proj("gold_orders_daily", "country_code")]},
+                        "Y": {"projections": [_make_measure_proj("gold_orders_daily", "Completed Orders")]},
+                    }
+                },
+                "visualContainerObjects": _make_title_vco("Participação de Pedidos por País", tooltip_page_id),
+            },
+        },
+        {
+            "name": "tbl10kpisummary00010",
+            "position": {"x": 646, "y": y_bottom, "z": max_z + 6000, "width": 600, "height": 280, "tabOrder": max_z + 6000},
+            "visual": {
+                "visualType": "tableEx",
+                "query": {
+                    "queryState": {
+                        "Values": {
+                            "projections": [_make_column_proj("gold_orders_daily", "country_code")]
+                            + [_make_measure_proj("gold_orders_daily", m) for m in tbl_measures]
+                        }
+                    }
+                },
+                "visualContainerObjects": _make_title_vco("Resumo Executivo Governado (Tooltip Ativo)", tooltip_page_id),
+            },
+        },
+    ]
+
+    for nv in new_visuals:
+        out_v = vis_dir / nv["name"] / "visual.json"
+        out_v.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"$schema": PBIR_VISUAL_SCHEMA, **nv}
+        out_v.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    needed_h = int(y_bottom + 280 + 36)
+    if needed_h > int(pdata.get("height", 720)):
+        pdata["height"] = needed_h
+        page_json_path.write_text(json.dumps(pdata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    return {
+        "tooltip_page": tooltip_page_id,
+        "slicers_added": 2,
+        "charts_added": 4,
+        "page_height_expanded_to": pdata["height"],
+    }
+
+
 def recreate_dashboard(
     source_dir: Path,
     out_dir: Path,
     project_name: str = "OrdersExecutiveRebuilt",
     alter_measure: tuple[str, str, str | None, str | None] | None = None,
     add_kpis: list[tuple[str, str, str]] | None = None,
+    include_charts_and_toolkit: bool = True,
 ) -> dict[str, Any]:
     """Recria completamente um projeto Power BI (PBIP/TMDL + PBIR 2.15 + .pbip.zip + .pbit) a partir de um modelo base."""
     if out_dir.exists():
@@ -661,6 +876,12 @@ def recreate_dashboard(
             )
         )
 
+    # Adiciona Toolkit (Slicers + Tooltip Page) e 4 novos gráficos PBIR 2.15 sem colisão
+    toolkit_res = None
+    if include_charts_and_toolkit:
+        avail = set(_parse_tmdl_measures(pbip_root).keys())
+        toolkit_res = _add_toolkit_charts_and_tooltip(pbip_root, rep_dir, avail)
+
     # Valida PBIP recriado + layout + empacota .pbip.zip e .pbit + roundtrip pbit-to-pbip
     rebuilt_snap = capture_snapshot(pbip_root)
     studio = _load_script("pbi-pbit-studio.py")
@@ -680,6 +901,8 @@ def recreate_dashboard(
         "pbit_file": str(pbit_path),
         "altered": altered_res["measure_updated"] if altered_res else None,
         "added_kpis": [r["measure_added"] for r in added_results],
+        "toolkit_and_charts": toolkit_res,
+        "pages_count": len(rebuilt_snap["pages"]),
         "measures_count": len(rebuilt_snap["measures"]),
         "visuals_count": len(rebuilt_snap["visuals"]),
         "layout_issues_count": len(rebuilt_snap["layout_issues"]),
@@ -810,9 +1033,11 @@ def run_full_regression_suite(project_dir: Path) -> dict[str, Any]:
             ],
         )
         results["R6_full_dashboard_recreation_and_pbit_roundtrip"] = {
-            "passed": r6["ok"] and r6["measures_count"] == 8 and r6["visuals_count"] == 8 and r6["layout_issues_count"] == 0,
+            "passed": r6["ok"] and r6["measures_count"] == 8 and r6["visuals_count"] == 15 and r6["pages_count"] == 2 and r6["layout_issues_count"] == 0,
+            "pages_count": r6["pages_count"],
             "measures_count": r6["measures_count"],
             "visuals_count": r6["visuals_count"],
+            "toolkit_and_charts": r6["toolkit_and_charts"],
             "pbit_inspect_measures": r6["pbit_inspect_measures"],
             "pbit_roundtrip_tables": r6["pbit_roundtrip_tables"],
         }

@@ -2,7 +2,7 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v2.4.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v2.5.0)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <img alt="Release v2.4.0" src="https://img.shields.io/badge/Release-v2.4.0%20L3%20%2B%20Docker%20%2B%20PBI%20Regression%20CI-3FB950?style=flat-square" />
+  <img alt="Release v2.5.0" src="https://img.shields.io/badge/Release-v2.5.0%20L3%20%2B%20Docker%20%2B%20PBI%20Rebuild%20%26%20CI%20Green-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
@@ -29,7 +29,7 @@ Em português direto: **Fábrica Agêntica Guiada por Intenção e Grafo de Entr
 | **`if`** | **I**ntent-**F**irst | **Intenção Primeiro** | Nenhuma linha de código é gerada antes de transformar o pedido de negócio em um contrato validado por humanos (`/intentwise`). |
 
 > **Comparação rápida:** use **`fabrica-dge-if`** para **fluxo contínuo e ágil** (2 Gates humanos + Cockpit visual + Power BI-as-Code + Databricks Serverless). Para demandas regulatórias ou de criticidade máxima com revisão adversarial multi-modelo e selo HMAC, use o repositório irmão **[`fabrica-edd-converge`](https://github.com/gustocezar/fabrica-edd-converge)**.  
-> **Validação L3 + Docker QA:** comprovada ao vivo em cloud Databricks (`dbx-workshop` — [evidência L3](docs/RELEASE-v2.0-L3-EVIDENCE.md)) e reprodutível em Linux via `docker compose run --rm qa`.
+> **Validação L3 + Docker QA + Power BI Regression:** comprovada ao vivo em cloud Databricks (`dbx-workshop` — [evidência L3](docs/RELEASE-v2.0-L3-EVIDENCE.md)), regressão/recriação Power BI PBIR `2.15.0` com gráficos/slicers/tooltips em dados fakes ([documentação dos testes](docs/POWERBI-REGRESSION-TESTS.md) · [PBIP recriado](bi/orders_executive_rebuilt/) · [demo HTML](docs/architecture/pbi-rebuilt-fake-demo.html)) e reprodutível em Linux via `docker compose run --rm qa`.
 
 ---
 
@@ -66,15 +66,16 @@ flowchart LR
         AG["databricks-specialist<br/>+ Copilot/Codex"]
     end
 
-    subgraph L4["Layer 4 • Engenharia Databricks"]
+    subgraph L4["Layer 4 • Engenharia Databricks & Power BI-as-Code"]
         G2 -->|Aprovo| AG
-        AG --> DAB["databricks.yml + resources/<br/>Serverless SDP & Jobs"]
-        DAB --> MED["Medallion Pipeline<br/>Bronze → Silver (PII SHA-256) → Gold"]
+        AG --> DAB["databricks.yml + resources/<br/>Serverless SDP + UC Metric View (YAML 1.1)"]
+        DAB --> MED["Medallion Pipeline (L3 Cloud)<br/>Bronze → Silver (PII SHA-256) → Gold"]
+        MED --> PBI["Power BI-as-Code (PBIP/TMDL/PBIR 2.15)<br/>KPIs + Slicers + Gráficos + Tooltips → App/Web"]
     end
 
-    subgraph L5["Layer 5 • Provas Físicas, DevOps (Azure DevOps / GH), FinOps & Handoff"]
-        MED --> PRV["dge evidence run<br/>L1 DABs · L2 Pytest · L2 DQ · FinOps Gate"]
-        PRV -->|4/4 done| CI["DevOps CI/CD<br/>azure-pipelines.yml (WIF) / GitHub Actions<br/>+ Azure Boards Sync (ado.json)"]
+    subgraph L5["Layer 5 • Provas Físicas, Regressão BI, Docker QA, DevOps & FinOps"]
+        PBI --> PRV["Provas L1–L3 + Regressão Power BI R1–R6<br/>DABs Strict · Pytest · Parity 30/30 · Docker QA (8/8)"]
+        PRV -->|100% PASS| CI["DevOps CI/CD (Verde)<br/>azure-pipelines.yml (WIF) / GitHub Actions<br/>+ Azure Boards Sync (ado.json)"]
         CI --> FIN["FinOps Monitoring<br/>system.billing.usage + Token Budget"]
         CI --> REV["/dge-review + /dge-compound<br/>whyloom accept + secrets-scanner"]
         REV --> BS["Brief-Spec<br/>Outcome Brief + PDF/Teams/Slack"]

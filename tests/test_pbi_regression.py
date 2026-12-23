@@ -30,7 +30,8 @@ def test_pbi_full_regression_suite_r1_to_r6_passes():
     assert res["results"]["R4_negative_layout_collision_and_overflow"]["blocked_correctly"] is True
     assert res["results"]["R5_negative_silent_numerical_drift"]["blocked_correctly"] is True
     assert res["results"]["R6_full_dashboard_recreation_and_pbit_roundtrip"]["measures_count"] == 8
-    assert res["results"]["R6_full_dashboard_recreation_and_pbit_roundtrip"]["visuals_count"] == 8
+    assert res["results"]["R6_full_dashboard_recreation_and_pbit_roundtrip"]["visuals_count"] == 15
+    assert res["results"]["R6_full_dashboard_recreation_and_pbit_roundtrip"]["pages_count"] == 2
 
 
 def test_pbi_recreate_dashboard_artifacts_and_update_measure(tmp_path: Path):
@@ -59,5 +60,6 @@ def test_pbi_recreate_dashboard_artifacts_and_update_measure(tmp_path: Path):
     assert Path(rec["pbip_zip"]).exists()
     assert Path(rec["pbit_file"]).exists()
     assert rec["measures_count"] == 7
-    assert rec["visuals_count"] == 7
+    assert rec["visuals_count"] == 14
+    assert rec["pages_count"] == 2
     assert rec["layout_issues_count"] == 0

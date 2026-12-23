@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "slc02year0000000002",
+  "position": {
+    "x": 646,
+    "y": 856,
+    "z": 11000,
+    "width": 600,
+    "height": 76,
+    "tabOrder": 11000
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_calendar"
+                    }
+                  },
+                  "Property": "order_year"
+                }
+              },
+              "queryRef": "dim_calendar.order_year",
+              "nativeQueryRef": "order_year"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Toolkit Filtro: Ano Fiscal (2025–2026)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
