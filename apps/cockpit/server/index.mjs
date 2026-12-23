@@ -401,6 +401,7 @@ if (process.argv.includes('--smoke')) {
   process.exit(0);
 }
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Cockpit DGE-IF API em http://127.0.0.1:${PORT} (repo: ${REPO_ROOT})`);
+const HOST = process.env.HOST || '127.0.0.1';
+server.listen(PORT, HOST, () => {
+  console.log(`Cockpit DGE-IF API em http://${HOST}:${PORT} (repo: ${REPO_ROOT})`);
 });

@@ -1,0 +1,33 @@
+# Manifesto DABs dedicado para deploy opt-in do Databricks App Orders Executive
+# Uso: cd apps/orders_bi_app && databricks bundle deploy -c databricks.app.yml && databricks bundle run orders_bi_app -c databricks.app.yml
+bundle:
+  name: orders-bi-app-dge
+
+variables:
+  warehouse_id:
+    description: Serverless SQL Warehouse ID
+    default: 5f010b8396e591fb
+
+resources:
+  apps:
+    orders_bi_app:
+      name: orders-bi-dge-${bundle.target}
+      description: "Orders Executive BI App migrado de Power BI para React + Unity Catalog Metric View"
+      source_code_path: .
+      user_api_scopes:
+        - sql
+      resources:
+        - name: sql-warehouse
+          description: "Serverless SQL Warehouse para consultas MEASURE() na Metric View"
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace:
+      profile: dbx-workshop
+  prod:
+    mode: production

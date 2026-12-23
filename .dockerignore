@@ -1,0 +1,13 @@
+.git
+.venv
+.databricks
+.pytest_cache
+.ruff_cache
+__pycache__
+*.pyc
+.DS_Store
+node_modules
+apps/cockpit/node_modules
+apps/orders_bi_app/node_modules
+.whyloom/cache
+.ua/intermediate

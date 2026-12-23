@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "================================================================"
+echo "  Fábrica Agêntica DGE-IF — Linux Docker QA Suite"
+echo "  OS: $(uname -s) $(uname -m) | Python: $(python3 --version) | Node: $(node --version)"
+echo "================================================================"
+
+echo "[1/7] Pytest completo (Medallion, FinOps, Power BI-as-Code, DEM-002, Smoke Apps)..."
+python3 -m pytest -v
+
+echo "[2/7] Factory Spec Validator..."
+python3 scripts/validate-factory-spec.py
+
+echo "[3/7] FinOps Policy Gate..."
+python3 src/databricks_factory/finops/finops_gate.py
+
+echo "[4/7] Power BI-as-Code Gate (PBIP + TMDL + PBIR 2.15.0 --strict)..."
+python3 scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive --strict
+
+echo "[5/7] Power BI DAX ↔ Unity Catalog Metric View Parity (30/30 slices)..."
+python3 src/databricks_factory/metrics/metric_parity.py --repo-root .
+
+echo "[6/7] Power BI-as-Code E2E em Linux (add-measure PBIR 2.15 → gate --strict → package-pbip → pbi-to-html)..."
+TMP_PBI="/tmp/pbi-docker-e2e"
+rm -rf "$TMP_PBI" && mkdir -p "$TMP_PBI"
+cp -R bi/orders_executive "$TMP_PBI/orders_copy"
+python3 scripts/pbi-add-measure.py \
+  --project-dir "$TMP_PBI/orders_copy" \
+  --name "Docker Margin Check" \
+  --expression "DIVIDE([Net Revenue], [Gross Revenue], 0)" \
+  --format-string "0.0%" >/dev/null
+python3 scripts/pbi-tmdl-gate.py --project-dir "$TMP_PBI/orders_copy" --strict >/dev/null
+python3 scripts/pbi-pbit-studio.py package-pbip \
+  --project-dir "$TMP_PBI/orders_copy" \
+  --output "$TMP_PBI/orders_modified_pbip.zip" >/dev/null
+python3 scripts/pbi-to-html.py --repo-root . --project-dir bi/orders_executive >/dev/null
+echo "  ✓ PBIP/TMDL/PBIR 2.15.0 modificado via código, revalidado --strict, empacotado (.zip) e migrado para Web!"
+
+echo "[7/7] Live HTTP Verification dentro do Container (Cockpit :4175 + BI App :4180)..."
+HOST=127.0.0.1 PORT=4175 node apps/cockpit/server/index.mjs >/tmp/cockpit.log 2>&1 &
+PID_COCKPIT=$!
+HOST=127.0.0.1 PORT=4180 node apps/orders_bi_app/server/index.mjs >/tmp/biapp.log 2>&1 &
+PID_BIAPP=$!
+trap 'kill $PID_COCKPIT $PID_BIAPP 2>/dev/null || true' EXIT
+
+sleep 1.5
+curl -fsS http://127.0.0.1:4175/api/health | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['framework']=='DGE-IF', d"
+curl -fsS http://127.0.0.1:4175/api/snapshot | python3 -c "import json,sys; d=json.load(sys.stdin); assert 'DGE-IF' in d['framework'] and len(d['graph']['nodes'])>=8, d"
+curl -fsS http://127.0.0.1:4180/api/health | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['metricSource'].endswith('orders_executive_metrics'), d"
+curl -fsS "http://127.0.0.1:4180/api/metric-view/orders_executive?country=BR&year=2026" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['summary']['netRevenue']==486000 and d['parity']['passed'] is True, d"
+curl -fsS "http://127.0.0.1:4180/api/metric-view/orders_executive?country=MX&year=2025" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['rowCount']==0, d"
+curl -fsS http://127.0.0.1:4180/ | grep -qi "Orders Executive"
+echo "  ✓ Cockpit (:4175) e Orders BI App (:4180) responderam HTTP 200 com payloads JSON + HTML validados!"
+
+echo "================================================================"
+echo "  ✅ ALL 7 LINUX DOCKER QA GATES PASSED (100%)"
+echo "================================================================"
