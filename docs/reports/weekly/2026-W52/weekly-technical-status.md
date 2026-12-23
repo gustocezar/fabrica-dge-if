@@ -1,12 +1,12 @@
 # Status Semanal Técnico — Fabrica Agentica DGE-IF — Databricks (2026-W52)
 
-**Gerado em:** 2026-12-23 03:54 UTC · **Janela:** últimos 7 dias · **Progresso:** 8/8 nós (100%)
+**Gerado em:** 2026-12-23 11:41 UTC · **Janela:** últimos 7 dias · **Progresso:** 8/8 nós (100%)
 
 <!-- briefspec:checkpoint:v1 -->
 ## Resumo Executivo Orient (30 segundos)
 - **Onde estamos:** 8/8 entregas provadas (`done`), 0 em andamento, 0 bloqueadas, 0 lacunas abertas.
 - **Qualidade & FinOps:** Data Quality = `PASS` · FinOps Guardrails = `PASS` · Azure Boards Parent PBI = `não vinculado`.
-- **Memória & Aprendizados:** 1 decisão(ões) Whyloom · 1 aprendizado(s) `/dge-compound` · 14 commit(s) na janela.
+- **Memória & Aprendizados:** 1 decisão(ões) Whyloom · 1 aprendizado(s) `/dge-compound` · 20 commit(s) na janela.
 <!-- /briefspec -->
 
 ## 1. Atividades e Nós do Grafo (DGE + Azure DevOps)
@@ -33,13 +33,13 @@
 
 ## 4. Histórico de Commits da Semana
 
+- `24171f4` (2026-12-23) — feat(v2.3.0): Power BI regression suite (R1-R6), indicator mutation, layout canvas auto-expand, and full dashboard recreation
+- `51b8b03` (2026-12-23) — docs(v2.2.0): explain repository name meaning in Portuguese in README and update decks to v2.2.0
+- `00bd0c9` (2026-12-23) — feat(v2.1.0): Docker Linux QA harness (Power BI-as-Code + HTTP E2E) and live Databricks SQL Warehouse BI App
+- `eb03ed4` (2026-12-23) — release(v2.0.0): real Databricks L3 cloud proof (Serverless SDP + UC Metric View YAML 1.1 + FinOps)
+- `b8002da` (2026-12-23) — chore(v1.8.0): production hardening - revalidate 106 KB files, add app smoke tests, 1-page runbook, and update presentations
+- `b55ea17` (2026-12-23) — feat(v1.7.0): deliver DEM-002 end-to-end (UC Metric View YAML 1.1, DABs SQL Job, 0.00% DAX parity, Databricks React App)
 - `e45ee9b` (2026-12-23) — ci: enforce Spec Blueprint, Archflow Guard, Intake Inventory, and Power BI PBIR 2.15 gates
 - `1790d56` (2026-12-23) — feat(v1.6.0): upgrade PBIP to official Microsoft PBIR 2.15 schema and add pbi-pbit-studio.py
 - `3acdb49` (2026-12-22) — feat(v1.5.0): add powerbi-modeling-mcp config, PBIP/TMDL/PBIR gate, KPI-via-code, HTML+MetricView migrator, and /powerbi-to-webapp skill
 - `8656074` (2026-12-22) — feat(intake): add incremental SHA-256 raw-notes inventory scanner and Cockpit Phase 1 panel
-- `edb484f` (2026-12-22) — fix(svg): prevent text truncation in README hero flowchart across Linux/macOS renderers
-- `ac8ec70` (2026-12-22) — feat(v1.4.0): add formal factory spec, declarative blueprint, replication guide, study path, and spec validator
-- `d85344c` (2026-12-22) — feat(v1.3.0): add Archflow overwrite guard, MIT LICENSE, credits/bibliography, and animated flowcharts
-- `c4912ac` (2026-12-22) — feat(v1.2.0): add Brownfield onboarding, learnings loop, ADO card linker, Weekly Status (Exec + Tech), and Cockpit tabs
-- `f81fb2e` (2026-12-22) — feat(devops-finops): add Azure DevOps CI/CD, GitHub Actions, FinOps gate/SQL/specialist, and Cockpit buttons (v1.1.0)
-- `ec72e25` (2026-12-22) — release(v1.0.0): complete DEM-001 pilot, Databricks strict DABs, layers & I/O docs, and live Cockpit

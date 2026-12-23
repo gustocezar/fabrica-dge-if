@@ -430,6 +430,8 @@ export default function App() {
                 <button className="btn" disabled={loading} onClick={() => runAction('secrets-scan', 'Secrets Scanner')}>Segurança: Scan Segredos</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('dabs-validate', 'L1 DABs Validate')}>L1: DABs Validate</button>
                 <button className="btn primary" disabled={loading} onClick={() => runAction('pbi-gate', 'Power BI-as-Code Gate (TMDL/PBIR)')}>Power BI: Gate TMDL/PBIR</button>
+                <button className="btn primary" disabled={loading} onClick={() => runAction('pbi-regression', 'Power BI Regressão R1–R6 + Rebuild')}>Power BI: Regressão R1–R6</button>
+                <button className="btn" disabled={loading} onClick={() => runAction('pbi-parity', 'Paridade DAX ↔ UC Metric View (30/30)')}>Power BI ↔ Metric View</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('pbi-migrate', 'Migrar PBIP → HTML + Metric View')}>Power BI → HTML/SQL</button>
                 <button className="btn primary" disabled={loading} onClick={() => runAction('compound-refresh', 'Consolidar Aprendizados & Grafos')}>Aprendizados → Atualizar Grafos</button>
                 <button className="btn" disabled={loading} onClick={() => runAction('whyloom-index', 'Whyloom Re-index')}>Reindexar Whyloom</button>

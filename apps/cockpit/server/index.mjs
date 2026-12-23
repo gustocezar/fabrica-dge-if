@@ -224,6 +224,10 @@ async function handleAction(body) {
     }
     case 'pbi-gate':
       return runCommand(py, ['scripts/pbi-tmdl-gate.py', '--project-dir', 'bi/orders_executive', '--strict']);
+    case 'pbi-regression':
+      return runCommand(py, ['scripts/pbi-regression.py', 'run-suite', '--project-dir', 'bi/orders_executive']);
+    case 'pbi-parity':
+      return runCommand(py, ['src/databricks_factory/metrics/metric_parity.py', '--repo-root', '.']);
     case 'pbi-migrate':
       return runCommand(py, ['scripts/pbi-to-html.py', '--repo-root', '.', '--project-dir', 'bi/orders_executive']);
     case 'dabs-validate':
