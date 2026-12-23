@@ -1,5 +1,5 @@
 domain: powerbi-tmdl
-last_validated: "2026-04-26"
+last_validated: "2026-12-23"
 status: active
 concepts:
   - name: dax-evaluation-context

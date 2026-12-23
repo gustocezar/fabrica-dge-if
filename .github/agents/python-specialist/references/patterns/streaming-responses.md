@@ -1,6 +1,6 @@
 # Streaming responses with backpressure & cancellation
 
-> **Last validated**: 2026-04-27
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.90
 > **Source**: https://platform.openai.com/docs/api-reference/streaming
 

@@ -1,6 +1,6 @@
 # Correlation & distributed tracing
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.93
 > **Source**: https://www.w3.org/TR/trace-context/, https://learn.microsoft.com/azure/azure-monitor/app/correlation
 

@@ -1,6 +1,6 @@
 # DAX evaluation context
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.95
 > **Source**: https://learn.microsoft.com/en-us/dax/, https://dax.guide/
 

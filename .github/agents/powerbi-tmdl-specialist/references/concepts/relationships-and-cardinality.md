@@ -1,6 +1,6 @@
 # Relationships and cardinality
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.92
 
 ## The 4 relationship dimensions

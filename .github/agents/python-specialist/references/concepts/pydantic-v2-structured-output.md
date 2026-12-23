@@ -1,6 +1,6 @@
 # Pydantic v2 — structured output for LLMs
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.95
 > **Source**: https://docs.pydantic.dev/latest/
 

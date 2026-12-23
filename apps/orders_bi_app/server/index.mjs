@@ -163,6 +163,17 @@ const server = createServer((req, res) => {
   res.end(JSON.stringify({ error: 'Not found' }));
 });
 
+if (process.argv.includes('--smoke')) {
+  console.log(JSON.stringify({
+    ok: true,
+    metricSource: METRIC_DEF.source,
+    all: queryMetricView('ALL', 'ALL'),
+    br: queryMetricView('BR', 'ALL'),
+    empty: queryMetricView('MX', '2025'),
+  }));
+  process.exit(0);
+}
+
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Orders Executive Databricks App em http://127.0.0.1:${PORT} (metric view: ${METRIC_DEF.source})`);
 });

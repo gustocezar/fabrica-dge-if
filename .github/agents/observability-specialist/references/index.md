@@ -1,6 +1,6 @@
 # Observability Knowledge Base — Index
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.92
 > **Scope**: Azure Monitor 2026, Application Insights (workspace-based), KQL, OpenTelemetry 1.x for Python/.NET, semantic conventions, sampling, dashboards.
 

@@ -398,6 +398,30 @@
     </div>
   </section>
 
+  <section class="slide" data-slide="7">
+    <div class="eyebrow">Release v1.8.0 • Operação Completa Comprovada (DEM-001 + DEM-002)</div>
+    <h2>Do Power BI &amp; Notas Brutas ao Databricks App React — Tudo Governado no Git</h2>
+    <p class="lead">Os dois repositórios fecham o ciclo completo de dados e BI em produção: Medallion Serverless, Spec replicável, Intake Incremental, Power BI-as-Code (PBIR 2.15) e UC Metric View + App React.</p>
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="card">
+        <h3 style="color:var(--cyan)">O que entrou da v1.4 até v1.8.0</h3>
+        <ul>
+          <li><strong>Spec Formal &amp; Runbook:</strong> <code>FACTORY_SPEC.md</code>, <code>factory-blueprint.yaml</code>, <code>REPLICATION_GUIDE.md</code>, <code>STUDY_PATH.md</code> e <code>OPERATIONAL_RUNBOOK.md</code>.</li>
+          <li><strong>Intake Incremental Zero-LLM:</strong> <code>intake-inventory.py</code> monitora subpastas em <code>docs/raw_notes/**</code> por SHA-256 (economia real de tokens).</li>
+          <li><strong>Power BI-as-Code (PBIR 2.15):</strong> <code>pbi-pbit-studio.py</code> manipula <code>.pbit</code>/PBIP localmente (com <code>--anonymize</code>), sem MCP e sem Power BI Desktop.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--green)">DEM-002 Entregue &amp; Verificada ao Vivo</h3>
+        <ul>
+          <li><strong>UC Metric View (YAML 1.1):</strong> 6 medidas DAX migradas com <code>MEASURE()</code> composável + DABs SQL Job (<code>Validation OK!</code> em <code>dbx-workshop</code>).</li>
+          <li><strong>Paridade <code>0.00%</code>:</strong> 30 comparações multi-fatia DAX ↔ SQL aprovadas em <code>metric_parity.py</code>.</li>
+          <li><strong>Databricks App React (<code>localhost:4180</code>):</strong> filtros País/Ano, estados <em>loading/empty/error</em>, SQL gerada e smoke tests HTTP no CI.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <script>
     const medData = [
       {

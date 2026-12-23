@@ -1,6 +1,6 @@
 # Fabric Delta results writer
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.86
 > **Source**: https://delta.io/, https://learn.microsoft.com/en-us/fabric/onelake/
 

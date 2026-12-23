@@ -1,6 +1,6 @@
 # Structured extraction with `instructor` + Pydantic
 
-> **Last validated**: 2026-04-27
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 > **Source**: https://python.useinstructor.com/
 

@@ -1,6 +1,6 @@
 # Log-based alert: query + threshold + action group
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.90
 > **Source**: https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-create-log-alert-rule
 

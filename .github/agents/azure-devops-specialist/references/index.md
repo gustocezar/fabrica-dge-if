@@ -1,6 +1,6 @@
 # Azure DevOps Knowledge Base — Index
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 > **Scope**: Pipeline YAML, REST API (Repos, Wiki, Pipelines, Boards), branch policies, service connections, workload identity federation, PR automation.
 

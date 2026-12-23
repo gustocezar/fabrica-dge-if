@@ -1,6 +1,6 @@
 # LLM async client wrapper — production-grade, vendor-neutral
 
-> **Last validated**: 2026-04-27
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.93
 > **Sources**: https://www.python.org/, https://docs.pydantic.dev/, https://www.python-httpx.org/
 

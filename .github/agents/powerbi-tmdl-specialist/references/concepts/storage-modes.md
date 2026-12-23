@@ -1,6 +1,6 @@
 # Storage modes — Import, DirectLake, DirectQuery
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 
 ## The 3 modes

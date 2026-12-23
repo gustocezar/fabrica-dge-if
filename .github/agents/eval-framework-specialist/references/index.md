@@ -1,6 +1,6 @@
 # Eval Framework Knowledge Base — Index
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.92
 > **Scope**: LLM eval design — deterministic / AI-assisted / agentic metrics, golden datasets, LLM-as-judge, regression tracking, Azure AI Evaluation SDK, Fabric Delta backends.
 

@@ -1,6 +1,6 @@
 # Python Knowledge Base — Index
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.92
 > **Scope**: Modern Python 3.12+ for AI/LLM systems — async clients, structured output, retry patterns, tool-use loops, evals, type safety, project setup.
 

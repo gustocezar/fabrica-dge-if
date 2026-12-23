@@ -1,6 +1,6 @@
 # Retry patterns for LLM calls
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.93
 > **Sources**: https://tenacity.readthedocs.io/, https://www.python-httpx.org/errors
 

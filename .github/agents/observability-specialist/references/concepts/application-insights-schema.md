@@ -1,6 +1,6 @@
 # Application Insights schema
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.93
 > **Source**: https://learn.microsoft.com/en-us/azure/azure-monitor/app/data-model-complete
 

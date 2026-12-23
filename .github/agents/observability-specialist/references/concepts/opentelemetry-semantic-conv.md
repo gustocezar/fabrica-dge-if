@@ -1,6 +1,6 @@
 # OpenTelemetry semantic conventions
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.93
 > **Source**: https://opentelemetry.io/docs/specs/semconv/
 

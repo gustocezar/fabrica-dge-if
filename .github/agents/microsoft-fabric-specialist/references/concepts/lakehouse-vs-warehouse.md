@@ -1,6 +1,6 @@
 # Lakehouse vs Warehouse
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 
 ## TL;DR decision

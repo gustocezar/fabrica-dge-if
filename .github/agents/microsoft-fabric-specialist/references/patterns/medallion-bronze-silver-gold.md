@@ -1,6 +1,6 @@
 # Medallion architecture: bronze / silver / gold
 
-> **Last validated**: 2026-04-26
+> **Last validated**: 2026-12-23
 > **Confidence**: 0.91
 
 ## What it is

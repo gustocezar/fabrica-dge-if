@@ -2,7 +2,7 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.7.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v1.8.0)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <img alt="Release v1.7.0" src="https://img.shields.io/badge/Release-v1.7.0%20DEM--002%20MetricView%20%2B%20App-3FB950?style=flat-square" />
+  <img alt="Release v1.8.0" src="https://img.shields.io/badge/Release-v1.8.0%20Hardened%20%2B%20Smoke%20Tests-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
@@ -176,6 +176,7 @@ Qualquer pessoa ou agente de IA pode **estudar, replicar do zero ou adaptar** es
 * **[docs/spec/factory-blueprint.yaml](docs/spec/factory-blueprint.yaml)** — Manifesto declarativo *machine-readable* com camadas, módulos, gates, scripts e pontos de extensão.
 * **[docs/spec/REPLICATION_GUIDE.md](docs/spec/REPLICATION_GUIDE.md)** — Guia prático para clonar, limpar o piloto `DEM-001`, parametrizar Databricks/FinOps e trocar de nuvem ou tracker.
 * **[docs/spec/STUDY_PATH.md](docs/spec/STUDY_PATH.md)** — Trilha de estudo guiada em 60 minutos por perfil (Gestão/Negócio, Engenharia de Dados e Arquitetura/Platform/DevOps).
+* **[docs/OPERATIONAL_RUNBOOK.md](docs/OPERATIONAL_RUNBOOK.md)** — Runbook operacional de 1 página (fluxo diário, comandos Power BI-as-Code e troubleshooting de gates).
 
 ---
 
