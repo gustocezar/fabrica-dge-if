@@ -77,6 +77,10 @@ stages:
             displayName: "L2 — Ontology Layer & Databricks Genie Readiness (100/100)"
 
           - script: |
+              python scripts/pbi-assessment.py demo-closed-loop --repo-root .
+            displayName: "L2 — Power BI Assessment, KPI Portfolio & Approved Auto-Fix Closed Loop"
+
+          - script: |
               PYTHONPATH=src pytest -v
             displayName: "L2 — Run Full Unit & Integration Test Suite"
 

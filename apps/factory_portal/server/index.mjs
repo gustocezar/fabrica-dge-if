@@ -242,6 +242,7 @@ function runAction(action) {
     'reconcile-4way': [py, ['scripts/bi-e2e-reconciliation.py', 'reconcile', '--repo-root', '.']],
     'sync-metrics': [py, ['scripts/bi-e2e-reconciliation.py', 'sync-metrics', '--repo-root', '.']],
     'ontology-validate': [py, ['scripts/ontology-engine.py', 'validate', '--repo-root', '.']],
+    'pbi-assessment-loop': [py, ['scripts/pbi-assessment.py', 'demo-closed-loop', '--repo-root', '.']],
     'finops-gate': [py, ['src/databricks_factory/finops/finops_gate.py', '--repo-root', '.', '--budget', 'src/databricks_factory/contracts/finops_budget.yaml']],
     'spec-validate': [py, ['scripts/validate-factory-spec.py']],
     'dq-gate': [py, ['src/databricks_factory/quality/dq_runner.py', '--contract', 'src/databricks_factory/contracts/orders_contract.yaml']],
