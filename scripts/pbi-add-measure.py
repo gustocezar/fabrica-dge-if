@@ -148,6 +148,10 @@ def add_measure_and_card(
                     },
                 }
                 vis_path.write_text(json.dumps(vis_payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                needed_h = int(y + 140 + 32)
+                if needed_h > int(pdata.get("height", 720)):
+                    pdata["height"] = needed_h
+                    page_json.write_text(json.dumps(pdata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                 card_added = str(vis_path.relative_to(project_dir))
 
     gate = _load_gate(Path(__file__).resolve().parent)
