@@ -30,6 +30,11 @@ function readJsonSafe(filePath) {
   }
 }
 
+function resolvePythonBin() {
+  const venvPy = join(REPO_ROOT, '.venv', 'bin', 'python');
+  return existsSync(venvPy) ? venvPy : 'python3';
+}
+
 function buildSnapshot() {
   const graphPath = join(REPO_ROOT, 'delivery-graph', 'graph.json');
   const graph = readJsonSafe(graphPath) || { demands: [], requirements: [], tracks: [], nodes: [], gaps: [] };
@@ -51,7 +56,7 @@ function buildSnapshot() {
   const rawNotes = listFiles(join(REPO_ROOT, 'docs', 'raw_notes'), ['.md', '.txt']);
   let intakeInventory = null;
   try {
-    const pyBin = join(REPO_ROOT, '.venv', 'bin', 'python');
+    const pyBin = resolvePythonBin();
     const rawInv = execFileSync(pyBin, ['scripts/intake-inventory.py', 'scan', '--repo-root', '.'], {
       cwd: REPO_ROOT,
       encoding: 'utf-8',
@@ -176,7 +181,7 @@ function runCommand(bin, args) {
 
 async function handleAction(body) {
   const { action, param } = body || {};
-  const py = join(REPO_ROOT, '.venv', 'bin', 'python');
+  const py = resolvePythonBin();
   const wl = join(REPO_ROOT, '.venv', 'bin', 'whyloom');
 
   switch (action) {
@@ -310,7 +315,7 @@ const server = createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/api/ado-link') {
     try {
       const { parentId, nodeId, adoTaskId, org, project } = await readBody(req);
-      const py = join(REPO_ROOT, '.venv', 'bin', 'python');
+      const py = resolvePythonBin();
       const args = ['scripts/ado-link-sync.py', '--repo-root', '.'];
       if (parentId) args.push('--parent-id', String(parentId).trim());
       if (org) args.push('--org', String(org).trim());
