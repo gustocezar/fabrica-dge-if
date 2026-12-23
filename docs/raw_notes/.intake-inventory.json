@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-23T02:24:38.639695+00:00",
+  "files": {
+    "DEM-001-medallion-orders.md": {
+      "sha256": "ca697c175ea8848009f01f4afd072d483d1416640b149846f380296ce78ec3b6",
+      "size_bytes": 1626,
+      "folder": ".",
+      "contracts": [
+        "IW-001"
+      ],
+      "processed_at": "2026-12-23T02:24:38.639695+00:00"
+    }
+  }
+}

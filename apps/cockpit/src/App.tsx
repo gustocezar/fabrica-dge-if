@@ -42,6 +42,24 @@ type Snapshot = {
     hasUnarchivedRoot: boolean;
     status: string;
   };
+  intakeInventory?: {
+    counts: {
+      total_present: number;
+      new: number;
+      modified: number;
+      unchanged: number;
+      deleted: number;
+      delta_to_read: number;
+    };
+    finops: {
+      skipped_bytes: number;
+      estimated_tokens_saved: number;
+    };
+    delta_files: Array<{ repo_path: string; relative_path: string; folder: string; status: string; size_bytes: number; affected_contracts?: string[] }>;
+    unchanged_files: Array<{ repo_path: string; relative_path: string; folder: string; status: string; size_bytes: number; contracts?: string[] }>;
+    deleted_files: Array<{ repo_path: string; relative_path: string; status: string; affected_contracts?: string[] }>;
+    intentwise_prompt: string;
+  } | null;
   rawNotes: FileEntry[];
   archSnapshots: string[];
   databricks: {
@@ -96,8 +114,10 @@ export default function App() {
   const [filePreview, setFilePreview] = useState<{ path: string; content: string } | null>(null);
 
   // Form states
+  const [noteFolder, setNoteFolder] = useState('');
   const [noteTitle, setNoteTitle] = useState('');
   const [noteContent, setNoteContent] = useState('');
+  const [intakeContractId, setIntakeContractId] = useState('IW-002');
   const [contextQuery, setContextQuery] = useState('orders medallion revenue pii');
   const [impactTarget, setImpactTarget] = useState('src/databricks_factory/transformations/orders_medallion.py');
   const [embedKind, setEmbedKind] = useState<'dge-viewer' | 'whyloom-map' | 'archflow'>('dge-viewer');
@@ -140,8 +160,9 @@ export default function App() {
       await fetch('/api/raw-note', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: noteTitle, content: noteContent }),
+        body: JSON.stringify({ folder: noteFolder, title: noteTitle, content: noteContent }),
       });
+      setNoteFolder('');
       setNoteTitle('');
       setNoteContent('');
       await refresh();
@@ -193,7 +214,7 @@ export default function App() {
         <nav className="nav">
           <button className={tab === 'phase1' ? 'active' : ''} onClick={() => setTab('phase1')}>
             <span>1. Intenção & Impacto</span>
-            <span className="pill">{snapshot?.rawNotes.length ?? 0}</span>
+            <span className="pill">{snapshot?.intakeInventory?.counts.delta_to_read ?? snapshot?.rawNotes.length ?? 0} Δ</span>
           </button>
           <button className={tab === 'phase2' ? 'active' : ''} onClick={() => setTab('phase2')}>
             <span>2. Deliberação & Grafo</span>
@@ -275,8 +296,13 @@ export default function App() {
         {tab === 'phase1' && (
           <div className="grid-2">
             <div className="card">
-              <h3>1A. Nova Nota de Negócio (`docs/raw_notes/`)</h3>
+              <h3>1A. Nova Nota de Negócio (`docs/raw_notes/**`)</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <input
+                  placeholder="Subpasta opcional (ex.: comercial, atas/sprint-02, powerbi)"
+                  value={noteFolder}
+                  onChange={(e) => setNoteFolder(e.target.value)}
+                />
                 <input
                   placeholder="Ex.: DEM-002-churn-features-gold"
                   value={noteTitle}
@@ -291,12 +317,44 @@ export default function App() {
                   Salvar Nota Bruta no Git
                 </button>
               </div>
-              <h3 style={{ marginTop: 18 }}>Notas Existentes</h3>
+
+              <h3 style={{ marginTop: 18 }}>Inventário Incremental de Arquivos Brutos (Zero-LLM)</h3>
+              <div className="muted" style={{ marginBottom: 8 }}>
+                <strong>{snapshot?.intakeInventory?.counts.new ?? 0} novos</strong> •{' '}
+                <strong>{snapshot?.intakeInventory?.counts.modified ?? 0} alterados</strong> •{' '}
+                <span>{snapshot?.intakeInventory?.counts.unchanged ?? 0} já processados</span>{' '}
+                (~{snapshot?.intakeInventory?.finops.estimated_tokens_saved ?? 0} tokens economizados)
+              </div>
+              <div className="btn-row" style={{ marginBottom: 10, alignItems: 'center' }}>
+                <button className="btn primary" disabled={loading} onClick={() => runAction('intake-scan', 'Scan Incremental de Arquivos Brutos')}>
+                  Escanear Delta (`intake-inventory`)
+                </button>
+                <input
+                  style={{ width: 110 }}
+                  placeholder="IW-002"
+                  value={intakeContractId}
+                  onChange={(e) => setIntakeContractId(e.target.value)}
+                />
+                <button className="btn" disabled={loading} onClick={() => runAction('intake-mark', `Marcar Processado (${intakeContractId})`, intakeContractId)}>
+                  Marcar Processado
+                </button>
+              </div>
               <ul className="list">
-                {(snapshot?.rawNotes || []).map((f) => (
-                  <li key={f.path}>
-                    <span>{f.name}</span>
-                    <button className="btn" onClick={() => openFile(f.path)}>Inspecionar</button>
+                {(snapshot?.intakeInventory?.delta_files || []).map((f) => (
+                  <li key={f.repo_path}>
+                    <span>
+                      <strong style={{ color: f.status === 'NEW' ? '#3fb950' : '#f5b042' }}>[{f.status}]</strong>{' '}
+                      {f.relative_path}
+                    </span>
+                    <button className="btn" onClick={() => openFile(f.repo_path)}>Inspecionar</button>
+                  </li>
+                ))}
+                {(snapshot?.intakeInventory?.unchanged_files || []).map((f) => (
+                  <li key={f.repo_path}>
+                    <span className="muted">
+                      [OK · {(f.contracts || []).join(',') || 'lido'}] {f.relative_path}
+                    </span>
+                    <button className="btn" onClick={() => openFile(f.repo_path)}>Ver</button>
                   </li>
                 ))}
               </ul>
@@ -320,8 +378,8 @@ export default function App() {
                   Mapear Legado (`onboard-existing.sh`)
                 </button>
               </div>
-              <h3>Prompts Oficiais — Fase 1 (Intentwise / ADO)</h3>
-              <PromptRow text="Use a skill /intentwise para analisar docs/raw_notes/DEM-001-medallion-orders.md e gerar o contrato em .intentwise/drafts/" />
+              <h3>Prompts Oficiais — Fase 1 (Intentwise Incremental / ADO)</h3>
+              <PromptRow text={snapshot?.intakeInventory?.intentwise_prompt || 'Use a skill /intentwise para analisar docs/raw_notes/DEM-001-medallion-orders.md e gerar o contrato em .intentwise/drafts/'} />
               <PromptRow text="Use /intentwise para analisar o Work Item ADO #8421 contra este repositório e gerar o contrato em .intentwise/drafts/" />
               <PromptRow text="Approve this contract, but defer implementation." />
             </div>
