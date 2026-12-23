@@ -49,6 +49,17 @@ function buildSnapshot() {
   };
 
   const rawNotes = listFiles(join(REPO_ROOT, 'docs', 'raw_notes'), ['.md', '.txt']);
+  let intakeInventory = null;
+  try {
+    const pyBin = join(REPO_ROOT, '.venv', 'bin', 'python');
+    const rawInv = execFileSync(pyBin, ['scripts/intake-inventory.py', 'scan', '--repo-root', '.'], {
+      cwd: REPO_ROOT,
+      encoding: 'utf-8',
+    });
+    intakeInventory = JSON.parse(rawInv);
+  } catch {
+    intakeInventory = null;
+  }
   const archDir = join(REPO_ROOT, 'docs', 'architecture');
   const archSnapshots = existsSync(archDir)
     ? readdirSync(archDir).filter((f) => !f.startsWith('.')).sort().reverse()
@@ -129,6 +140,7 @@ function buildSnapshot() {
     recentCommits,
     weekly,
     archflowGuard,
+    intakeInventory,
     rawNotes,
     archSnapshots,
     databricks: {
@@ -204,6 +216,12 @@ async function handleAction(body) {
       const demId = String(param || 'DEM-001').replace(/[^A-Za-z0-9_-]/g, '') || 'DEM-001';
       return runCommand('bash', ['scripts/archive-delivery.sh', demId, 'slides']);
     }
+    case 'intake-scan':
+      return runCommand(py, ['scripts/intake-inventory.py', 'delta-brief', '--repo-root', '.']);
+    case 'intake-mark': {
+      const contractId = String(param || 'IW-001').replace(/[^A-Za-z0-9_-]/g, '') || 'IW-001';
+      return runCommand(py, ['scripts/intake-inventory.py', 'mark-processed', '--repo-root', '.', '--contract', contractId]);
+    }
     case 'dabs-validate':
       return runCommand('databricks', ['bundle', 'validate', '--strict', '--target', 'dev']);
     default:
@@ -257,17 +275,25 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'POST' && url.pathname === '/api/raw-note') {
     try {
-      const { slug, title, content } = await readBody(req);
+      const { slug, title, content, folder } = await readBody(req);
       const cleanSlug = String(slug || title || 'nova-demanda')
         .toLowerCase()
         .replace(/[^a-z0-9-]+/g, '-')
         .replace(/^-|-$/g, '') || 'nova-demanda';
-      const dir = join(REPO_ROOT, 'docs', 'raw_notes');
+      const cleanFolder = String(folder || '')
+        .split('/')
+        .map((seg) => seg.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, ''))
+        .filter(Boolean)
+        .join('/');
+      const dir = cleanFolder
+        ? join(REPO_ROOT, 'docs', 'raw_notes', cleanFolder)
+        : join(REPO_ROOT, 'docs', 'raw_notes');
       mkdirSync(dir, { recursive: true });
       const filePath = join(dir, `${cleanSlug}.md`);
       const body = `# ${title || cleanSlug}\n\n${content || ''}\n`;
       writeFileSync(filePath, body, 'utf-8');
-      return sendJson(res, 201, { ok: true, path: `docs/raw_notes/${cleanSlug}.md` });
+      const relOut = cleanFolder ? `docs/raw_notes/${cleanFolder}/${cleanSlug}.md` : `docs/raw_notes/${cleanSlug}.md`;
+      return sendJson(res, 201, { ok: true, path: relOut });
     } catch (e) {
       return sendJson(res, 400, { ok: false, error: String(e) });
     }

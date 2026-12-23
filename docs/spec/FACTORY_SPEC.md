@@ -51,9 +51,10 @@ A **Fábrica Agêntica DGE-IF** (*Delivery Graph Engine + Intentwise Framework*)
 - **Execução:** `./scripts/onboard-existing.sh` (sem consumo de LLM na 1ª passada) — roda `whyloom index`, `whyloom map` e inventário determinístico. Opcionalmente ativa `Understand-Anything` ([`docs/UNDERSTAND_ANYTHING.md`](../UNDERSTAND_ANYTHING.md)).
 - **Saída:** `.whyloom/cache/graph.sqlite` + `docs/architecture/initial-whyloom-map.html`.
 
-### Fase 1 — Intake & Contrato de Intenção
-- **Entrada:** Nota de negócio em `docs/raw_notes/DEM-<ID>-*.md` ou Work Item do Azure DevOps (`/azure-devops-task`).
-- **Execução:** Consulta `whyloom context` e `npx dge learnings --about "<tema>"`; executa `/intentwise` para eliminar ambiguidades de alto impacto (PII, SLA, reconciliação, schema).
+### Fase 1 — Intake Incremental & Contrato de Intenção
+- **Entrada:** Pasta de arquivos brutos `docs/raw_notes/**` (suporta subpastas livres por domínio/sprint/reunião) ou Work Item do Azure DevOps (`/azure-devops-task`).
+- **Triagem Incremental (Zero-LLM):** Antes de chamar `/intentwise`, roda-se `.venv/bin/python scripts/intake-inventory.py scan` (ou botão na Fase 1 do Cockpit). O scanner calcula SHA-256 contra `docs/raw_notes/.intake-inventory.json`, classifica arquivos em `NEW`, `MODIFIED`, `UNCHANGED` e `DELETED` e passa ao LLM **somente o delta (`NEW` + `MODIFIED`)** — economizando tokens e evitando *context rot*. Após aprovar o contrato, `mark-processed --contract IW-<ID>` registra os novos hashes com rastreabilidade `arquivo → contrato`.
+- **Execução:** Consulta `whyloom context` e `npx dge learnings --about "<tema>"`; executa `/intentwise` sobre o delta para eliminar ambiguidades de alto impacto (PII, SLA, reconciliação, schema).
 - **Gate de Saída:** `validate_contract.py` **MUST** retornar `VALID` para o contrato em `.intentwise/ready/IW-<ID>-*.md`.
 
 ### Fase 2 — Planejamento em Grafo & Gates Humanos (Gates 1 e 2)

@@ -134,6 +134,7 @@ scripts:
   archflow_guard: scripts/validate-archflow-versioning.py
   archive_delivery: scripts/archive-delivery.sh
   factory_spec_validator: scripts/validate-factory-spec.py
+  intake_inventory: scripts/intake-inventory.py
 
 extension_points:
   change_data_platform:
@@ -187,4 +188,5 @@ required_paths:
   - scripts/validate-archflow-versioning.py
   - scripts/archive-delivery.sh
   - scripts/validate-factory-spec.py
+  - scripts/intake-inventory.py
   - apps/cockpit/package.json
