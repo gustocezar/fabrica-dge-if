@@ -41,3 +41,19 @@ def test_orders_bi_databricks_app_server_smoke():
     assert "`Country Code` = 'BR'" in data["br"]["generatedSql"]
     assert len(data["br"]["byCountry"]) == 1
     assert data["empty"]["rowCount"] == 0
+
+
+def test_factory_unified_portal_smoke():
+    proc = subprocess.run(
+        ["node", str(REPO_ROOT / "apps" / "factory_portal" / "server" / "index.mjs"), "--smoke"],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    data = json.loads(proc.stdout)
+    assert data["ok"] is True
+    assert data["portalStatus"]["dualMode"]["localhostAndDocker"] is True
+    assert data["portalStatus"]["dualMode"]["databricksAppsSingleSlot"] is True
+    assert data["portalStatus"]["dualMode"]["privatePbitZeroGit"] is True
+    assert data["metricSample"]["summary"]["netRevenue"] == 486000

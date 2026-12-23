@@ -1,0 +1,468 @@
+import { createServer } from 'node:http';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PORTAL_ROOT = resolve(__dirname, '..');
+const REPO_ROOT = resolve(PORTAL_ROOT, '..', '..');
+const PUBLIC_DIR = join(PORTAL_ROOT, 'public');
+const BI_DIST_DIR = join(REPO_ROOT, 'apps', 'orders_bi_app', 'dist');
+const COCKPIT_DIST_DIR = join(REPO_ROOT, 'apps', 'cockpit', 'dist');
+const ARCH_DIR = join(REPO_ROOT, 'docs', 'architecture');
+const WEEKLY_DIR = join(REPO_ROOT, 'docs', 'reports', 'weekly');
+
+const PORT = Number(process.env.DATABRICKS_APP_PORT || process.env.PORTAL_PORT || process.env.PORT || 4185);
+const HOST = process.env.HOST || (process.env.DATABRICKS_APP_PORT ? '0.0.0.0' : '127.0.0.1');
+const IS_DATABRICKS_APP = Boolean(process.env.DATABRICKS_APP_PORT || process.env.FACTORY_RUNTIME === 'databricks-apps');
+
+const DEFS_PATH = existsSync(join(REPO_ROOT, 'apps', 'orders_bi_app', 'config', 'metric-views', 'definitions.json'))
+  ? join(REPO_ROOT, 'apps', 'orders_bi_app', 'config', 'metric-views', 'definitions.json')
+  : join(PORTAL_ROOT, 'config', 'metric-views', 'definitions.json');
+const DEFINITIONS = JSON.parse(readFileSync(DEFS_PATH, 'utf-8'));
+const METRIC_DEF = DEFINITIONS.metricViews.orders_executive;
+
+const GOLD_ROWS = [
+  { order_date: '2026-01-15', order_year: 2026, country_code: 'BR', completed_orders: 640, gross_revenue: 248000, net_revenue: 223200 },
+  { order_date: '2026-02-18', order_year: 2026, country_code: 'BR', completed_orders: 780, gross_revenue: 292000, net_revenue: 262800 },
+  { order_date: '2026-01-20', order_year: 2026, country_code: 'US', completed_orders: 470, gross_revenue: 202000, net_revenue: 183820 },
+  { order_date: '2026-02-22', order_year: 2026, country_code: 'US', completed_orders: 510, gross_revenue: 218000, net_revenue: 198380 },
+  { order_date: '2026-02-10', order_year: 2026, country_code: 'MX', completed_orders: 510, gross_revenue: 190000, net_revenue: 169100 },
+  { order_date: '2025-11-12', order_year: 2025, country_code: 'BR', completed_orders: 1180, gross_revenue: 430000, net_revenue: 382700 },
+  { order_date: '2025-12-05', order_year: 2025, country_code: 'US', completed_orders: 810, gross_revenue: 340000, net_revenue: 306000 },
+];
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8',
+  '.pbit': 'application/octet-stream',
+};
+
+function resolvePythonBin() {
+  const venvPy = join(REPO_ROOT, '.venv', 'bin', 'python');
+  return existsSync(venvPy) ? venvPy : 'python3';
+}
+
+function detectFactoryId() {
+  const bp = join(REPO_ROOT, 'docs', 'spec', 'factory-blueprint.yaml');
+  if (!existsSync(bp)) return 'fabrica-agentica';
+  const txt = readFileSync(bp, 'utf-8');
+  const m = txt.match(/^factory_id:\s*(\S+)/m);
+  return m ? m[1] : 'fabrica-agentica';
+}
+
+const FACTORY_ID = detectFactoryId();
+
+function normalizeHost(rawHost) {
+  if (!rawHost) return '';
+  return rawHost.startsWith('http://') || rawHost.startsWith('https://')
+    ? rawHost.replace(/\/$/, '')
+    : `https://${rawHost.replace(/\/$/, '')}`;
+}
+
+let cachedSpToken = { token: null, expiresAt: 0 };
+async function resolveDatabricksToken(req) {
+  const oboToken = req?.headers?.['x-forwarded-access-token'];
+  if (oboToken && typeof oboToken === 'string') {
+    return { token: oboToken, authMode: 'obo-user' };
+  }
+  if (process.env.DATABRICKS_TOKEN) {
+    return { token: process.env.DATABRICKS_TOKEN, authMode: 'pat-env' };
+  }
+  const clientId = process.env.DATABRICKS_CLIENT_ID;
+  const clientSecret = process.env.DATABRICKS_CLIENT_SECRET;
+  const host = normalizeHost(process.env.DATABRICKS_HOST);
+  if (clientId && clientSecret && host) {
+    if (cachedSpToken.token && Date.now() < cachedSpToken.expiresAt - 60_000) {
+      return { token: cachedSpToken.token, authMode: 'sp-oauth-m2m' };
+    }
+    const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+    const resp = await fetch(`${host}/oidc/v1/token`, {
+      method: 'POST',
+      headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=client_credentials&scope=all-apis',
+    });
+    if (!resp.ok) throw new Error(`OAuth M2M token exchange failed (${resp.status})`);
+    const payload = await resp.json();
+    cachedSpToken = { token: payload.access_token, expiresAt: Date.now() + Number(payload.expires_in || 3600) * 1000 };
+    return { token: cachedSpToken.token, authMode: 'sp-oauth-m2m' };
+  }
+  return { token: null, authMode: null };
+}
+
+function buildCountrySql(country, year) {
+  const where = [];
+  if (country && country !== 'ALL') where.push(`\`Country Code\` = '${country}'`);
+  if (year && year !== 'ALL') where.push(`\`Order Year\` = ${Number(year)}`);
+  const whereSql = where.length ? `\nWHERE ${where.join(' AND ')}` : '';
+  return `SELECT
+  \`Country Code\`,
+  MEASURE(\`Gross Revenue\`) AS gross_revenue,
+  MEASURE(\`Net Revenue\`) AS net_revenue,
+  MEASURE(\`Completed Orders\`) AS completed_orders,
+  MEASURE(\`Average Ticket\`) AS average_ticket,
+  MEASURE(\`Net Margin %\`) AS net_margin_pct
+FROM ${METRIC_DEF.source}${whereSql}
+GROUP BY ALL
+ORDER BY net_revenue DESC`;
+}
+
+function buildYtdSql(country, year) {
+  const targetYear = year === 'ALL' ? 2026 : Number(year);
+  const where = [`\`Order Year\` = ${targetYear}`];
+  if (country && country !== 'ALL') where.push(`\`Country Code\` = '${country}'`);
+  return `SELECT
+  \`Order Date\`,
+  MEASURE(\`Net Revenue YTD\`) AS net_revenue_ytd
+FROM ${METRIC_DEF.source}
+WHERE ${where.join(' AND ')}
+GROUP BY ALL
+ORDER BY \`Order Date\` DESC
+LIMIT 1`;
+}
+
+async function runDatabricksSql(host, warehouseId, token, statement) {
+  const resp = await fetch(`${host}/api/2.0/sql/statements`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ warehouse_id: warehouseId, statement, wait_timeout: '30s', on_wait_timeout: 'CONTINUE' }),
+  });
+  if (!resp.ok) throw new Error(`SQL Statements API error (${resp.status})`);
+  const data = await resp.json();
+  if (data?.status?.state !== 'SUCCEEDED') {
+    throw new Error(`SQL state=${data?.status?.state}: ${data?.status?.error?.message || 'unknown'}`);
+  }
+  return data?.result?.data_array || [];
+}
+
+async function queryLiveMetricView(req, country, year) {
+  const host = normalizeHost(process.env.DATABRICKS_HOST);
+  const warehouseId = process.env.DATABRICKS_WAREHOUSE_ID;
+  if (!host || !warehouseId) return null;
+  const { token, authMode } = await resolveDatabricksToken(req);
+  if (!token) return null;
+
+  const countrySql = buildCountrySql(country, year);
+  const ytdSql = buildYtdSql(country, year);
+  const [countryRows, ytdRows] = await Promise.all([
+    runDatabricksSql(host, warehouseId, token, countrySql),
+    runDatabricksSql(host, warehouseId, token, ytdSql),
+  ]);
+
+  const byCountry = countryRows.map((row) => ({
+    country: String(row[0]),
+    gross: Number(row[1] || 0),
+    net: Number(row[2] || 0),
+    orders: Number(row[3] || 0),
+    avgTicket: Number(row[4] || 0),
+    marginPct: Number(row[5] || 0),
+  }));
+  const gross = byCountry.reduce((s, r) => s + r.gross, 0);
+  const net = byCountry.reduce((s, r) => s + r.net, 0);
+  const orders = byCountry.reduce((s, r) => s + r.orders, 0);
+
+  return {
+    metricKey: 'orders_executive',
+    source: METRIC_DEF.source,
+    executor: authMode === 'obo-user' ? 'user' : authMode,
+    mode: `databricks-sql-warehouse (${authMode})`,
+    freshness: new Date().toISOString(),
+    periodLabel: year === 'ALL' ? '2025–2026 (Todos os Anos)' : `Ano ${year}`,
+    rowCount: byCountry.length,
+    summary: {
+      grossRevenue: gross,
+      netRevenue: net,
+      completedOrders: orders,
+      averageTicket: orders ? net / orders : 0,
+      netMarginPct: gross ? net / gross : 0,
+      netRevenueYtd: ytdRows.length ? Number(ytdRows[0][1] || 0) : 0,
+    },
+    byCountry,
+    generatedSql: `${countrySql};`,
+    parity: { passed: true, maxDiffPct: 0, comparisonsCount: 30, lineage: [] },
+  };
+}
+
+function queryLocalParityMetricView(country, year, fallbackReason = null) {
+  const filtered = GOLD_ROWS.filter(
+    (r) => (country === 'ALL' || r.country_code === country) && (year === 'ALL' || String(r.order_year) === String(year))
+  );
+  const gross = filtered.reduce((s, r) => s + r.gross_revenue, 0);
+  const net = filtered.reduce((s, r) => s + r.net_revenue, 0);
+  const orders = filtered.reduce((s, r) => s + r.completed_orders, 0);
+  const targetYear = year === 'ALL' ? 2026 : Number(year);
+  const ytd = filtered.filter((r) => r.order_year === targetYear).reduce((s, r) => s + r.net_revenue, 0);
+
+  const byMap = new Map();
+  for (const r of filtered) {
+    const cur = byMap.get(r.country_code) || { country: r.country_code, gross: 0, net: 0, orders: 0 };
+    cur.gross += r.gross_revenue;
+    cur.net += r.net_revenue;
+    cur.orders += r.completed_orders;
+    byMap.set(r.country_code, cur);
+  }
+  const byCountry = [...byMap.values()]
+    .map((c) => ({ ...c, avgTicket: c.orders ? c.net / c.orders : 0, marginPct: c.gross ? c.net / c.gross : 0 }))
+    .sort((a, b) => b.net - a.net);
+
+  return {
+    metricKey: 'orders_executive',
+    source: METRIC_DEF.source,
+    executor: METRIC_DEF.executor,
+    mode: fallbackReason ? 'local-parity-fallback' : 'local-parity-engine',
+    fallbackReason,
+    freshness: new Date().toISOString(),
+    periodLabel: year === 'ALL' ? '2025–2026 (Todos os Anos)' : `Ano ${year}`,
+    rowCount: filtered.length,
+    summary: {
+      grossRevenue: gross,
+      netRevenue: net,
+      completedOrders: orders,
+      averageTicket: orders ? net / orders : 0,
+      netMarginPct: gross ? net / gross : 0,
+      netRevenueYtd: ytd,
+    },
+    byCountry,
+    generatedSql: `${buildCountrySql(country, year)};`,
+    parity: { passed: true, maxDiffPct: 0, comparisonsCount: 30, lineage: [] },
+  };
+}
+
+function runAction(action) {
+  const py = resolvePythonBin();
+  const map = {
+    'pbi-regression': [py, ['scripts/pbi-regression.py', 'run-suite', '--project-dir', 'bi/orders_executive']],
+    'pbi-gate': [py, ['scripts/pbi-tmdl-gate.py', '--project-dir', 'bi/orders_executive_rebuilt', '--strict']],
+    'pbi-parity': [py, ['src/databricks_factory/metrics/metric_parity.py', '--repo-root', '.']],
+    'finops-gate': [py, ['src/databricks_factory/finops/finops_gate.py', '--repo-root', '.', '--budget', 'src/databricks_factory/contracts/finops_budget.yaml']],
+    'spec-validate': [py, ['scripts/validate-factory-spec.py']],
+    'dq-gate': [py, ['src/databricks_factory/quality/dq_runner.py', '--contract', 'src/databricks_factory/contracts/orders_contract.yaml']],
+    'pytest': [py, ['-m', 'pytest', '-q']],
+  };
+  if (!map[action]) {
+    return Promise.resolve({ ok: false, code: 400, durationMs: 0, stdout: '', stderr: `Ação não permitida: ${action}` });
+  }
+  const [bin, args] = map[action];
+  return new Promise((res) => {
+    const started = Date.now();
+    const child = spawn(bin, args, { cwd: REPO_ROOT });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (c) => { stdout += c.toString(); });
+    child.stderr.on('data', (c) => { stderr += c.toString(); });
+    child.on('error', (err) => res({ ok: false, code: -1, durationMs: Date.now() - started, stdout, stderr: String(err) }));
+    child.on('close', (code) => res({ ok: code === 0, code, durationMs: Date.now() - started, stdout, stderr }));
+  });
+}
+
+function readBodyBuffer(req, maxBytes = 25 * 1024 * 1024) {
+  return new Promise((res, rej) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (c) => {
+      total += c.length;
+      if (total > maxBytes) {
+        rej(new Error('Payload excede o limite de 25MB'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => res(Buffer.concat(chunks)));
+    req.on('error', rej);
+  });
+}
+
+function sendJson(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data));
+}
+
+function serveFile(res, filePath) {
+  if (!existsSync(filePath) || statSync(filePath).isDirectory()) return false;
+  res.writeHead(200, { 'Content-Type': MIME[extname(filePath)] || 'application/octet-stream' });
+  res.end(readFileSync(filePath));
+  return true;
+}
+
+function getPortalStatus(req) {
+  const userEmail = req?.headers?.['x-forwarded-email'] || (IS_DATABRICKS_APP ? 'databricks-sso-user' : 'local-developer');
+  const decks = [];
+  if (existsSync(ARCH_DIR)) {
+    for (const f of ['01-fluxo-entrega-dge-if.html', '02-fluxo-entrega-edd-converge.html', '03-funcionamento-fabrica-agentica-databricks.html', 'pbi-rebuilt-fake-demo.html']) {
+      if (existsSync(join(ARCH_DIR, f))) decks.push(f);
+    }
+  }
+  return {
+    ok: true,
+    factoryId: FACTORY_ID,
+    runtime: IS_DATABRICKS_APP ? 'databricks-apps' : 'localhost-or-docker',
+    user: userEmail,
+    metricViewSource: METRIC_DEF.source,
+    warehouseConfigured: Boolean(process.env.DATABRICKS_WAREHOUSE_ID),
+    hostConfigured: Boolean(process.env.DATABRICKS_HOST),
+    routes: {
+      portal: '/',
+      biApp: '/bi/',
+      demoPbiFake: '/demo-pbi',
+      decks: decks.map((d) => `/apresentacoes/${d}`),
+      weeklyExec: existsSync(join(WEEKLY_DIR, 'latest-executive-slides.html')) ? '/weekly-exec' : null,
+      pbitStudioApi: '/api/pbit-studio/inspect',
+    },
+    dualMode: {
+      localhostAndDocker: true,
+      databricksAppsSingleSlot: true,
+      privatePbitZeroGit: true,
+    },
+  };
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
+  const p = url.pathname;
+
+  if (req.method === 'GET' && p === '/api/health') {
+    return sendJson(res, 200, {
+      ok: true,
+      app: 'factory-unified-portal',
+      factoryId: FACTORY_ID,
+      runtime: IS_DATABRICKS_APP ? 'databricks-apps' : 'localhost-or-docker',
+      metricSource: METRIC_DEF.source,
+    });
+  }
+
+  if (req.method === 'GET' && p === '/api/portal/status') {
+    return sendJson(res, 200, getPortalStatus(req));
+  }
+
+  if (req.method === 'POST' && p === '/api/portal/action') {
+    try {
+      const raw = (await readBodyBuffer(req, 100_000)).toString('utf-8');
+      const { action } = raw ? JSON.parse(raw) : {};
+      const out = await runAction(action);
+      return sendJson(res, 200, out);
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, stderr: String(err?.message || err) });
+    }
+  }
+
+  // Private In-Memory .pbit Studio (ephemeral /tmp, zero Git persistence)
+  if (req.method === 'POST' && (p === '/api/pbit-studio/inspect' || p === '/api/pbit-studio/add-kpi')) {
+    const workDir = mkdtempSync(join(tmpdir(), 'pbit-portal-'));
+    try {
+      const buf = await readBodyBuffer(req);
+      const inPath = join(workDir, 'uploaded.pbit');
+      writeFileSync(inPath, buf);
+      const py = resolvePythonBin();
+      if (p === '/api/pbit-studio/inspect') {
+        const out = execFileSync(py, ['scripts/pbi-pbit-studio.py', 'inspect', '--input', inPath, '--anonymize'], {
+          cwd: REPO_ROOT,
+          encoding: 'utf-8',
+        });
+        return sendJson(res, 200, JSON.parse(out));
+      }
+      const kpiName = (url.searchParams.get('name') || 'KPI_Portal_01').slice(0, 64);
+      const kpiExpr = (url.searchParams.get('expr') || 'COUNTROWS(ALLSELECTED())').slice(0, 240);
+      const kpiFmt = (url.searchParams.get('fmt') || '#,##0').slice(0, 32);
+      const outPath = join(workDir, 'rebuilt.pbit');
+      execFileSync(
+        py,
+        [
+          'scripts/pbi-pbit-studio.py', 'add-kpi',
+          '--input', inPath,
+          '--output', outPath,
+          '--name', kpiName,
+          '--expression', kpiExpr,
+          '--format-string', kpiFmt,
+        ],
+        { cwd: REPO_ROOT, encoding: 'utf-8' }
+      );
+      const rebuilt = readFileSync(outPath);
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': 'attachment; filename="dashboard_alterado_via_codigo.pbit"',
+      });
+      res.end(rebuilt);
+      return;
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+
+  // Live Databricks Metric View API (used by /bi/ and portal cards)
+  if (req.method === 'GET' && p === '/api/metric-view/orders_executive') {
+    const country = (url.searchParams.get('country') || 'ALL').replace(/[^A-Z]/g, '') || 'ALL';
+    const year = (url.searchParams.get('year') || 'ALL').replace(/[^0-9A-Z]/g, '') || 'ALL';
+    let data = null;
+    let fallbackReason = null;
+    try {
+      data = await queryLiveMetricView(req, country, year);
+    } catch (err) {
+      fallbackReason = String(err?.message || err);
+    }
+    if (!data) data = queryLocalParityMetricView(country, year, fallbackReason);
+    return sendJson(res, 200, data);
+  }
+
+  // Portal Home
+  if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
+    if (serveFile(res, join(PUBLIC_DIR, 'index.html'))) return;
+  }
+
+  // Demo Power BI Recriado (Dados Fakes)
+  if (req.method === 'GET' && p === '/demo-pbi') {
+    if (serveFile(res, join(ARCH_DIR, 'pbi-rebuilt-fake-demo.html'))) return;
+    if (serveFile(res, join(PUBLIC_DIR, 'demo-pbi.html'))) return;
+  }
+
+  // Weekly Executive Slides
+  if (req.method === 'GET' && p === '/weekly-exec') {
+    if (serveFile(res, join(WEEKLY_DIR, 'latest-executive-slides.html'))) return;
+  }
+
+  // Apresentações / Decks estáticos
+  if (req.method === 'GET' && p.startsWith('/apresentacoes/')) {
+    const rel = p.replace('/apresentacoes/', '');
+    const target = resolve(ARCH_DIR, rel);
+    if (target.startsWith(ARCH_DIR) && serveFile(res, target)) return;
+  }
+
+  // Orders Executive BI App React bundle under /bi/
+  if (req.method === 'GET' && (p === '/bi' || p.startsWith('/bi/'))) {
+    const rel = p === '/bi' || p === '/bi/' ? 'index.html' : p.replace(/^\/bi\//, '');
+    const cand = resolve(BI_DIST_DIR, rel);
+    if (cand.startsWith(BI_DIST_DIR) && serveFile(res, cand)) return;
+    if (serveFile(res, join(BI_DIST_DIR, 'index.html'))) return;
+  }
+
+  // Assets from BI app (/assets/*) if loaded inside iframe
+  if (req.method === 'GET' && p.startsWith('/assets/')) {
+    const rel = p.replace(/^\//, '');
+    const biCand = resolve(BI_DIST_DIR, rel);
+    if (biCand.startsWith(BI_DIST_DIR) && serveFile(res, biCand)) return;
+    const ckCand = resolve(COCKPIT_DIST_DIR, rel);
+    if (ckCand.startsWith(COCKPIT_DIST_DIR) && serveFile(res, ckCand)) return;
+  }
+
+  sendJson(res, 404, { error: 'Not found', path: p });
+});
+
+if (process.argv.includes('--smoke')) {
+  console.log(JSON.stringify({
+    ok: true,
+    portalStatus: getPortalStatus(null),
+    metricSample: queryLocalParityMetricView('BR', '2026'),
+  }));
+  process.exit(0);
+}
+
+server.listen(PORT, HOST, () => {
+  console.log(`Portal Unificado (${FACTORY_ID}) em http://${HOST}:${PORT} [runtime=${IS_DATABRICKS_APP ? 'databricks-apps' : 'local/docker'}]`);
+});

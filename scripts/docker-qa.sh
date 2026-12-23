@@ -40,12 +40,14 @@ echo "  ✓ PBIP/TMDL/PBIR 2.15.0 modificado via código, revalidado --strict, e
 echo "[7/8] Power BI Regression & Dashboard Recreation Suite (R1–R6: Mutação, Layout, Drift, Fault Injection, .pbit/.pbip Rebuild)..."
 python3 scripts/pbi-regression.py run-suite --project-dir bi/orders_executive
 
-echo "[8/8] Live HTTP Verification dentro do Container (Cockpit :4175 + BI App :4180)..."
+echo "[8/8] Live HTTP Verification dentro do Container (Cockpit :4175 + BI App :4180 + Portal Unificado :4185)..."
 HOST=127.0.0.1 PORT=4175 node apps/cockpit/server/index.mjs >/tmp/cockpit.log 2>&1 &
 PID_COCKPIT=$!
 HOST=127.0.0.1 PORT=4180 node apps/orders_bi_app/server/index.mjs >/tmp/biapp.log 2>&1 &
 PID_BIAPP=$!
-trap 'kill $PID_COCKPIT $PID_BIAPP 2>/dev/null || true' EXIT
+HOST=127.0.0.1 PORT=4185 node apps/factory_portal/server/index.mjs >/tmp/portal.log 2>&1 &
+PID_PORTAL=$!
+trap 'kill $PID_COCKPIT $PID_BIAPP $PID_PORTAL 2>/dev/null || true' EXIT
 
 sleep 1.5
 curl -fsS http://127.0.0.1:4175/api/health | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['framework']=='DGE-IF', d"
@@ -54,7 +56,10 @@ curl -fsS http://127.0.0.1:4180/api/health | python3 -c "import json,sys; d=json
 curl -fsS "http://127.0.0.1:4180/api/metric-view/orders_executive?country=BR&year=2026" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['summary']['netRevenue']==486000 and d['parity']['passed'] is True, d"
 curl -fsS "http://127.0.0.1:4180/api/metric-view/orders_executive?country=MX&year=2025" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['rowCount']==0, d"
 curl -fsS http://127.0.0.1:4180/ | grep -qi "Orders Executive"
-echo "  ✓ Cockpit (:4175) e Orders BI App (:4180) responderam HTTP 200 com payloads JSON + HTML validados!"
+curl -fsS http://127.0.0.1:4185/api/portal/status | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ok'] is True and d['dualMode']['databricksAppsSingleSlot'] is True, d"
+curl -fsS http://127.0.0.1:4185/demo-pbi | grep -qi "OrdersExecutiveRebuilt"
+curl -fsS -X POST http://127.0.0.1:4185/api/portal/action -H "Content-Type: application/json" -d '{"action":"pbi-regression"}' | python3 -c "import json,sys; d=json.load(sys.stdin); r=json.loads(d['stdout']); assert d['ok'] and r['layers_passed']==6, d"
+echo "  ✓ Cockpit (:4175), Orders BI App (:4180) e Portal Unificado (:4185) responderam HTTP 200 com payloads validados!"
 
 echo "================================================================"
 echo "  ✅ ALL 8 LINUX DOCKER QA GATES PASSED (100%)"

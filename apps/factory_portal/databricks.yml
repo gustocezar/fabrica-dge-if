@@ -1,0 +1,45 @@
+# Manifesto DABs dedicado — Portal Unificado da Fábrica (1 único slot de Databricks App)
+# Reúne: Cockpit + Orders BI App (UC Metric View OBO) + Apresentações/Demo PBI + .pbit Studio privado (em memória, zero Git)
+# Uso: cd apps/factory_portal && databricks bundle deploy -c databricks.app.yml && databricks bundle run factory_portal -c databricks.app.yml
+bundle:
+  name: fabrica-dge-if-portal
+
+variables:
+  warehouse_id:
+    description: Serverless SQL Warehouse ID
+    default: 5f010b8396e591fb
+
+resources:
+  apps:
+    factory_portal:
+      name: fabrica-dge-portal-${bundle.target}
+      description: "Portal Unificado DGE-IF (Cockpit + BI Metric View OBO + Decks + Power BI Studio)"
+      source_code_path: .
+      config:
+        command:
+          - node
+          - server/index.mjs
+        env:
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          - name: FACTORY_RUNTIME
+            value: databricks-apps
+          - name: METRIC_VIEW_KEY
+            value: orders_executive
+      user_api_scopes:
+        - sql
+      resources:
+        - name: sql-warehouse
+          description: "Serverless SQL Warehouse para consultas MEASURE() na Metric View"
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace:
+      profile: dbx-workshop
+  prod:
+    mode: production

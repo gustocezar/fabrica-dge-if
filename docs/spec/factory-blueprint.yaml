@@ -1,4 +1,4 @@
-spec_version: "2.5.0"
+spec_version: "2.6.0"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -192,6 +192,10 @@ required_paths:
   - docker-compose.yml
   - scripts/docker-qa.sh
   - apps/orders_bi_app/databricks.app.yml
+  - apps/factory_portal/app.yaml
+  - apps/factory_portal/databricks.yml
+  - apps/factory_portal/server/index.mjs
+  - apps/factory_portal/public/index.html
   - whyloom.yaml
   - databricks.yml
   - azure-pipelines.yml
