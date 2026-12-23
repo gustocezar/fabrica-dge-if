@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-22T18:13:11.309Z",
-    "rev": 18
+    "updated_at": "2026-12-23T03:54:00.126Z",
+    "rev": 35
   },
   "demands": [
     {
@@ -14,6 +14,14 @@
       "title": "Orders Medallion Databricks Pipeline (DEM-001)",
       "source": "docs/raw_notes/DEM-001-medallion-orders.md",
       "outcome": "Serverless DABs Medallion pipeline validated strict on dbx-workshop with L1-L2 proofs, PII SHA-256, and zero-error reconciliation",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-002",
+      "title": "Power BI to Unity Catalog Metric View and Databricks React App (DEM-002)",
+      "source": "docs/raw_notes/bi_migration/DEM-002-pbi-to-databricks-app.md",
+      "outcome": "UC Metric View YAML 1.1 deployed via DABs strict SQL Job, 0.00% DAX-to-SQL parity, and Databricks React App live",
       "constraints": [],
       "non_goals": []
     }
@@ -79,6 +87,51 @@
           "L2 governance & handoff validation"
         ]
       }
+    },
+    {
+      "id": "REQ-005",
+      "demand_id": "DEM-002",
+      "statement": "Unity Catalog Metric View YAML 1.1 e DABs SQL Job validados com --strict e FinOps Gate",
+      "priority": "must",
+      "acceptance": [
+        "orders_executive.metric_view.sql valido e databricks bundle validate --strict OK"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 YAML + DABs strict"
+        ]
+      }
+    },
+    {
+      "id": "REQ-006",
+      "demand_id": "DEM-002",
+      "statement": "Paridade numerica <= 0.01% entre as 6 medidas DAX do Power BI e a UC Metric View",
+      "priority": "must",
+      "acceptance": [
+        "metric_parity.py retorna passed=true com max_diff_pct == 0.0"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 metric_parity.py + pytest"
+        ]
+      }
+    },
+    {
+      "id": "REQ-007",
+      "demand_id": "DEM-002",
+      "statement": "Databricks App React (apps/orders_bi_app) com definitions.json OBO, estados obrigatorios e linhagem DAX->SQL",
+      "priority": "must",
+      "acceptance": [
+        "tsc --noEmit && vite build passam e app renderiza ao vivo"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 React build + live check"
+        ]
+      }
     }
   ],
   "gaps": [],
@@ -98,6 +151,10 @@
     {
       "id": "TRK-governance-handoff",
       "title": "Governance & Handoff"
+    },
+    {
+      "id": "TRK-metric-views-and-databricks-app",
+      "title": "Metric Views and Databricks App"
     }
   ],
   "nodes": [
@@ -185,6 +242,92 @@
           "brief-spec & whyloom validate"
         ],
         "evidence_path": "delivery-graph/demands/DEM-001/evidence/NODE-004/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-005",
+      "title": "Criar UC Metric View YAML 1.1 e DABs SQL Job (L1)",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-005"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "validate metric view + DABs strict"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-002/evidence/NODE-005/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-006",
+      "title": "Provar paridade numerica DAX vs UC Metric View (L2)",
+      "type": "test",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-006"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "metric_parity.py + pytest"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-002/evidence/NODE-006/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-007",
+      "title": "Construir Databricks App React migrado do Power BI (L2)",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-007"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "tsc --noEmit && vite build"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-002/evidence/NODE-007/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-008",
+      "title": "Fechar IW-002, Outcome Brief e Status Semanal (DEM-002)",
+      "type": "review",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-005",
+        "REQ-006",
+        "REQ-007"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "validate_contract + dge validate"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-002/evidence/NODE-008/"
       },
       "sync": {
         "linear_issue_id": null,

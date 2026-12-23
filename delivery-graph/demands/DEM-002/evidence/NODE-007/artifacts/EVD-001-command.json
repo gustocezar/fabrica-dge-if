@@ -1,0 +1,13 @@
+{
+  "kind": "command",
+  "command": [
+    "node",
+    "--check",
+    "apps/orders_bi_app/server/index.mjs"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "",
+  "created_at": "2026-12-23T03:53:22.871Z",
+  "artifacts": []
+}

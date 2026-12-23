@@ -1,0 +1,20 @@
+{
+  "node_id": "NODE-006",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": ".venv/bin/python src/databricks_factory/metrics/metric_parity.py --repo-root . passed",
+      "satisfies": "metric_parity.py + pytest",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        ".venv/bin/python",
+        "src/databricks_factory/metrics/metric_parity.py",
+        "--repo-root",
+        "."
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-23T03:53:22.269Z"
+    }
+  ]
+}
