@@ -1,0 +1,329 @@
+{
+  "@context": {
+    "schema": "https://schema.org/",
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "dbx": "https://databricks.com/ns/unity-catalog#",
+    "name": "schema:name",
+    "description": "schema:description"
+  },
+  "@id": "dbx:ontology/commercial-orders",
+  "@type": "dcat:Catalog",
+  "name": "Enterprise Data Ontology — commercial-orders",
+  "dbx:ontologyVersion": "1.0.0",
+  "dbx:metricViewSource": "main.orders_medallion_dev.orders_executive_metrics",
+  "dbx:genieReadinessScore": 100,
+  "dbx:entities": [
+    {
+      "id": "Order",
+      "display_name": "Pedido Comercial",
+      "uc_table": "main.orders_medallion_dev.silver_orders_clean",
+      "grain": "1 linha por order_id único validado",
+      "primary_key": "order_id",
+      "pii_classification": "pseudonymized-sha256",
+      "description": "Transação comercial limpa, deduplicada e validada via SDP expectations.",
+      "synonyms": [
+        "pedido",
+        "pedidos",
+        "ordem",
+        "venda",
+        "transação",
+        "orders"
+      ],
+      "attributes": [
+        {
+          "name": "order_id",
+          "role": "primary_key",
+          "pii": false
+        },
+        {
+          "name": "order_date",
+          "role": "foreign_key",
+          "references": "FiscalCalendar.order_date"
+        },
+        {
+          "name": "currency",
+          "role": "business_attribute",
+          "values": [
+            "BRL",
+            "USD",
+            "MXN"
+          ]
+        },
+        {
+          "name": "status",
+          "role": "lifecycle_state",
+          "values": [
+            "COMPLETED",
+            "CANCELLED",
+            "REFUNDED"
+          ]
+        },
+        {
+          "name": "gross_amount",
+          "role": "atomic_measure_base"
+        },
+        {
+          "name": "discount_amount",
+          "role": "atomic_measure_base"
+        },
+        {
+          "name": "net_amount",
+          "role": "atomic_measure_base"
+        },
+        {
+          "name": "customer_email_hash",
+          "role": "foreign_key",
+          "references": "Customer.customer_email_hash",
+          "pii": true,
+          "masking_rule": "SHA-256 aplicado em trânsito; coluna raw customer_email descartada."
+        }
+      ]
+    },
+    {
+      "id": "Customer",
+      "display_name": "Cliente (Pseudonimizado LGPD)",
+      "uc_table": "main.orders_medallion_dev.silver_orders_clean",
+      "grain": "1 identidade pseudonimizada por customer_email_hash",
+      "primary_key": "customer_email_hash",
+      "pii_classification": "restricted-hashed-lgpd",
+      "description": "Identidade de cliente protegida por hash SHA-256 em conformidade LGPD.",
+      "synonyms": [
+        "cliente",
+        "clientes",
+        "comprador",
+        "consumidor",
+        "customer"
+      ],
+      "attributes": [
+        {
+          "name": "customer_email_hash",
+          "role": "primary_key",
+          "pii": true
+        }
+      ]
+    },
+    {
+      "id": "Geography",
+      "display_name": "País / Mercado",
+      "uc_table": "main.orders_medallion_dev.gold_orders_daily",
+      "grain": "1 mercado ISO-2 por country_code",
+      "primary_key": "country_code",
+      "pii_classification": "public-reference",
+      "description": "Dimensão geográfica derivada da moeda (BRL→BR, USD→US, MXN→MX).",
+      "synonyms": [
+        "país",
+        "países",
+        "mercado",
+        "região",
+        "country",
+        "brasil",
+        "estados unidos",
+        "méxico"
+      ],
+      "value_aliases": {
+        "BR": [
+          "br",
+          "brasil",
+          "brazil"
+        ],
+        "US": [
+          "us",
+          "usa",
+          "eua",
+          "estados unidos",
+          "united states"
+        ],
+        "MX": [
+          "mx",
+          "méxico",
+          "mexico"
+        ]
+      }
+    },
+    {
+      "id": "FiscalCalendar",
+      "display_name": "Calendário Fiscal",
+      "uc_table": "main.orders_medallion_dev.gold_orders_daily",
+      "grain": "1 dia de calendário por order_date",
+      "primary_key": "order_date",
+      "pii_classification": "public-reference",
+      "description": "Eixo temporal canônico usado em Time Intelligence (YTD) no Power BI e na UC Metric View.",
+      "synonyms": [
+        "data",
+        "calendário",
+        "ano",
+        "ano fiscal",
+        "período",
+        "ytd",
+        "acumulado no ano"
+      ]
+    },
+    {
+      "id": "ExecutiveOrdersSummary",
+      "display_name": "Resumo Executivo de Pedidos (Gold)",
+      "uc_table": "main.orders_medallion_dev.gold_orders_daily",
+      "grain": "1 linha por order_date × country_code (somente pedidos COMPLETED)",
+      "primary_key": "order_date,country_code",
+      "pii_classification": "internal-financial",
+      "description": "Materialized View Gold que alimenta diretamente a UC Metric View e o Power BI.",
+      "synonyms": [
+        "gold",
+        "resumo executivo",
+        "fechamento diário",
+        "receita diária"
+      ]
+    }
+  ],
+  "dbx:relationships": [
+    {
+      "id": "REL_ORDER_CUSTOMER",
+      "from_entity": "Order",
+      "to_entity": "Customer",
+      "cardinality": "many_to_one",
+      "join_on": "Order.customer_email_hash = Customer.customer_email_hash",
+      "semantic_meaning": "Cada pedido pertence a uma identidade pseudonimizada de cliente."
+    },
+    {
+      "id": "REL_ORDER_GEOGRAPHY",
+      "from_entity": "ExecutiveOrdersSummary",
+      "to_entity": "Geography",
+      "cardinality": "many_to_one",
+      "join_on": "ExecutiveOrdersSummary.country_code = Geography.country_code",
+      "semantic_meaning": "Cada agregado executivo pertence a um país/mercado ISO-2."
+    },
+    {
+      "id": "REL_ORDER_CALENDAR",
+      "from_entity": "ExecutiveOrdersSummary",
+      "to_entity": "FiscalCalendar",
+      "cardinality": "many_to_one",
+      "join_on": "ExecutiveOrdersSummary.order_date = FiscalCalendar.order_date",
+      "semantic_meaning": "Cada agregado executivo ancora-se em uma data do calendário fiscal."
+    }
+  ],
+  "dbx:businessGlossary": [
+    {
+      "metric": "Gross Revenue",
+      "pt_name": "Receita Bruta",
+      "unit": "currency",
+      "owner": "finance-analytics",
+      "definition": "Soma do valor bruto dos pedidos concluídos antes de descontos.",
+      "synonyms": [
+        "receita bruta",
+        "faturamento bruto",
+        "gross revenue",
+        "valor bruto",
+        "vendas brutas"
+      ]
+    },
+    {
+      "metric": "Net Revenue",
+      "pt_name": "Receita Líquida",
+      "unit": "currency",
+      "owner": "finance-analytics",
+      "definition": "Soma do valor líquido dos pedidos concluídos após descontos.",
+      "synonyms": [
+        "receita líquida",
+        "receita liquida",
+        "faturamento líquido",
+        "faturamento",
+        "net revenue",
+        "net sales",
+        "receita"
+      ]
+    },
+    {
+      "metric": "Completed Orders",
+      "pt_name": "Pedidos Concluídos",
+      "unit": "integer",
+      "owner": "commercial-ops",
+      "definition": "Contagem de pedidos com status COMPLETED (exclui CANCELLED e REFUNDED).",
+      "synonyms": [
+        "pedidos concluídos",
+        "pedidos",
+        "volume de pedidos",
+        "quantidade de pedidos",
+        "completed orders",
+        "orders"
+      ]
+    },
+    {
+      "metric": "Average Ticket",
+      "pt_name": "Ticket Médio Líquido",
+      "unit": "currency",
+      "owner": "commercial-ops",
+      "definition": "Razão composável entre Receita Líquida e Pedidos Concluídos.",
+      "synonyms": [
+        "ticket médio",
+        "ticket medio",
+        "average ticket",
+        "valor médio por pedido"
+      ]
+    },
+    {
+      "metric": "Net Margin %",
+      "pt_name": "Margem Líquida %",
+      "unit": "percentage",
+      "owner": "finance-analytics",
+      "definition": "Percentual da receita bruta preservada após descontos (Net Revenue / Gross Revenue).",
+      "synonyms": [
+        "margem líquida",
+        "margem liquida",
+        "margem",
+        "rentabilidade",
+        "net margin"
+      ]
+    },
+    {
+      "metric": "Net Revenue YTD",
+      "pt_name": "Receita Líquida Acumulada no Ano (YTD)",
+      "unit": "currency",
+      "owner": "finance-analytics",
+      "definition": "Acumulado de receita líquida dentro do ano fiscal corrente, reiniciando em 01/Jan.",
+      "synonyms": [
+        "ytd",
+        "acumulado no ano",
+        "receita acumulada",
+        "net revenue ytd"
+      ]
+    },
+    {
+      "metric": "Discount Amount",
+      "pt_name": "Total de Descontos",
+      "unit": "currency",
+      "owner": "pricing-governance",
+      "definition": "Diferença composável entre Receita Bruta e Receita Líquida.",
+      "synonyms": [
+        "desconto",
+        "descontos",
+        "total de descontos",
+        "abatimento",
+        "discount amount"
+      ]
+    },
+    {
+      "metric": "Discount Rate %",
+      "pt_name": "Taxa de Desconto %",
+      "unit": "percentage",
+      "owner": "pricing-governance",
+      "definition": "Percentual médio de desconto concedido sobre a Receita Bruta.",
+      "synonyms": [
+        "taxa de desconto",
+        "percentual de desconto",
+        "discount rate",
+        "% desconto"
+      ]
+    },
+    {
+      "metric": "Gross Ticket",
+      "pt_name": "Ticket Médio Bruto",
+      "unit": "currency",
+      "owner": "pricing-governance",
+      "definition": "Razão composável entre Receita Bruta e Pedidos Concluídos antes de descontos.",
+      "synonyms": [
+        "ticket bruto",
+        "ticket médio bruto",
+        "gross ticket"
+      ]
+    }
+  ]
+}

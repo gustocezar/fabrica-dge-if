@@ -241,6 +241,7 @@ function runAction(action) {
     'pbi-parity': [py, ['src/databricks_factory/metrics/metric_parity.py', '--repo-root', '.']],
     'reconcile-4way': [py, ['scripts/bi-e2e-reconciliation.py', 'reconcile', '--repo-root', '.']],
     'sync-metrics': [py, ['scripts/bi-e2e-reconciliation.py', 'sync-metrics', '--repo-root', '.']],
+    'ontology-validate': [py, ['scripts/ontology-engine.py', 'validate', '--repo-root', '.']],
     'finops-gate': [py, ['src/databricks_factory/finops/finops_gate.py', '--repo-root', '.', '--budget', 'src/databricks_factory/contracts/finops_budget.yaml']],
     'spec-validate': [py, ['scripts/validate-factory-spec.py']],
     'dq-gate': [py, ['src/databricks_factory/quality/dq_runner.py', '--contract', 'src/databricks_factory/contracts/orders_contract.yaml']],
@@ -350,6 +351,33 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, out);
     } catch (err) {
       return sendJson(res, 400, { ok: false, stderr: String(err?.message || err) });
+    }
+  }
+
+  if (req.method === 'GET' && p === '/api/ontology/summary') {
+    try {
+      const py = resolvePythonBin();
+      const val = JSON.parse(execFileSync(py, ['scripts/ontology-engine.py', 'validate', '--repo-root', '.'], { cwd: REPO_ROOT, encoding: 'utf-8' }));
+      const jldPath = join(REPO_ROOT, 'ontology', 'orders_ontology.jsonld');
+      const jld = existsSync(jldPath) ? JSON.parse(readFileSync(jldPath, 'utf-8')) : {};
+      return sendJson(res, 200, { ok: val.ok, readiness: val, entities: jld['dbx:entities'] || [], glossary: jld['dbx:businessGlossary'] || [] });
+    } catch (err) {
+      return sendJson(res, 500, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/ontology/resolve') {
+    try {
+      const raw = (await readBodyBuffer(req, 50_000)).toString('utf-8');
+      const { query } = raw ? JSON.parse(raw) : {};
+      const py = resolvePythonBin();
+      const out = execFileSync(py, ['scripts/ontology-engine.py', 'resolve', '--repo-root', '.', '--query', String(query || 'receita líquida por país').slice(0, 300)], {
+        cwd: REPO_ROOT,
+        encoding: 'utf-8',
+      });
+      return sendJson(res, 200, JSON.parse(out));
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
     }
   }
 

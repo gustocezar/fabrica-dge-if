@@ -73,6 +73,10 @@ stages:
             displayName: "L2 — Autonomous 4-Way BI Reconciliation (Power BI ↔ UC Metric View ↔ React ↔ HTML)"
 
           - script: |
+              python scripts/ontology-engine.py validate --repo-root .
+            displayName: "L2 — Ontology Layer & Databricks Genie Readiness (100/100)"
+
+          - script: |
               PYTHONPATH=src pytest -v
             displayName: "L2 — Run Full Unit & Integration Test Suite"
 

@@ -1,0 +1,89 @@
+{
+  "space_name": "Orders Executive — Ontologia Governada (Metric View)",
+  "domain": "commercial-orders",
+  "tables_and_metric_views": [
+    "main.orders_medallion_dev.orders_executive_metrics"
+  ],
+  "general_instructions": [
+    "Use exclusivamente a Unity Catalog Metric View `main.orders_medallion_dev.orders_executive_metrics` com `MEASURE(...)` para responder perguntas de receita, descontos, margem e pedidos.",
+    "Nunca recalcule razões médias com AVG(); utilize sempre `MEASURE(\\`Average Ticket\\`)`, `MEASURE(\\`Gross Ticket\\`)`, `MEASURE(\\`Net Margin %\\`)` e `MEASURE(\\`Discount Rate %\\`)`.",
+    "Pedidos cancelados ou estornados (CANCELLED/REFUNDED) já foram excluídos na Gold; PII de clientes está pseudonimizado em SHA-256."
+  ],
+  "synonym_dictionary": {
+    "Gross Revenue": [
+      "receita bruta",
+      "faturamento bruto",
+      "gross revenue",
+      "valor bruto",
+      "vendas brutas"
+    ],
+    "Net Revenue": [
+      "receita líquida",
+      "receita liquida",
+      "faturamento líquido",
+      "faturamento",
+      "net revenue",
+      "net sales",
+      "receita"
+    ],
+    "Completed Orders": [
+      "pedidos concluídos",
+      "pedidos",
+      "volume de pedidos",
+      "quantidade de pedidos",
+      "completed orders",
+      "orders"
+    ],
+    "Average Ticket": [
+      "ticket médio",
+      "ticket medio",
+      "average ticket",
+      "valor médio por pedido"
+    ],
+    "Net Margin %": [
+      "margem líquida",
+      "margem liquida",
+      "margem",
+      "rentabilidade",
+      "net margin"
+    ],
+    "Net Revenue YTD": [
+      "ytd",
+      "acumulado no ano",
+      "receita acumulada",
+      "net revenue ytd"
+    ],
+    "Discount Amount": [
+      "desconto",
+      "descontos",
+      "total de descontos",
+      "abatimento",
+      "discount amount"
+    ],
+    "Discount Rate %": [
+      "taxa de desconto",
+      "percentual de desconto",
+      "discount rate",
+      "% desconto"
+    ],
+    "Gross Ticket": [
+      "ticket bruto",
+      "ticket médio bruto",
+      "gross ticket"
+    ]
+  },
+  "certified_questions": [
+    {
+      "question": "Qual foi a receita líquida, desconto total e margem líquida por país?",
+      "sql": "SELECT `Country Code`, MEASURE(`Net Revenue`) AS net_revenue, MEASURE(`Discount Amount`) AS discount_amount, ROUND(MEASURE(`Net Margin %`) * 100, 2) AS net_margin_pct FROM main.orders_medallion_dev.orders_executive_metrics GROUP BY ALL ORDER BY net_revenue DESC"
+    },
+    {
+      "question": "Qual o ticket médio líquido e bruto no Brasil em 2026?",
+      "sql": "SELECT `Country Code`, ROUND(MEASURE(`Average Ticket`), 2) AS avg_ticket, ROUND(MEASURE(`Gross Ticket`), 2) AS gross_ticket, MEASURE(`Completed Orders`) AS orders FROM main.orders_medallion_dev.orders_executive_metrics WHERE `Country Code` = 'BR' AND `Order Year` = 2026 GROUP BY ALL"
+    },
+    {
+      "question": "Como evoluiu a receita líquida acumulada no ano (YTD) por data?",
+      "sql": "SELECT `Order Year`, `Order Date`, MEASURE(`Net Revenue`) AS net_revenue, MEASURE(`Net Revenue YTD`) AS net_revenue_ytd FROM main.orders_medallion_dev.orders_executive_metrics GROUP BY ALL ORDER BY `Order Date`"
+    }
+  ]
+}
