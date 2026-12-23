@@ -1,4 +1,4 @@
-# Azure DevOps CI/CD Pipeline — Fábrica Agêntica DGE-IF (Databricks + FinOps)
+# Azure DevOps CI/CD Pipeline — Fábrica Agêntica DGE-IF (Databricks + FinOps + Power BI-as-Code)
 # Follows WIF (Workload Identity Federation) / Service Connection best practices (zero hardcoded PATs).
 
 trigger:
@@ -20,10 +20,10 @@ variables:
 
 stages:
   - stage: Validate_L1_L2_And_FinOps
-    displayName: "Stage 1 — Provas L1/L2, Governança DGE-IF & FinOps Gate"
+    displayName: "Stage 1 — Provas L1/L2, Spec, Archflow, Power BI & FinOps Gates"
     jobs:
       - job: QualityAndGovernanceGate
-        displayName: "DGE, Whyloom, Pytest, DQ, FinOps & Secrets Gate"
+        displayName: "DGE, Spec, Archflow, Power BI, Pytest, DQ, FinOps & Secrets"
         steps:
           - task: UsePythonVersion@0
             displayName: "Setup Python $(PYTHON_VERSION)"
@@ -45,8 +45,24 @@ stages:
             displayName: "L1 — Validate Delivery Graph (graph.json)"
 
           - script: |
+              python scripts/validate-factory-spec.py
+            displayName: "L1 — Validate Factory Spec Blueprint (v1.6.0)"
+
+          - script: |
+              python scripts/validate-archflow-versioning.py
+            displayName: "L1 — Archflow Overwrite Protection Guard"
+
+          - script: |
+              python scripts/intake-inventory.py scan
+            displayName: "L1 — Raw Intake Incremental Inventory Check"
+
+          - script: |
+              python scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive --strict
+            displayName: "L1 — Power BI-as-Code Gate (PBIP + TMDL + PBIR 2.15)"
+
+          - script: |
               PYTHONPATH=src pytest -v
-            displayName: "L2 — Run Medallion & FinOps Unit Tests"
+            displayName: "L2 — Run Full Unit & Integration Test Suite"
 
           - script: |
               PYTHONPATH=src python src/databricks_factory/quality/dq_runner.py \
