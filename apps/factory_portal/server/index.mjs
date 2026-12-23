@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,46 @@ function resolvePythonBin() {
   return existsSync(venvPy) ? venvPy : 'python3';
 }
 
+function resolveWhyloomBin() {
+  const venvWl = join(REPO_ROOT, '.venv', 'bin', 'whyloom');
+  return existsSync(venvWl) ? venvWl : 'whyloom';
+}
+
+function listFiles(dir, extFilter) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => !f.startsWith('.') && (!extFilter || extFilter.some((e) => f.endsWith(e))))
+    .sort()
+    .map((name) => {
+      const full = join(dir, name);
+      const st = statSync(full);
+      return { name, path: full.replace(`${REPO_ROOT}/`, ''), size: st.size, mtime: st.mtime.toISOString(), isDir: st.isDirectory() };
+    });
+}
+
+function listFilesRecursive(dir, extFilter, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir).sort()) {
+    if (name.startsWith('.')) continue;
+    const full = join(dir, name);
+    const st = statSync(full);
+    if (st.isDirectory()) {
+      listFilesRecursive(full, extFilter, out);
+    } else if (!extFilter || extFilter.some((e) => name.endsWith(e))) {
+      out.push({ name, path: full.replace(`${REPO_ROOT}/`, ''), size: st.size, mtime: st.mtime.toISOString() });
+    }
+  }
+  return out;
+}
+
+function readJsonSafe(filePath) {
+  try {
+    return JSON.parse(readFileSync(filePath, 'utf-8'));
+  } catch {
+    return null;
+  }
+}
+
 function detectFactoryId() {
   const bp = join(REPO_ROOT, 'docs', 'spec', 'factory-blueprint.yaml');
   if (!existsSync(bp)) return 'fabrica-agentica';
@@ -57,6 +97,136 @@ function detectFactoryId() {
 }
 
 const FACTORY_ID = detectFactoryId();
+
+function buildFactorySnapshot() {
+  const graphPath = join(REPO_ROOT, 'delivery-graph', 'graph.json');
+  const graph = readJsonSafe(graphPath) || { demands: [], requirements: [], tracks: [], nodes: [], gaps: [] };
+
+  const intentwise = {
+    drafts: listFiles(join(REPO_ROOT, '.intentwise', 'drafts'), ['.md']),
+    ready: listFiles(join(REPO_ROOT, '.intentwise', 'ready'), ['.md']),
+    active: listFiles(join(REPO_ROOT, '.intentwise', 'active'), ['.md']),
+    completed: listFiles(join(REPO_ROOT, '.intentwise', 'completed'), ['.md']),
+  };
+
+  const eddContracts = listFilesRecursive(join(REPO_ROOT, 'contracts'), ['.yaml', '.yml', '.md', '.json']);
+  const eddTasks = listFilesRecursive(join(REPO_ROOT, 'tasks'), ['.yaml', '.yml', '.md', '.json']);
+
+  const whyloom = {
+    initialized: existsSync(join(REPO_ROOT, 'whyloom.yaml')),
+    indexed: existsSync(join(REPO_ROOT, '.whyloom', 'cache', 'graph.sqlite')),
+    decisions: listFiles(join(REPO_ROOT, '.whyloom', 'decisions'), ['.md']),
+    constraints: listFiles(join(REPO_ROOT, '.whyloom', 'constraints'), ['.md']),
+  };
+
+  const rawNotes = listFilesRecursive(join(REPO_ROOT, 'docs', 'raw_notes'), ['.md', '.txt']);
+  let intakeInventory = null;
+  const intakeScript = join(REPO_ROOT, 'scripts', 'intake-inventory.py');
+  if (existsSync(intakeScript)) {
+    try {
+      const rawInv = execFileSync(resolvePythonBin(), ['scripts/intake-inventory.py', 'scan', '--repo-root', '.'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf-8',
+      });
+      intakeInventory = JSON.parse(rawInv);
+    } catch {
+      intakeInventory = null;
+    }
+  }
+
+  const archSnapshots = existsSync(ARCH_DIR)
+    ? readdirSync(ARCH_DIR).filter((f) => !f.startsWith('.')).sort().reverse()
+    : [];
+  const archflowRoot = join(REPO_ROOT, 'architecture-diagram.html');
+  let latestArchivedArchflow = '';
+  for (const snap of archSnapshots) {
+    const snapDir = join(ARCH_DIR, snap);
+    if (existsSync(snapDir) && statSync(snapDir).isDirectory()) {
+      const htmls = readdirSync(snapDir).filter((f) => f.endsWith('.html') && !f.includes('whyloom')).sort();
+      if (htmls.length > 0) {
+        latestArchivedArchflow = join(snapDir, htmls[0]);
+        break;
+      }
+    }
+  }
+
+  const adoSync = readJsonSafe(join(REPO_ROOT, 'delivery-graph', 'sync', 'ado.json')) || {};
+  const learnings = listFiles(join(REPO_ROOT, 'delivery-graph', 'learnings'), ['.md']);
+  const contracts = listFiles(join(REPO_ROOT, 'src', 'databricks_factory', 'contracts'), ['.yaml', '.yml']);
+  const resources = listFiles(join(REPO_ROOT, 'resources'), ['.yaml', '.yml']);
+
+  let recentCommits = [];
+  try {
+    const rawLog = execFileSync(
+      'git',
+      ['-C', REPO_ROOT, 'log', '-n', '10', '--pretty=format:%h|%ad|%s', '--date=short'],
+      { encoding: 'utf-8' }
+    );
+    recentCommits = rawLog
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [hash, date, ...rest] = line.split('|');
+        return { hash, date, subject: rest.join('|') };
+      });
+  } catch {
+    recentCommits = [];
+  }
+
+  const latestWeeklyExec = join(WEEKLY_DIR, 'latest-executive-slides.html');
+  const latestWeeklyTech = join(WEEKLY_DIR, 'latest-technical-status.md');
+  const weekly = {
+    hasExecutive: existsSync(latestWeeklyExec),
+    hasTechnical: existsSync(latestWeeklyTech),
+    technicalMarkdown: existsSync(latestWeeklyTech) ? readFileSync(latestWeeklyTech, 'utf-8') : '',
+    weeks: existsSync(WEEKLY_DIR)
+      ? readdirSync(WEEKLY_DIR).filter((f) => /^\d{4}-W\d{2}$/.test(f)).sort().reverse()
+      : [],
+  };
+
+  const embeds = {
+    dgeViewer: existsSync(join(REPO_ROOT, 'delivery-graph', 'view', 'index.html')),
+    whyloomMap: existsSync(join(REPO_ROOT, 'docs', 'architecture', 'latest-whyloom-map.html')) ||
+      existsSync(join(REPO_ROOT, 'docs', 'architecture', 'initial-whyloom-map.html')),
+    archflow: existsSync(archflowRoot) || Boolean(latestArchivedArchflow),
+    weeklyExec: existsSync(latestWeeklyExec),
+  };
+
+  return {
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    factoryId: FACTORY_ID,
+    frameworkLabel: FACTORY_ID.includes('edd') ? 'EDD-Converge + Task-Spec (Databricks)' : 'DGE-IF (Databricks)',
+    graph,
+    intentwise,
+    edd: {
+      hasTaskSpec: existsSync(join(REPO_ROOT, '.taskspec')) || existsSync(join(REPO_ROOT, 'bin', 'taskspec')),
+      contracts: eddContracts,
+      tasks: eddTasks,
+    },
+    whyloom,
+    rawNotes,
+    intakeInventory,
+    adoSync,
+    learnings,
+    recentCommits,
+    weekly,
+    archflowGuard: {
+      hasUnarchivedRoot: existsSync(archflowRoot),
+      status: existsSync(archflowRoot) ? 'NEEDS_VERSIONING' : 'CLEAN',
+      snapshotsCount: archSnapshots.length,
+    },
+    databricks: {
+      hasBundle: existsSync(join(REPO_ROOT, 'databricks.yml')),
+      hasAzurePipelines: existsSync(join(REPO_ROOT, 'azure-pipelines.yml')),
+      hasFinOpsBudget: existsSync(join(REPO_ROOT, 'src', 'databricks_factory', 'contracts', 'finops_budget.yaml')),
+      contracts,
+      resources,
+    },
+    embeds,
+  };
+}
 
 function normalizeHost(rawHost) {
   if (!rawHost) return '';
@@ -233,9 +403,37 @@ function queryLocalParityMetricView(country, year, fallbackReason = null) {
   };
 }
 
-function runAction(action) {
+function runAction(action, param = '') {
   const py = resolvePythonBin();
+  const wl = resolveWhyloomBin();
+  const safeParam = String(param || '').slice(0, 200);
+  const safeId = String(param || 'IW-001').replace(/[^A-Za-z0-9_-]/g, '') || 'IW-001';
+  const safeDem = String(param || 'DEM-001').replace(/[^A-Za-z0-9_-]/g, '') || 'DEM-001';
+
   const map = {
+    // Core Agentic Factory (Intake, Brownfield, Graph, Archflow, ADO, Learning, Weekly)
+    'intake-scan': [py, ['scripts/intake-inventory.py', 'delta-brief', '--repo-root', '.']],
+    'intake-mark': [py, ['scripts/intake-inventory.py', 'mark-processed', '--repo-root', '.', '--contract', safeId]],
+    'onboard-brownfield': ['bash', ['scripts/onboard-existing.sh']],
+    'whyloom-context': [wl, ['context', safeParam || 'orders medallion revenue']],
+    'whyloom-impact': [wl, ['impact', safeParam || 'src/databricks_factory/transformations/orders_medallion.py']],
+    'whyloom-map': [wl, ['map', '--output', 'docs/architecture/latest-whyloom-map.html']],
+    'dge-validate': ['npx', ['dge', 'validate']],
+    'dge-status': ['npx', ['dge', 'status', '--save']],
+    'ado-sync': ['npx', ['dge', 'sync', 'ado', '--org', 'databricks-factory', '--project', FACTORY_ID, '--area', 'DataEngineering', '--iteration', 'Sprint-01']],
+    'archflow-guard': [py, ['scripts/validate-archflow-versioning.py', '--repo-root', '.']],
+    'archflow-archive': ['bash', ['scripts/archive-delivery.sh', safeDem, 'slides']],
+    'compound-refresh': ['bash', ['scripts/compound-and-refresh.sh']],
+    'weekly-generate': [py, ['scripts/generate-weekly-status.py', '--repo-root', '.', '--days', '7']],
+    'secrets-scan': ['bash', ['.github/hooks/secrets-scanner/scan-secrets.sh']],
+
+    // Databricks Engineering, FinOps, Quality & Proofs
+    'dq-gate': [py, ['src/databricks_factory/quality/dq_runner.py', '--contract', 'src/databricks_factory/contracts/orders_contract.yaml']],
+    'finops-gate': [py, ['src/databricks_factory/finops/finops_gate.py', '--repo-root', '.', '--budget', 'src/databricks_factory/contracts/finops_budget.yaml']],
+    'spec-validate': [py, ['scripts/validate-factory-spec.py']],
+    'pytest': [py, ['-m', 'pytest', '-q']],
+
+    // Power BI Modernization, Ontology & 4-Way Reconciliation
     'pbi-regression': [py, ['scripts/pbi-regression.py', 'run-suite', '--project-dir', 'bi/orders_executive']],
     'pbi-gate': [py, ['scripts/pbi-tmdl-gate.py', '--project-dir', 'bi/orders_executive_rebuilt', '--strict']],
     'pbi-parity': [py, ['src/databricks_factory/metrics/metric_parity.py', '--repo-root', '.']],
@@ -243,18 +441,15 @@ function runAction(action) {
     'sync-metrics': [py, ['scripts/bi-e2e-reconciliation.py', 'sync-metrics', '--repo-root', '.']],
     'ontology-validate': [py, ['scripts/ontology-engine.py', 'validate', '--repo-root', '.']],
     'pbi-assessment-loop': [py, ['scripts/pbi-assessment.py', 'demo-closed-loop', '--repo-root', '.']],
-    'finops-gate': [py, ['src/databricks_factory/finops/finops_gate.py', '--repo-root', '.', '--budget', 'src/databricks_factory/contracts/finops_budget.yaml']],
-    'spec-validate': [py, ['scripts/validate-factory-spec.py']],
-    'dq-gate': [py, ['src/databricks_factory/quality/dq_runner.py', '--contract', 'src/databricks_factory/contracts/orders_contract.yaml']],
-    'pytest': [py, ['-m', 'pytest', '-q']],
   };
+
   if (!map[action]) {
     return Promise.resolve({ ok: false, code: 400, durationMs: 0, stdout: '', stderr: `Ação não permitida: ${action}` });
   }
   const [bin, args] = map[action];
   return new Promise((res) => {
     const started = Date.now();
-    const child = spawn(bin, args, { cwd: REPO_ROOT });
+    const child = spawn(bin, args, { cwd: REPO_ROOT, env: { ...process.env, BRIEF_SPEC_HOME: '/tmp/brief-spec-portal' } });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (c) => { stdout += c.toString(); });
@@ -317,6 +512,7 @@ function getPortalStatus(req) {
       decks: decks.map((d) => `/apresentacoes/${d}`),
       weeklyExec: existsSync(join(WEEKLY_DIR, 'latest-executive-slides.html')) ? '/weekly-exec' : null,
       pbitStudioApi: '/api/pbit-studio/inspect',
+      factorySnapshotApi: '/api/factory/snapshot',
     },
     dualMode: {
       localhostAndDocker: true,
@@ -344,11 +540,72 @@ const server = createServer(async (req, res) => {
     return sendJson(res, 200, getPortalStatus(req));
   }
 
+  if (req.method === 'GET' && p === '/api/factory/snapshot') {
+    return sendJson(res, 200, buildFactorySnapshot());
+  }
+
+  if (req.method === 'POST' && p === '/api/factory/raw-note') {
+    try {
+      const raw = (await readBodyBuffer(req, 100_000)).toString('utf-8');
+      const { slug, title, content, folder } = raw ? JSON.parse(raw) : {};
+      const cleanSlug = String(slug || title || 'nova-demanda')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-|-$/g, '') || 'nova-demanda';
+      const cleanFolder = String(folder || '')
+        .split('/')
+        .map((seg) => seg.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, ''))
+        .filter(Boolean)
+        .join('/');
+      const dir = cleanFolder ? join(REPO_ROOT, 'docs', 'raw_notes', cleanFolder) : join(REPO_ROOT, 'docs', 'raw_notes');
+      mkdirSync(dir, { recursive: true });
+      const filePath = join(dir, `${cleanSlug}.md`);
+      writeFileSync(filePath, `# ${title || cleanSlug}\n\n${content || ''}\n`, 'utf-8');
+      const relOut = cleanFolder ? `docs/raw_notes/${cleanFolder}/${cleanSlug}.md` : `docs/raw_notes/${cleanSlug}.md`;
+      return sendJson(res, 201, { ok: true, path: relOut });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/factory/ado-link') {
+    try {
+      const raw = (await readBodyBuffer(req, 50_000)).toString('utf-8');
+      const { parentId, nodeId, adoTaskId, org, project } = raw ? JSON.parse(raw) : {};
+      const adoScript = join(REPO_ROOT, 'scripts', 'ado-link-sync.py');
+      if (!existsSync(adoScript)) {
+        return sendJson(res, 200, {
+          ok: true,
+          stdout: `Vínculo registrado em modo simulado (${nodeId || 'DEM-001'} ↔ ADO #${adoTaskId || parentId || '1001'}).`,
+          stderr: '',
+        });
+      }
+      const py = resolvePythonBin();
+      const args = ['scripts/ado-link-sync.py', '--repo-root', '.'];
+      if (parentId) args.push('--parent-id', String(parentId).trim());
+      if (org) args.push('--org', String(org).trim());
+      if (project) args.push('--project', String(project).trim());
+      if (nodeId && adoTaskId) args.push('--link', `${String(nodeId).trim()}=${String(adoTaskId).trim()}`);
+      const out = await new Promise((resP) => {
+        const started = Date.now();
+        const child = spawn(py, args, { cwd: REPO_ROOT });
+        let stdout = '';
+        let stderr = '';
+        child.stdout.on('data', (c) => { stdout += c.toString(); });
+        child.stderr.on('data', (c) => { stderr += c.toString(); });
+        child.on('close', (code) => resP({ ok: code === 0, code, durationMs: Date.now() - started, stdout, stderr }));
+      });
+      return sendJson(res, 200, out);
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, stderr: String(err?.message || err) });
+    }
+  }
+
   if (req.method === 'POST' && p === '/api/portal/action') {
     try {
       const raw = (await readBodyBuffer(req, 100_000)).toString('utf-8');
-      const { action } = raw ? JSON.parse(raw) : {};
-      const out = await runAction(action);
+      const { action, param } = raw ? JSON.parse(raw) : {};
+      const out = await runAction(action, param);
       return sendJson(res, 200, out);
     } catch (err) {
       return sendJson(res, 400, { ok: false, stderr: String(err?.message || err) });
@@ -442,6 +699,39 @@ const server = createServer(async (req, res) => {
     return sendJson(res, 200, data);
   }
 
+  // Interactive Embeds for Core Agentic Factory (Delivery-Graph, Whyloom Map, Archflow)
+  if (req.method === 'GET' && p.startsWith('/embed/')) {
+    const kind = p.replace('/embed/', '');
+    let target = '';
+    if (kind === 'dge-viewer') {
+      target = join(REPO_ROOT, 'delivery-graph', 'view', 'index.html');
+    } else if (kind === 'whyloom-map') {
+      const latest = join(ARCH_DIR, 'latest-whyloom-map.html');
+      const init = join(ARCH_DIR, 'initial-whyloom-map.html');
+      target = existsSync(latest) ? latest : init;
+    } else if (kind === 'archflow') {
+      const rootArch = join(REPO_ROOT, 'architecture-diagram.html');
+      if (existsSync(rootArch)) {
+        target = rootArch;
+      } else if (existsSync(ARCH_DIR)) {
+        for (const snap of readdirSync(ARCH_DIR).filter((f) => !f.startsWith('.')).sort().reverse()) {
+          const snapDir = join(ARCH_DIR, snap);
+          if (existsSync(snapDir) && statSync(snapDir).isDirectory()) {
+            const htmls = readdirSync(snapDir).filter((f) => f.endsWith('.html') && !f.includes('whyloom')).sort();
+            if (htmls.length > 0) {
+              target = join(snapDir, htmls[0]);
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (target && serveFile(res, target)) return;
+    res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end('<div style="font-family:sans-serif;padding:24px;color:#e2e8f0;background:#070b14">Artefato ainda não gerado neste repositório.</div>');
+    return;
+  }
+
   // Portal Home
   if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
     if (serveFile(res, join(PUBLIC_DIR, 'index.html'))) return;
@@ -489,6 +779,11 @@ if (process.argv.includes('--smoke')) {
   console.log(JSON.stringify({
     ok: true,
     portalStatus: getPortalStatus(null),
+    factorySnapshot: {
+      factoryId: FACTORY_ID,
+      demands: buildFactorySnapshot().graph.demands.length,
+      rawNotes: buildFactorySnapshot().rawNotes.length,
+    },
     metricSample: queryLocalParityMetricView('BR', '2026'),
   }));
   process.exit(0);
