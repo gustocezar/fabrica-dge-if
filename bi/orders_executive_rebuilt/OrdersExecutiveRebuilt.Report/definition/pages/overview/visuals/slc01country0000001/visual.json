@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json",
+  "name": "slc01country0000001",
+  "position": {
+    "x": 32,
+    "y": 856,
+    "z": 10000,
+    "width": 590,
+    "height": 76,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_orders_daily"
+                    }
+                  },
+                  "Property": "country_code"
+                }
+              },
+              "queryRef": "gold_orders_daily.country_code",
+              "nativeQueryRef": "country_code"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Toolkit Filtro: País (BR / US / MX)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

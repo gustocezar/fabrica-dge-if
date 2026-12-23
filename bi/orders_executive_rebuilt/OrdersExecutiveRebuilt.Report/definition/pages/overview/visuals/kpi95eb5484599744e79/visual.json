@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "kpi95eb5484599744e79",
+  "position": {
+    "x": 524,
+    "y": 688,
+    "z": 9000,
+    "height": 140,
+    "width": 230,
+    "tabOrder": 9000
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "gold_orders_daily"
+                    }
+                  },
+                  "Property": "Gross Ticket"
+                }
+              },
+              "queryRef": "gold_orders_daily.Gross Ticket",
+              "nativeQueryRef": "Gross Ticket"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Gross Ticket'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

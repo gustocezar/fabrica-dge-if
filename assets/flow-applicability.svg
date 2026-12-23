@@ -122,10 +122,10 @@
   <circle cx="942" cy="156" r="5" fill="#a78bfa" class="pulse-dot"/>
   <text x="702" y="160" fill="#c4b5fd" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-weight="800" letter-spacing="1">3. DATABRICKS &amp; PROVAS</text>
   <text x="702" y="185" fill="#f8fafc" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="15.5" font-weight="700">Executar &amp; Provar L1–L3</text>
-  <text x="702" y="210" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• DABs Serverless (Bronze→Gold)</text>
-  <text x="702" y="232" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• L1: bundle validate --strict</text>
-  <text x="702" y="254" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• L2: pytest + DQ + PII SHA-256</text>
-  <text x="702" y="276" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• FinOps Gate + Secrets Scanner</text>
+  <text x="702" y="210" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• DABs Serverless + Metric View</text>
+  <text x="702" y="232" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Power BI PBIR 2.15 + Gráficos</text>
+  <text x="702" y="254" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Regressão R1–R6 + Parity 30/30</text>
+  <text x="702" y="276" fill="#cbd5e1" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="12">• Docker QA (8/8) + FinOps Gate</text>
   <rect x="702" y="294" width="240" height="30" rx="7" fill="#2e1065" stroke="#7c3aed"/>
   <text x="822" y="313" text-anchor="middle" fill="#ddd6fe" font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="10.5" font-weight="700">SAÍDA: evidence/NODE-* + done</text>
   <text x="702" y="346" fill="#94a3b8" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11" font-style="italic">Sem tecniquês: vistoria real com</text>
@@ -157,7 +157,7 @@
 
   <!-- 5-Layer Operational Strip (x=36..1284, w=1248) -->
   <rect x="36" y="464" width="1248" height="154" rx="14" fill="#0b1220" stroke="#334155" stroke-width="1.5"/>
-  <text x="58" y="492" fill="#e8b84b" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11.5" font-weight="800" letter-spacing="1.2">CAMADA TRANSVERSAL • 100% SOBRE O GIT (FONTE ÚNICA DA VERDADE • SPEC v1.4.0)</text>
+  <text x="58" y="492" fill="#e8b84b" font-family="Inter,Segoe UI,DejaVu Sans,Arial,sans-serif" font-size="11.5" font-weight="800" letter-spacing="1.2">CAMADA TRANSVERSAL • L3 CLOUD PROVEN + DOCKER QA (8/8) + POWER BI-AS-CODE • SPEC v2.5.0</text>
 
   <!-- 5 Cards: 5*228 + 4*16 = 1204, start x=58 -> end x=1262 -->
   <rect x="58" y="510" width="228" height="86" rx="10" fill="#131c2e" stroke="#26344b"/>

@@ -1,0 +1,33 @@
+table dim_calendar
+	dataCategory: Time
+
+	column order_date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: order_date
+
+	column year
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: year
+
+	column month_number
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: month_number
+
+	partition dim_calendar = m
+		mode: import
+		source =
+			let
+				StartDate = #date(2025, 1, 1),
+				EndDate = #date(2027, 12, 31),
+				Dates = List.Dates(StartDate, Duration.Days(EndDate - StartDate) + 1, #duration(1, 0, 0, 0)),
+				TableFromList = Table.FromList(Dates, Splitter.SplitByNothing(), {"order_date"}),
+				Typed = Table.TransformColumnTypes(TableFromList, {{"order_date", type date}}),
+				WithYear = Table.AddColumn(Typed, "year", each Date.Year([order_date]), Int64.Type),
+				WithMonth = Table.AddColumn(WithYear, "month_number", each Date.Month([order_date]), Int64.Type)
+			in
+				WithMonth

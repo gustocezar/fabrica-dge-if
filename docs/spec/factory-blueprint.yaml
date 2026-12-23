@@ -1,4 +1,4 @@
-spec_version: "2.4.0"
+spec_version: "2.5.0"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -185,6 +185,9 @@ required_paths:
   - docs/spec/STUDY_PATH.md
   - docs/OPERATIONAL_RUNBOOK.md
   - docs/RELEASE-v2.0-L3-EVIDENCE.md
+  - docs/POWERBI-REGRESSION-TESTS.md
+  - bi/orders_executive_rebuilt/OrdersExecutiveRebuilt.pbip
+  - docs/architecture/pbi-rebuilt-fake-demo.html
   - Dockerfile
   - docker-compose.yml
   - scripts/docker-qa.sh
