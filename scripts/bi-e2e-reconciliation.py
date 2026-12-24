@@ -240,8 +240,13 @@ def _pct_diff(a: float, b: float) -> float:
     return round(abs(a - b) / max(abs(a), 1e-9) * 100.0, 6)
 
 
-def run_four_way_reconciliation(repo_root: Path, tolerance_pct: float = 0.01) -> dict[str, Any]:
-    """Prova autônoma 4 Pontas: Power BI DAX ↔ UC Metric View ↔ React App API ↔ HTML gerado."""
+def run_four_way_reconciliation(
+    repo_root: Path,
+    tolerance_pct: float = 0.01,
+    date_start: str | None = None,
+    date_end: str | None = None,
+) -> dict[str, Any]:
+    """Prova autônoma 4 Pontas: Power BI DAX ↔ UC Metric View ↔ React App API ↔ HTML gerado (com contexto de datas)."""
     reg = _load_mod(SCRIPTS_DIR / "pbi-regression.py", "pbi_regression")
     pbip_rebuilt = repo_root / "bi" / "orders_executive_rebuilt"
     pbi_measures = reg._parse_tmdl_measures(pbip_rebuilt)
@@ -251,7 +256,18 @@ def run_four_way_reconciliation(repo_root: Path, tolerance_pct: float = 0.01) ->
     uc_measures = {m["name"]: m for m in mv.get("measures", [])}
 
     html_path = repo_root / "docs" / "architecture" / "pbi-rebuilt-fake-demo.html"
-    html_rows = _extract_html_fake_rows(html_path)
+    all_html_rows = _extract_html_fake_rows(html_path)
+
+    def _in_date_window(row: dict[str, Any]) -> bool:
+        d = str(row.get("order_date", ""))
+        if date_start and d < date_start:
+            return False
+        if date_end and d > date_end:
+            return False
+        return True
+
+    ref_rows = [r for r in reg.REFERENCE_ROWS if _in_date_window(r)]
+    html_rows = [r for r in all_html_rows if _in_date_window(r)]
 
     # Executa a API real do React App (`orders_bi_app --smoke`) para validar valores servidos ao frontend React
     bi_proc = subprocess.run(
@@ -277,9 +293,9 @@ def run_four_way_reconciliation(repo_root: Path, tolerance_pct: float = 0.01) ->
     comparisons = 0
     max_diff_pct = 0.0
 
-    # 1. Power BI DAX vs UC Metric View vs HTML across all 5 slices × all 9 measures (45 triplets = 90 pairwise checks)
+    # 1. Power BI DAX vs UC Metric View vs HTML across all 5 slices × all 9 measures (com o mesmo filtro de período!)
     for slice_name, flt in reg.SLICES:
-        srows = [r for r in reg.REFERENCE_ROWS if all(r.get(k) == v for k, v in flt.items())]
+        srows = [r for r in ref_rows if all(r.get(k) == v for k, v in flt.items())]
         hrows = [r for r in html_rows if all(r.get(k) == v for k, v in flt.items())]
         hkpis = _eval_html_kpis(hrows)
 
@@ -321,10 +337,29 @@ def run_four_way_reconciliation(repo_root: Path, tolerance_pct: float = 0.01) ->
             if d_react > tolerance_pct:
                 discrepancies.append({"pair": "PBI_vs_REACT_API", "slice": slice_key, "measure": mname, "origin": pbi_val, "target": r_val, "diff_pct": d_react})
 
-    # Portal BR+2026 spot check
-    br26_rows = [r for r in reg.REFERENCE_ROWS if r["country_code"] == "BR" and r["order_year"] == 2026]
-    pbi_br26 = reg._eval_dax_measure("Net Revenue", pbi_measures, br26_rows)
-    portal_br26 = float(portal_smoke["metricSample"]["summary"]["netRevenue"])
+    # Portal BR+2026 (ou janela de data ativa) spot check
+    if date_start or date_end:
+        p_env = {**__import__("os").environ}
+        if date_start:
+            p_env["SMOKE_DATE_START"] = date_start
+        if date_end:
+            p_env["SMOKE_DATE_END"] = date_end
+        p_win_proc = subprocess.run(
+            ["node", str(repo_root / "apps" / "factory_portal" / "server" / "index.mjs"), "--smoke"],
+            cwd=str(repo_root),
+            env=p_env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        portal_win = json.loads(p_win_proc.stdout)
+        br_win_rows = [r for r in ref_rows if r["country_code"] == "BR" and r["order_year"] == 2026]
+        pbi_br26 = reg._eval_dax_measure("Net Revenue", pbi_measures, br_win_rows)
+        portal_br26 = float(portal_win["metricSample"]["summary"]["netRevenue"])
+    else:
+        br26_rows = [r for r in reg.REFERENCE_ROWS if r["country_code"] == "BR" and r["order_year"] == 2026]
+        pbi_br26 = reg._eval_dax_measure("Net Revenue", pbi_measures, br26_rows)
+        portal_br26 = float(portal_smoke["metricSample"]["summary"]["netRevenue"])
     d_portal = _pct_diff(pbi_br26, portal_br26)
     comparisons += 1
     max_diff_pct = max(max_diff_pct, d_portal)
@@ -335,6 +370,11 @@ def run_four_way_reconciliation(repo_root: Path, tolerance_pct: float = 0.01) ->
     return {
         "ok": passed,
         "suite": "4-way-autonomous-reconciliation",
+        "filter_context": {
+            "date_start": date_start or "ALL",
+            "date_end": date_end or "ALL",
+            "filtered_rows_count": len(ref_rows),
+        },
         "endpoints_verified": [
             "Origin: Power BI PBIP/TMDL (bi/orders_executive_rebuilt)",
             "Target 1: Databricks Unity Catalog Metric View YAML 1.1 (orders_executive.metric_view.sql)",
@@ -588,6 +628,8 @@ def main() -> int:
     p_rec = sub.add_parser("reconcile")
     p_rec.add_argument("--repo-root", default=".")
     p_rec.add_argument("--tolerance-pct", type=float, default=0.01)
+    p_rec.add_argument("--date-start", default=None, help="Data inicial do contexto de filtro (YYYY-MM-DD)")
+    p_rec.add_argument("--date-end", default=None, help="Data final do contexto de filtro (YYYY-MM-DD)")
 
     p_cat = sub.add_parser("catalog")
     p_cat.add_argument("--repo-root", default=".")
@@ -600,7 +642,7 @@ def main() -> int:
     if args.cmd == "sync-metrics":
         out = sync_metrics_from_pbip(root, args.pbip, apply=args.apply)
     elif args.cmd == "reconcile":
-        out = run_four_way_reconciliation(root, args.tolerance_pct)
+        out = run_four_way_reconciliation(root, args.tolerance_pct, date_start=args.date_start, date_end=args.date_end)
     else:
         out = generate_governance_catalog(root, live_databricks=args.live_databricks, profile=args.profile, warehouse_id=args.warehouse_id)
 

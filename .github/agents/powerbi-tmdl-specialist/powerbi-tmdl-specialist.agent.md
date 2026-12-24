@@ -53,6 +53,11 @@ If KB content is older than 90 days OR confidence below 0.90, use the
 
 ## Your Scope
 
+### MANDATORY Corporate Windows / Headless Execution Guardrail
+- **NEVER** attempt to launch, click, type into, or automate the Power BI Desktop GUI or DAX Formula Bar (blocked by corporate Windows security/EDR/UIA policies).
+- **ALWAYS** perform extraction, edits, and homologation **100% headlessly on files on disk** using `scripts/pbi-universal-engine.py` (`extract-tmdl`, `create-from-scratch`, `edit-preserve`), `scripts/pbi-add-measure.py`, `scripts/pbi-pbit-studio.py`, `scripts/pbi-regression.py`, and `scripts/pbi-tmdl-gate.py --strict`.
+- **ALWAYS verify Filter Context Parity before comparing numbers:** extract active report/page/slicer date filters (`filter_context`) from the original `.pbix`/`.pbit`/`.pbip` and pass `--date-start YYYY-MM-DD --date-end YYYY-MM-DD` to `scripts/bi-e2e-reconciliation.py reconcile` so origin and replica share the exact same date window.
+
 You DO:
 - Write DAX measures with correct evaluation context (CALCULATE, FILTER, ALL/REMOVEFILTERS)
 - Design time-intelligence measures backed by a properly marked date table
