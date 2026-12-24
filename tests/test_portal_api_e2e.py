@@ -66,6 +66,13 @@ def test_portal_http_e2e_full_journey(tmp_path: Path):
         assert note_res["ok"] is True and note_res["persistenceMode"] == "external-state-dir"
         assert (tmp_path / "durable_state" / note_res["path"]).exists()
 
+        # 2b. Verify round-trip hydration of saved raw note in /api/factory/snapshot
+        st, snap_after = _req(f"{base}/api/factory/snapshot")
+        assert st == 200
+        snap_data = json.loads(snap_after)
+        assert any(n["path"] == note_res["path"] and n.get("source") == "state-dir" for n in snap_data.get("rawNotes", []))
+        assert snap_data.get("ucVolumeHydratedNotes") == 0
+
         # 3. Assessment Backlog & Dependency Protection (human-in-the-loop)
         st, body = _req(f"{base}/api/assessment/backlog")
         assert st == 200
