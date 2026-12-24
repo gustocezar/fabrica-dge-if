@@ -153,10 +153,52 @@ def test_reconciliation_with_explicit_date_window():
     assert out["filter_context"]["filtered_rows_count"] == 5
 
 
-def test_all_four_web_templates_html_and_react():
+def test_all_four_web_templates_html_and_react(tmp_path: Path):
     eng = _load_engine()
     for style in ("mirror", "executive-clean", "operational-drilldown", "dark-databricks"):
         h = eng.generate_web_template(style=style, fmt="html", title="Teste BI")
         assert h["ok"] is True and "<html" in h["content"] and "Teste BI" in h["content"]
         r = eng.generate_web_template(style=style, fmt="react", title="Teste BI")
-        assert r["ok"] is True and "export function OrdersExecutiveDashboard" in r["content"]
+        if style == "mirror":
+            assert h["positioned_canvas"] is True and h["pages_count"] == 2 and h["visuals_count"] == 16
+            assert "position: absolute" in h["content"]
+            assert r["ok"] is True and "export function PowerBiCanvasMirror" in r["content"] and "PBI_PAGES" in r["content"]
+        else:
+            assert r["ok"] is True and "export function OrdersExecutiveDashboard" in r["content"]
+
+    # Espelho posicionado diretamente a partir de .pbix sintético com período 2026-01-01 a 2026-11-11
+    pbix = tmp_path / "mirror_src.pbix"
+    _make_synthetic_pbix(pbix)
+    mh = eng.generate_web_template(style="mirror", fmt="html", title="PBIX Espelho", source_path=pbix)
+    assert mh["ok"] is True and mh["positioned_canvas"] is True and mh["visuals_count"] == 1
+    assert "2026-01-01" in mh["content"] and "2026-11-11" in mh["content"]
+
+
+def test_dax_homologator_probe_and_filter_context_mismatch_guard():
+    spec = importlib.util.spec_from_file_location("pbi_dax_homologator", REPO_ROOT / "scripts" / "pbi-dax-homologator.py")
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+
+    probe = mod.generate_windows_ssas_probe(
+        measures=["Net Revenue", "Net Margin %"],
+        date_start="2026-01-01",
+        date_end="2026-11-11",
+    )
+    assert probe["ok"] is True
+    assert "DATE(2026, 1, 1)" in probe["dax_query"] and "DATE(2026, 11, 11)" in probe["dax_query"]
+    assert "msmdsrv.port.txt" in probe["windows_powershell_script"]
+
+    # Deve BLOQUEAR quando origem usa 2026-01-01..2026-11-11 e destino está sem filtro (ALL)
+    mismatch = mod.compare_origin_and_target(
+        origin={"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Net Revenue": 1000}},
+        target={"filter_context": {"date_start": "ALL", "date_end": "ALL"}, "metrics": {"Net Revenue": 1500}},
+    )
+    assert mismatch["ok"] is False and mismatch["error_code"] == "FILTER_CONTEXT_MISMATCH"
+
+    # Deve APROVAR com 0.0% diff quando ambos compartilham o mesmo período
+    matched = mod.compare_origin_and_target(
+        origin={"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Net Revenue": 1000, "Net Margin %": 0.899}},
+        target={"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Net Revenue": 1000, "Net Margin %": 0.899}},
+    )
+    assert matched["ok"] is True and matched["max_diff_pct"] == 0.0 and matched["filter_context_matched"] is True
