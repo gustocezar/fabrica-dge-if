@@ -447,6 +447,31 @@
     </div>
   </section>
 
+  <!-- SLIDE 9 (RELEASE v4.2.1 ENTERPRISE: MOTOR UNIVERSAL PBI, CANVAS REAL X/Y/W/H & HOMOLOGAÇÃO WINDOWS SSAS/XMLA) -->
+  <section class="slide" data-slide="9">
+    <div class="eyebrow">Release v4.2.1 Enterprise • Prontidão Corporativa Windows + Databricks Apps</div>
+    <h2>Motor Universal Power BI (<code>.pbix</code>/<code>.pbit</code> → TMDL), Canvas Real &amp; Homologação Read-Only</h2>
+    <p class="lead">Elimina bloqueios de segurança no Windows corporativo (zero Editor DAX/GUI), garante paridade estrita de janela de datas e preserva o layout original com fidelidade real.</p>
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="card">
+        <h3 style="color:var(--cyan)">📐 Power BI Universal &amp; Espelho Canvas Real</h3>
+        <ul>
+          <li><strong>Extrator <code>.pbix</code>/<code>.pbit</code> → TMDL:</strong> lê páginas, Power Query (M), tema (<code>BaseThemes</code>), contexto de datas e gera <code>.pbip.zip</code> em memória (Zero-Git).</li>
+          <li><strong>Trava <code>Layout Lock</code> + Criar do Zero:</strong> comprova <code>0</code> visuais originais alterados ao evoluir um BI, ou cria um novo PBIP/<code>.pbit</code> validado <code>--strict</code>.</li>
+          <li><strong>Canvas Posicionado (<code>X,Y,W,H</code>) + 3 Modelos Web:</strong> renderiza coordenadas reais com dados <code>ground_truth</code> e gráficos data-driven em HTML e React.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--green)">🪟 Homologação Windows Read-Only &amp; Enterprise Ops</h3>
+        <ul>
+          <li><strong>Zero Editor DAX (SSAS &amp; Fabric XMLA):</strong> <code>pbi-dax-homologator.py</code> gera query <code>EVALUATE</code> somente-leitura + script <code>.ps1</code> (porta local <code>msmdsrv</code>) e trava <code>FILTER_CONTEXT_MISMATCH</code>.</li>
+          <li><strong>Setup Windows 1-Clique:</strong> <code>scripts/setup-windows.ps1</code> (sem permissão de admin) + Plano Seguro de Pull Request direto no Portal.</li>
+          <li><strong>Produção Contínua:</strong> persistência durável <code>FACTORY_STATE_DIR</code> (UC Volume), DABs <code>dev/hml/prod</code>, Cron Semanal + Alertas e <strong>37/37 Pytest + 11/11 Docker QA</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <script>
     const medData = [
       {
