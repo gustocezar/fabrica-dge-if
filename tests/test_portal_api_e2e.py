@@ -105,7 +105,14 @@ def test_portal_http_e2e_full_journey(tmp_path: Path):
             st, html_body = _req(f"{base}/api/pbi-universal/template-preview?style={style}&format=html")
             assert st == 200 and b"<!doctype html>" in html_body.lower()
             st, react_body = _req(f"{base}/api/pbi-universal/template-preview?style={style}&format=react")
-            assert st == 200 and "OrdersExecutiveDashboard" in json.loads(react_body)["content"]
+            expected_fn = "PowerBiCanvasMirror" if style == "mirror" else "OrdersExecutiveDashboard"
+            assert st == 200 and expected_fn in json.loads(react_body)["content"]
+
+        # 5b. Read-only Windows SSAS / XMLA DAX Probe API
+        st, probe_body = _req(f"{base}/api/pbi-universal/dax-probe", method="POST", payload={"dateStart": "2026-01-01", "dateEnd": "2026-11-11"})
+        assert st == 200
+        probe_data = json.loads(probe_body)
+        assert probe_data["ok"] is True and "DATE(2026, 1, 1)" in probe_data["dax_query"]
 
         # 6. User Playbook HTML route
         st, pb_body = _req(f"{base}/user-playbook")

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v4.0.0 Enterprise)</title>
+  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v4.1.0 Enterprise)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -255,7 +255,7 @@
 <body>
   <aside>
     <div class="brand">
-      <div class="brand-eyebrow">Plataforma Dual • v4.0 Enterprise</div>
+      <div class="brand-eyebrow">Plataforma Dual • v4.1 Enterprise</div>
       <h1 id="brandTitle">Fábrica Agêntica</h1>
       <span class="runtime-pill"><span class="dot"></span><span id="runtimeText">Carregando...</span></span>
     </div>
@@ -719,8 +719,10 @@
           <div class="btn-row">
             <button class="btn secondary" id="btnInspectPbit" onclick="extractUniversalTmdl(false)">🔍 Inspecionar &amp; Extrair TMDL</button>
             <button class="btn purple" onclick="extractUniversalTmdl(true)">⬇ Baixar PBIP + TMDL (.zip)</button>
+            <button class="btn success" onclick="generateUploadedCanvasMirror()">📐 Espelho Fiel (X,Y,W,H)</button>
           </div>
           <div class="status-banner" id="pbitInspectBanner"></div>
+          <iframe id="uploadedMirrorFrame" class="iframe-box" style="display:none"></iframe>
         </div>
       </div>
 
@@ -825,8 +827,8 @@
         <div class="grid-4" style="margin-bottom:12px;">
           <div class="flow-box pbi" onclick="previewWebTemplate('mirror')">
             <div class="f-num">MODELO 1</div>
-            <div class="f-name">Espelho Fiel Original</div>
-            <div class="f-io">Fidelidade 1:1 ao Power BI original.<br><span class="f-out">Clique p/ visualizar</span></div>
+            <div class="f-name">Espelho Fiel (Canvas X,Y,W,H)</div>
+            <div class="f-io">Lê coordenadas reais e abas do Power BI.<br><span class="f-out">Clique p/ visualizar</span></div>
           </div>
           <div class="flow-box pbi" onclick="previewWebTemplate('executive-clean')">
             <div class="f-num">MODELO 2</div>
@@ -941,6 +943,19 @@
         <div class="status-banner" id="reconcileBanner"></div>
         <div class="grid-4" id="reconcileKpis" style="margin-top:12px;display:none"></div>
         <details class="tech-log"><summary>Ver relatório detalhado da conciliação</summary><pre id="reconcileRaw">Clique no botão acima para executar a prova.</pre></details>
+      </div>
+
+      <div class="card">
+        <h3>🪟 Homologação DAX Somente-Leitura no Windows &amp; Fabric XMLA (Zero Editor DAX)</h3>
+        <p class="card-desc">
+          Para relatórios corporativos com DAX complexo no Windows (sem nunca operar a tela/Editor DAX do Power BI): gere a query <code>EVALUATE</code> somente-leitura + script PowerShell da porta SSAS local usando exatamente o período configurado acima.
+        </p>
+        <div class="btn-row">
+          <button class="btn purple" onclick="generateDaxProbe(false)">👁️ Gerar Query DAX + Script Windows SSAS</button>
+          <button class="btn success" onclick="generateDaxProbe(true)">⬇ Baixar PowerShell Read-Only (.ps1)</button>
+        </div>
+        <div class="status-banner" id="daxProbeBanner"></div>
+        <details class="tech-log" id="daxProbeDetails" style="display:none"><summary>Ver Query DAX EVALUATE e Script PowerShell (Read-Only)</summary><pre id="daxProbePre"></pre></details>
       </div>
 
       <div class="card">
@@ -1512,6 +1527,51 @@
       } catch (e) {
         showBanner('createPbiBanner', 'err', 'Erro: ' + esc(e.message));
       }
+    }
+
+    async function generateUploadedCanvasMirror() {
+      const file = document.getElementById('pbitFileInspect').files[0];
+      if (!file) return showBanner('pbitInspectBanner', 'warn', 'Selecione um arquivo <code>.pbix</code> ou <code>.pbit</code> primeiro.');
+      showBanner('pbitInspectBanner', 'info', `📐 Lendo páginas e coordenadas exatas (X, Y, W, H) de <code>${esc(file.name)}</code>...`);
+      try {
+        const qs = new URLSearchParams({ filename: file.name }).toString();
+        const res = await fetch('/api/pbi-universal/mirror-upload?' + qs, { method: 'POST', body: await file.arrayBuffer() });
+        if (!res.ok) throw new Error(await res.text());
+        const htmlTxt = await res.text();
+        const frame = document.getElementById('uploadedMirrorFrame');
+        frame.srcdoc = htmlTxt;
+        frame.style.display = 'block';
+        showBanner('pbitInspectBanner', 'ok', `✅ <strong>Espelho Fiel Posicionado (X, Y, W, H)</strong> renderizado abaixo com as páginas e coordenadas reais de <code>${esc(file.name)}</code>!`);
+        markDone('pbi-1');
+      } catch (e) {
+        showBanner('pbitInspectBanner', 'err', 'Erro: ' + esc(e.message));
+      }
+    }
+
+    async function generateDaxProbe(downloadPs1) {
+      const dateStart = document.getElementById('recDateStart')?.value || '2026-01-01';
+      const dateEnd = document.getElementById('recDateEnd')?.value || '2026-11-11';
+      showBanner('daxProbeBanner', 'info', `⏳ Gerando sonda DAX somente-leitura para o período ${dateStart} a ${dateEnd}...`);
+      const qs = downloadPs1 ? '?download=ps1' : '';
+      const res = await fetch('/api/pbi-universal/dax-probe' + qs, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dateStart, dateEnd }),
+      });
+      if (!res.ok) return showBanner('daxProbeBanner', 'err', 'Erro ao gerar sonda DAX.');
+      if (downloadPs1) {
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'homologar_powerbi_windows_readonly.ps1';
+        a.click();
+        return showBanner('daxProbeBanner', 'ok', `✅ Download iniciado! Rode o <code>.ps1</code> no PowerShell do Windows (somente-leitura, sem tocar no Editor DAX) para gerar <code>pbi_origin_ground_truth.json</code>.`);
+      }
+      const data = await res.json();
+      document.getElementById('daxProbeDetails').style.display = 'block';
+      document.getElementById('daxProbePre').textContent = `=== QUERY DAX (READ-ONLY) ===\n${data.dax_query}\n\n=== WINDOWS POWERSHELL (LOCAL SSAS) ===\n${data.windows_powershell_script}`;
+      showBanner('daxProbeBanner', 'ok', `✅ Sonda DAX gerada para <strong>${esc(dateStart)} a ${esc(dateEnd)}</strong> (100% Read-Only SSAS/XMLA — zero bloqueio de Editor DAX).`);
+      markDone('pbi-4');
     }
 
     function previewWebTemplate(style) {

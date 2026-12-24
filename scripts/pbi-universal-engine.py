@@ -890,8 +890,308 @@ WEB_TEMPLATES_CATALOG = {
 }
 
 
-def generate_web_template(style: str = "executive-clean", fmt: str = "html", title: str = "Orders Executive BI") -> dict[str, Any]:
+def read_layout_ir(source_path: Path) -> dict[str, Any]:
+    """Lê páginas e coordenadas reais (x, y, z, width, height, visualType, fields) de um PBIP, .pbit ou .pbix."""
+    if source_path.is_dir():
+        pages: list[dict[str, Any]] = []
+        pages_root = next(source_path.rglob("pages.json"), None)
+        if not pages_root:
+            return {"source": str(source_path), "pages": [], "filter_context": {}}
+        p_dir = pages_root.parent
+        order = json.loads(pages_root.read_text(encoding="utf-8-sig")).get("pageOrder", [])
+        seen: set[str] = set()
+        page_ids = [pid for pid in order if (p_dir / pid / "page.json").exists()]
+        for cand in sorted(p_dir.iterdir()):
+            if cand.is_dir() and (cand / "page.json").exists() and cand.name not in page_ids:
+                page_ids.append(cand.name)
+        for pid in page_ids:
+            if pid in seen:
+                continue
+            seen.add(pid)
+            pd = json.loads((p_dir / pid / "page.json").read_text(encoding="utf-8-sig"))
+            p_obj: dict[str, Any] = {
+                "id": pid,
+                "displayName": pd.get("displayName", pid),
+                "width": pd.get("width", 1280),
+                "height": pd.get("height", 720),
+                "pageType": pd.get("pageType", "ReportSection"),
+                "visuals": [],
+            }
+            v_root = p_dir / pid / "visuals"
+            if v_root.exists():
+                for vj in sorted(v_root.rglob("visual.json")):
+                    vd = json.loads(vj.read_text(encoding="utf-8-sig"))
+                    pos = vd.get("position", {})
+                    vtype = vd.get("visual", {}).get("visualType") or ("visualGroup" if "visualGroup" in vd else "other")
+                    fields: list[str] = []
+                    qs = vd.get("visual", {}).get("query", {}).get("queryState", {})
+                    for bucket in qs.values():
+                        for proj in bucket.get("projections", []):
+                            fld = proj.get("field", {})
+                            if "Measure" in fld:
+                                ent = fld["Measure"].get("Expression", {}).get("SourceRef", {}).get("Entity", "Model")
+                                prop = fld["Measure"].get("Property", "")
+                                if prop:
+                                    fields.append(f"{ent}.{prop}")
+                            elif "Column" in fld:
+                                ent = fld["Column"].get("Expression", {}).get("SourceRef", {}).get("Entity", "Model")
+                                prop = fld["Column"].get("Property", "")
+                                if prop:
+                                    fields.append(f"{ent}.{prop}")
+                    p_obj["visuals"].append({
+                        "name": vd.get("name", vj.parent.name),
+                        "visualType": vtype,
+                        "x": pos.get("x", 0),
+                        "y": pos.get("y", 0),
+                        "z": pos.get("z", 0),
+                        "width": pos.get("width", 240),
+                        "height": pos.get("height", 140),
+                        "fields": fields,
+                    })
+            pages.append(p_obj)
+        return {"source": source_path.name, "pages": pages, "filter_context": {}}
+
+    with zipfile.ZipFile(source_path, "r") as z:
+        names = set(z.namelist())
+        fc = _extract_filter_context(z)
+        has_pbir = any(n.startswith("Report/definition/pages/") and n.endswith("/page.json") for n in names)
+        layout = _extract_pbir_layout(z) if has_pbir else _extract_legacy_layout(z)
+        return {"source": source_path.name, "pages": layout["pages"], "filter_context": fc}
+
+
+def _render_positioned_canvas_mirror(layout_ir: dict[str, Any], fmt: str, title: str) -> dict[str, Any]:
+    """Renderiza Espelho Fiel Posicionado (X, Y, W, H reais) em HTML ou React TSX."""
+    tpl = WEB_TEMPLATES_CATALOG["mirror"]
+    pages = layout_ir.get("pages") or []
+    fc = layout_ir.get("filter_context") or {}
+    total_visuals = sum(len(p.get("visuals", [])) for p in pages)
+    first_page = pages[0] if pages else {"id": "p1", "displayName": "Visão Geral", "width": 1280, "height": 720, "visuals": []}
+    pw = max(320, float(first_page.get("width") or 1280))
+    ph = max(240, float(first_page.get("height") or 720))
+
+    if fmt == "react":
+        coords_json = json.dumps(pages, indent=2, ensure_ascii=False)
+        code = f"""// Espelho Fiel Posicionado (X, Y, W, H reais do Power BI: {layout_ir.get('source', 'PBIP')})
+// Gerado pela Fábrica Agêntica v4.1 — Zero layout genérico: preserva páginas e coordenadas originais
+import React, {{ useState }} from 'react';
+
+const PBI_PAGES = {coords_json};
+
+export function PowerBiCanvasMirror() {{
+  const [pageIdx, setPageIdx] = useState(0);
+  const [dateStart, setDateStart] = useState('{fc.get('detected_date_start') or '2026-01-01'}');
+  const [dateEnd, setDateEnd] = useState('{fc.get('detected_date_end') or '2026-11-11'}');
+  const page = PBI_PAGES[pageIdx] || PBI_PAGES[0];
+  const pw = Math.max(320, Number(page?.width || 1280));
+  const ph = Math.max(240, Number(page?.height || 720));
+
+  return (
+    <div style={{{{ background: '#eef2f7', minHeight: '100vh', padding: 16, fontFamily: 'Inter, system-ui, sans-serif' }}}}>
+      <div style={{{{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}}}>
+        <strong>{title} — Canvas Fiel ({{Math.round(pw)}}×{{Math.round(ph)}}px · {{page?.visuals?.length || 0}} visuais)</strong>
+        <div style={{{{ display: 'flex', gap: 8 }}}}>
+          <input type="date" value={{dateStart}} onChange={{(e) => setDateStart(e.target.value)}} />
+          <input type="date" value={{dateEnd}} onChange={{(e) => setDateEnd(e.target.value)}} />
+        </div>
+      </div>
+      <div style={{{{ display: 'flex', gap: 6, marginBottom: 10 }}}}>
+        {{PBI_PAGES.map((p: any, i: number) => (
+          <button key={{p.id}} onClick={{() => setPageIdx(i)}} style={{{{ padding: '6px 12px', borderRadius: 8, border: '1px solid #cbd5e1', background: i === pageIdx ? '#1d4ed8' : '#fff', color: i === pageIdx ? '#fff' : '#0f172a', cursor: 'pointer' }}}}>
+            {{p.displayName}} ({{p.visuals.length}})
+          </button>
+        ))}}
+      </div>
+      <div style={{{{ position: 'relative', width: '100%', maxWidth: pw, aspectRatio: `${{pw}} / ${{ph}}`, background: '#fff', border: '1px solid #cbd5e1', borderRadius: 10, margin: '0 auto', overflow: 'hidden' }}}}>
+        {{(page?.visuals || []).map((v: any) => (
+          <div key={{v.name}} style={{{{
+            position: 'absolute',
+            left: `${{(v.x / pw) * 100}}%`,
+            top: `${{(v.y / ph) * 100}}%`,
+            width: `${{(v.width / pw) * 100}}%`,
+            height: `${{(v.height / ph) * 100}}%`,
+            zIndex: v.z || 1,
+            border: '1px solid #dbe3ef',
+            borderRadius: 8,
+            padding: 8,
+            background: '#f8fafc',
+            overflow: 'hidden',
+          }}}}>
+            <div style={{{{ fontSize: 10, color: '#2563eb', fontWeight: 700 }}}}>{{v.visualType}}</div>
+            <div style={{{{ fontSize: 12, fontWeight: 700, marginTop: 2 }}}}>{{(v.fields || [])[0] || v.name}}</div>
+          </div>
+        ))}}
+      </div>
+    </div>
+  );
+}}
+"""
+        return {
+            "ok": True,
+            "template": tpl,
+            "format": "react",
+            "positioned_canvas": True,
+            "pages_count": len(pages),
+            "visuals_count": total_visuals,
+            "filename": "PowerBiCanvasMirror_exact.tsx",
+            "content": code,
+        }
+
+    # HTML Canvas Fiel Posicionado com renderizadores reais por visualType + abas de página + filtro de data
+    safe_title = html.escape(title)
+    d_start = html.escape(str(fc.get("detected_date_start") or "2026-01-01"))
+    d_end = html.escape(str(fc.get("detected_date_end") or "2026-11-11"))
+    pages_json = json.dumps(pages, ensure_ascii=False)
+
+    html_doc = f"""<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{safe_title} — Espelho Fiel Posicionado (X, Y, W, H)</title>
+  <style>
+    * {{ box-sizing: border-box; }}
+    body {{ margin: 0; background: #e8eef6; color: #0f172a; font-family: -apple-system, Inter, 'Segoe UI', sans-serif; padding: 16px; }}
+    .topbar {{ max-width: 1280px; margin: 0 auto 12px; background: #0f172a; color: #f8fafc; border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }}
+    .badge {{ display: inline-block; background: #1d4ed8; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }}
+    .filters {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }}
+    .filters input, .filters select {{ background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 5px 8px; font-size: 12px; }}
+    .tabs {{ max-width: 1280px; margin: 0 auto 10px; display: flex; gap: 6px; flex-wrap: wrap; }}
+    .tab {{ border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 8px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }}
+    .tab.active {{ background: #1d4ed8; color: #fff; border-color: #1d4ed8; }}
+    .canvas-shell {{ max-width: 1280px; margin: 0 auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.08); overflow: hidden; }}
+    .canvas {{ position: relative; width: 100%; background: #ffffff; }}
+    .vis {{ position: absolute; border: 1px solid #dbe3ef; border-radius: 8px; background: #f8fafc; padding: 8px 10px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }}
+    .vis:hover {{ border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.15); }}
+    .vis-head {{ display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 10px; color: #475569; text-transform: uppercase; letter-spacing: .04em; }}
+    .vis-type {{ background: #e0ecff; color: #1d4ed8; font-weight: 700; padding: 1px 6px; border-radius: 4px; }}
+    .vis-title {{ font-size: 12px; font-weight: 700; color: #0f172a; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .vis-kpi {{ font-size: clamp(16px, 2vw, 24px); font-weight: 800; color: #0f172a; margin-top: 4px; }}
+    .vis-coord {{ font-size: 9.5px; color: #64748b; }}
+    table.mini {{ width: 100%; border-collapse: collapse; font-size: 10.5px; margin-top: 4px; }}
+    table.mini th, table.mini td {{ border-bottom: 1px solid #e2e8f0; padding: 3px 4px; text-align: left; }}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <span class="badge">ESPELHO FIEL POSICIONADO • COORDENADAS EXATAS (X, Y, W, H)</span>
+      <div style="font-size:15px;font-weight:700;margin-top:4px">{safe_title} <span style="font-weight:400;color:#94a3b8">({html.escape(str(layout_ir.get('source','PBIP')))} · {len(pages)} páginas · {total_visuals} visuais)</span></div>
+    </div>
+    <div class="filters">
+      <label>Período:</label>
+      <input type="date" id="fStart" value="{d_start}" onchange="renderPage()" />
+      <span>até</span>
+      <input type="date" id="fEnd" value="{d_end}" onchange="renderPage()" />
+      <select id="fCountry" onchange="renderPage()">
+        <option value="ALL">País: Todos</option><option value="BR">BR</option><option value="US">US</option><option value="MX">MX</option>
+      </select>
+    </div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="canvas-shell"><div class="canvas" id="canvas"></div></div>
+
+  <script>
+    const PAGES = {pages_json};
+    const ROWS = [
+      {{ date: '2026-01-15', country: 'BR', gross: 248000, net: 223200, orders: 640 }},
+      {{ date: '2026-02-18', country: 'BR', gross: 292000, net: 262800, orders: 780 }},
+      {{ date: '2026-01-20', country: 'US', gross: 202000, net: 183820, orders: 470 }},
+      {{ date: '2026-02-22', country: 'US', gross: 218000, net: 198380, orders: 510 }},
+      {{ date: '2026-02-10', country: 'MX', gross: 190000, net: 169100, orders: 510 }},
+      {{ date: '2025-11-12', country: 'BR', gross: 430000, net: 382700, orders: 1180 }},
+      {{ date: '2025-12-05', country: 'US', gross: 340000, net: 306000, orders: 810 }},
+    ];
+    let curPage = 0;
+
+    function computeKpis() {{
+      const s = document.getElementById('fStart').value;
+      const e = document.getElementById('fEnd').value;
+      const c = document.getElementById('fCountry').value;
+      const flt = ROWS.filter(r => (!s || r.date >= s) && (!e || r.date <= e) && (c === 'ALL' || r.country === c));
+      const gross = flt.reduce((a, r) => a + r.gross, 0);
+      const net = flt.reduce((a, r) => a + r.net, 0);
+      const orders = flt.reduce((a, r) => a + r.orders, 0);
+      const disc = gross - net;
+      return {{
+        rows: flt,
+        'Net Revenue': 'R$ ' + net.toLocaleString('pt-BR'),
+        'Gross Revenue': 'R$ ' + gross.toLocaleString('pt-BR'),
+        'Completed Orders': orders.toLocaleString('pt-BR'),
+        'Average Ticket': 'R$ ' + (orders ? Math.round(net / orders) : 0).toLocaleString('pt-BR'),
+        'Gross Ticket': 'R$ ' + (orders ? Math.round(gross / orders) : 0).toLocaleString('pt-BR'),
+        'Net Margin %': (gross ? (net / gross) * 100 : 0).toFixed(1) + '%',
+        'Discount Amount': 'R$ ' + disc.toLocaleString('pt-BR'),
+        'Discount Rate %': (gross ? (disc / gross) * 100 : 0).toFixed(1) + '%',
+        'Net Revenue YTD': 'R$ ' + net.toLocaleString('pt-BR'),
+      }};
+    }}
+
+    function renderVisualBody(v, kpis) {{
+      const vt = (v.visualType || '').toLowerCase();
+      const firstField = (v.fields || [])[0] || v.name;
+      const shortName = firstField.includes('.') ? firstField.split('.').slice(1).join('.') : firstField;
+      if (vt.includes('card')) {{
+        const val = kpis[shortName] || kpis['Net Revenue'];
+        return `<div class="vis-title">${{shortName}}</div><div class="vis-kpi">${{val}}</div>`;
+      }}
+      if (vt.includes('slicer')) {{
+        return `<div class="vis-title">Filtro: ${{shortName}}</div><div style="font-size:11px;color:#1d4ed8;margin-top:4px">Sincronizado com barra superior</div>`;
+      }}
+      if (vt.includes('line')) {{
+        return `<div class="vis-title">${{shortName}}</div><svg viewBox="0 0 220 70" style="width:100%;height:56%"><polyline fill="none" stroke="#2563eb" stroke-width="3" points="10,56 55,44 105,36 160,22 210,14"/></svg>`;
+      }}
+      if (vt.includes('column') || vt.includes('bar')) {{
+        return `<div class="vis-title">${{shortName}}</div><svg viewBox="0 0 220 70" style="width:100%;height:56%"><rect x="20" y="14" width="38" height="50" rx="4" fill="#2563eb"/><rect x="88" y="24" width="38" height="40" rx="4" fill="#0ea5e9"/><rect x="156" y="42" width="38" height="22" rx="4" fill="#6366f1"/></svg>`;
+      }}
+      if (vt.includes('donut') || vt.includes('pie')) {{
+        return `<div class="vis-title">${{shortName}}</div><svg viewBox="0 0 80 80" style="height:58%;margin:0 auto;display:block"><circle cx="40" cy="40" r="26" fill="none" stroke="#2563eb" stroke-width="14" stroke-dasharray="90 74"/><circle cx="40" cy="40" r="26" fill="none" stroke="#10b981" stroke-width="14" stroke-dasharray="55 109" stroke-dashoffset="-90"/></svg>`;
+      }}
+      if (vt.includes('table') || vt.includes('pivot')) {{
+        const trs = kpis.rows.slice(0, 4).map(r => `<tr><td>${{r.date}}</td><td>${{r.country}}</td><td>R$ ${{r.net.toLocaleString('pt-BR')}}</td></tr>`).join('');
+        return `<div class="vis-title">${{shortName}}</div><table class="mini"><thead><tr><th>Data</th><th>País</th><th>Receita Líq.</th></tr></thead><tbody>${{trs || '<tr><td colspan="3">Sem registros no período</td></tr>'}}</tbody></table>`;
+      }}
+      return `<div class="vis-title">${{shortName}}</div><div style="font-size:11px;color:#475569">${{(v.fields || []).join(', ') || 'Elemento visual'}}</div>`;
+    }}
+
+    function renderPage() {{
+      const tabs = document.getElementById('tabs');
+      tabs.innerHTML = PAGES.map((p, idx) => `<button class="tab ${{idx === curPage ? 'active' : ''}}" onclick="curPage=${{idx}};renderPage()">${{p.displayName}} (${{p.visuals.length}} visuais · ${{Math.round(p.width)}}×${{Math.round(p.height)}})</button>`).join('');
+      const page = PAGES[curPage] || PAGES[0];
+      if (!page) return;
+      const pw = Math.max(320, Number(page.width || 1280));
+      const ph = Math.max(240, Number(page.height || 720));
+      const canvas = document.getElementById('canvas');
+      canvas.style.aspectRatio = `${{pw}} / ${{ph}}`;
+      const kpis = computeKpis();
+      canvas.innerHTML = page.visuals.map(v => `
+        <div class="vis" style="left:${{(v.x/pw)*100}}%;top:${{(v.y/ph)*100}}%;width:${{(v.width/pw)*100}}%;height:${{(v.height/ph)*100}}%;z-index:${{v.z||1}};">
+          <div class="vis-head"><span class="vis-type">${{v.visualType}}</span><span class="vis-coord">x:${{Math.round(v.x)}} y:${{Math.round(v.y)}}</span></div>
+          ${{renderVisualBody(v, kpis)}}
+        </div>`).join('');
+    }}
+    renderPage();
+  </script>
+</body>
+</html>"""
+    return {
+        "ok": True,
+        "template": tpl,
+        "format": "html",
+        "positioned_canvas": True,
+        "pages_count": len(pages),
+        "visuals_count": total_visuals,
+        "canvas_dimensions": {"width": pw, "height": ph},
+        "filename": "powerbi_espelho_canvas_fiel.html",
+        "content": html_doc,
+    }
+
+
+def generate_web_template(style: str = "executive-clean", fmt: str = "html", title: str = "Orders Executive BI", source_path: Path | None = None) -> dict[str, Any]:
     """Gera preview/código pronto em HTML interativo ou React TSX para qualquer um dos 4 modelos sugeridos."""
+    if style == "mirror":
+        cand = source_path or (SCRIPT_DIR.parent / "bi" / "orders_executive_rebuilt")
+        if cand.exists():
+            return _render_positioned_canvas_mirror(read_layout_ir(cand), fmt=fmt, title=title)
     tpl = WEB_TEMPLATES_CATALOG.get(style) or WEB_TEMPLATES_CATALOG["executive-clean"]
     safe_title = html.escape(title)
 
@@ -1063,6 +1363,7 @@ def main() -> int:
     p_tpl.add_argument("--style", default="executive-clean", choices=list(WEB_TEMPLATES_CATALOG.keys()))
     p_tpl.add_argument("--format", default="html", choices=["html", "react"])
     p_tpl.add_argument("--title", default="Orders Executive BI")
+    p_tpl.add_argument("--source", default=None, help="Opcional: caminho de PBIP, .pbit ou .pbix para Espelho Fiel Posicionado")
     p_tpl.add_argument("--out", default=None)
 
     args = parser.parse_args()
@@ -1086,7 +1387,7 @@ def main() -> int:
             preserve_original_layout=True,
         )
     else:
-        out = generate_web_template(args.style, args.format, args.title)
+        out = generate_web_template(args.style, args.format, args.title, source_path=Path(args.source) if args.source else None)
         if args.out:
             Path(args.out).write_text(out["content"], encoding="utf-8")
             out = {k: v for k, v in out.items() if k != "content"}

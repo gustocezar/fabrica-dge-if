@@ -844,6 +844,59 @@ print(r.stdout)
     }
   }
 
+  if (req.method === 'POST' && p === '/api/pbi-universal/mirror-upload') {
+    const workDir = mkdtempSync(join(tmpdir(), 'pbi-mirror-'));
+    try {
+      const buf = await readBodyBuffer(req, 50 * 1024 * 1024);
+      const rawName = (url.searchParams.get('filename') || 'uploaded.pbit').replace(/[^A-Za-z0-9_.-]/g, '_');
+      const ext = rawName.toLowerCase().endsWith('.pbix') ? '.pbix' : '.pbit';
+      const inPath = join(workDir, `input${ext}`);
+      writeFileSync(inPath, buf);
+      const py = resolvePythonBin();
+      const out = JSON.parse(
+        execFileSync(py, ['scripts/pbi-universal-engine.py', 'generate-template', '--style', 'mirror', '--format', 'html', '--title', rawName, '--source', inPath], {
+          cwd: REPO_ROOT,
+          encoding: 'utf-8',
+        })
+      );
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(out.content);
+      return;
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/pbi-universal/dax-probe') {
+    try {
+      const raw = (await readBodyBuffer(req, 50_000)).toString('utf-8');
+      const body = raw ? JSON.parse(raw) : {};
+      const py = resolvePythonBin();
+      const args = [
+        'scripts/pbi-dax-homologator.py', 'generate-probe',
+        '--measures', String(body.measures || 'Net Revenue,Gross Revenue,Completed Orders,Net Margin %').slice(0, 300),
+        '--date-table', String(body.dateTable || 'gold_orders_daily').slice(0, 80),
+        '--date-column', String(body.dateColumn || 'order_date').slice(0, 80),
+        '--date-start', String(body.dateStart || '2026-01-01').replace(/[^0-9-]/g, ''),
+        '--date-end', String(body.dateEnd || '2026-11-11').replace(/[^0-9-]/g, ''),
+      ];
+      const out = JSON.parse(execFileSync(py, args, { cwd: REPO_ROOT, encoding: 'utf-8' }));
+      if (url.searchParams.get('download') === 'ps1') {
+        res.writeHead(200, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="homologar_powerbi_windows_readonly.ps1"',
+        });
+        res.end(out.windows_powershell_script);
+        return;
+      }
+      return sendJson(res, 200, out);
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
   if (req.method === 'GET' && p === '/api/pbi-universal/template-preview') {
     try {
       const style = url.searchParams.get('style') || 'executive-clean';
