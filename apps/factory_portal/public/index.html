@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v4.1.0 Enterprise)</title>
+  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v4.2.0 Enterprise)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -255,7 +255,7 @@
 <body>
   <aside>
     <div class="brand">
-      <div class="brand-eyebrow">Plataforma Dual • v4.1 Enterprise</div>
+      <div class="brand-eyebrow">Plataforma Dual • v4.2 Enterprise</div>
       <h1 id="brandTitle">Fábrica Agêntica</h1>
       <span class="runtime-pill"><span class="dot"></span><span id="runtimeText">Carregando...</span></span>
     </div>
@@ -349,6 +349,7 @@
       <div><strong>Metric View ativa:</strong><br><code id="metricSourceCode">main.orders_medallion_dev.orders_executive_metrics</code></div>
       <div style="margin-top:4px;"><strong>Persistência:</strong> <span id="persistenceBadge">Local Git</span></div>
       <div style="margin-top:6px;"><a href="/user-playbook" target="_blank" style="color:var(--cyan);text-decoration:none;font-weight:600;">📖 Guia Rápido + RACI (2 min) ↗</a></div>
+      <div style="margin-top:4px;"><a href="/api/setup-windows.ps1" style="color:var(--green);text-decoration:none;font-weight:600;">🪟 Setup Windows 1-Clique (.ps1) ⬇</a></div>
       <div style="margin-top:4px;">Modo Dual: Local/Docker e Databricks Apps (1 slot).</div>
     </div>
   </aside>
@@ -746,8 +747,10 @@
         <div class="btn-row" style="margin-top:14px;">
           <button class="btn purple" onclick="saveHumanDecisions()">💾 Salvar Minhas Decisões no Backlog</button>
           <button class="btn success" onclick="applyHumanDecisions()">⚙️ Aplicar Melhorias Aprovadas (c/ Regressão)</button>
+          <button class="btn secondary" onclick="proposeGitPr()">🔀 Gerar Plano de Pull Request</button>
         </div>
         <div class="status-banner" id="portfolioDecisionBanner"></div>
+        <details class="tech-log" id="prPlanDetails" style="display:none"><summary>Ver comando de Pull Request (GitHub / Azure Repos)</summary><pre id="prPlanPre"></pre></details>
       </div>
 
       <div class="card" id="assessmentResultCard" style="display:none">
@@ -946,16 +949,33 @@
       </div>
 
       <div class="card">
-        <h3>🪟 Homologação DAX Somente-Leitura no Windows &amp; Fabric XMLA (Zero Editor DAX)</h3>
+        <h3>🪟 Homologação DAX Somente-Leitura no Windows &amp; Comparador Visual (Ground Truth)</h3>
         <p class="card-desc">
-          Para relatórios corporativos com DAX complexo no Windows (sem nunca operar a tela/Editor DAX do Power BI): gere a query <code>EVALUATE</code> somente-leitura + script PowerShell da porta SSAS local usando exatamente o período configurado acima.
+          1) No Windows corporativo (zero Editor DAX), gere e rode o <code>.ps1</code> para exportar <code>pbi_origin_ground_truth.json</code>. 2) Suba esse JSON abaixo para comparar contra o Databricks/Portal — a trava <strong><code>FILTER_CONTEXT_MISMATCH</code></strong> bloqueia se o período não bater!
         </p>
-        <div class="btn-row">
+        <div class="btn-row" style="margin-bottom:14px;">
           <button class="btn purple" onclick="generateDaxProbe(false)">👁️ Gerar Query DAX + Script Windows SSAS</button>
           <button class="btn success" onclick="generateDaxProbe(true)">⬇ Baixar PowerShell Read-Only (.ps1)</button>
+          <a class="btn secondary" href="/api/setup-windows.ps1">🪟 Baixar Setup Windows (.ps1)</a>
         </div>
         <div class="status-banner" id="daxProbeBanner"></div>
         <details class="tech-log" id="daxProbeDetails" style="display:none"><summary>Ver Query DAX EVALUATE e Script PowerShell (Read-Only)</summary><pre id="daxProbePre"></pre></details>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <h4 style="margin:0 0 8px;font-size:14px;">⚖️ Comparador Visual: <code>pbi_origin_ground_truth.json</code> ↔ Metric View Destino</h4>
+          <div class="grid-2">
+            <div class="field"><label>Enviar arquivo pbi_origin_ground_truth.json (opcional)</label><input class="input" type="file" id="gtOriginFile" accept=".json" /></div>
+            <div class="field"><label>Testes rápidos de homologação (com o período acima)</label>
+              <div class="btn-row">
+                <button class="btn secondary" onclick="compareGroundTruth('match')">✅ Testar Paridade 0,00%</button>
+                <button class="btn secondary" onclick="compareGroundTruth('mismatch')">🛑 Testar Bloqueio de Período</button>
+                <button class="btn purple" onclick="compareGroundTruth('file')">🔍 Comparar Meu JSON</button>
+              </div>
+            </div>
+          </div>
+          <div class="status-banner" id="gtCompareBanner"></div>
+          <details class="tech-log" id="gtCompareDetails" style="display:none"><summary>Ver relatório completo da comparação Ground Truth</summary><pre id="gtComparePre"></pre></details>
+        </div>
       </div>
 
       <div class="card">
@@ -1545,6 +1565,66 @@
         markDone('pbi-1');
       } catch (e) {
         showBanner('pbitInspectBanner', 'err', 'Erro: ' + esc(e.message));
+      }
+    }
+
+    async function proposeGitPr() {
+      showBanner('portfolioDecisionBanner', 'info', 'Gerando plano seguro de Pull Request...');
+      const res = await fetch('/api/factory/propose-pr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'feat(bi): decisoes aprovadas de portfolio e backlog Power BI' }),
+      });
+      const out = await res.json();
+      if (out.ok) {
+        document.getElementById('prPlanDetails').style.display = 'block';
+        document.getElementById('prPlanPre').textContent = `Branch sugerida: ${out.branch}\nArquivos modificados: ${out.changedFilesCount}\n\nComando GitHub CLI:\n${out.ghPrCommand}\n\nAzure DevOps:\n${out.azureReposHint}`;
+        showBanner('portfolioDecisionBanner', 'ok', `✅ Plano de PR gerado para a branch <code>${esc(out.branch)}</code> (${out.changedFilesCount} arquivos pendentes). Abra os detalhes abaixo.`);
+      } else {
+        showBanner('portfolioDecisionBanner', 'err', 'Erro: ' + esc(out.error));
+      }
+    }
+
+    async function compareGroundTruth(mode) {
+      let payload = {};
+      const ds = document.getElementById('recDateStart')?.value || '2026-01-01';
+      const de = document.getElementById('recDateEnd')?.value || '2026-11-11';
+      if (mode === 'file') {
+        const f = document.getElementById('gtOriginFile').files[0];
+        if (!f) return showBanner('gtCompareBanner', 'warn', 'Selecione um arquivo <code>pbi_origin_ground_truth.json</code> primeiro.');
+        payload = { origin: JSON.parse(await f.text()), targetDateStart: ds, targetDateEnd: de };
+      } else if (mode === 'mismatch') {
+        payload = {
+          origin: { filter_context: { date_start: '2026-01-01', date_end: '2026-11-11' }, metrics: { 'Net Revenue': 1037300 } },
+          targetDateStart: '',
+          targetDateEnd: '',
+        };
+      } else {
+        payload = {
+          origin: {
+            filter_context: { date_start: '2026-01-01', date_end: '2026-11-11' },
+            metrics: { 'Gross Revenue': 1150000, 'Net Revenue': 1037300, 'Completed Orders': 2910 },
+          },
+          targetDateStart: '2026-01-01',
+          targetDateEnd: '2026-11-11',
+        };
+      }
+      showBanner('gtCompareBanner', 'info', '⚖️ Validando paridade de contexto de datas e números...');
+      const res = await fetch('/api/pbi-universal/compare-ground-truth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      document.getElementById('gtCompareDetails').style.display = 'block';
+      document.getElementById('gtComparePre').textContent = JSON.stringify(out, null, 2);
+      if (out.ok) {
+        showBanner('gtCompareBanner', 'ok', `✅ <strong>Homologação Ground Truth Aprovada!</strong> Período <strong>${esc(out.filter_context?.date_start)} a ${esc(out.filter_context?.date_end)}</strong> · ${out.comparisons_count} métricas comparadas · Diferença máxima: <strong>${Number(out.max_diff_pct || 0).toFixed(2)}%</strong>.`);
+        markDone('pbi-4');
+      } else if (out.error_code === 'FILTER_CONTEXT_MISMATCH') {
+        showBanner('gtCompareBanner', 'warn', `🛑 <strong>BLOQUEADO (FILTER_CONTEXT_MISMATCH):</strong> ${esc(out.message)}`);
+      } else {
+        showBanner('gtCompareBanner', 'err', `❌ Divergência encontrada (${(out.discrepancies || []).length} métricas). Abra o relatório abaixo.`);
       }
     }
 

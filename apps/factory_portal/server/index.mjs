@@ -844,6 +844,92 @@ print(r.stdout)
     }
   }
 
+  if (req.method === 'POST' && p === '/api/factory/propose-pr') {
+    try {
+      const raw = (await readBodyBuffer(req, 50_000)).toString('utf-8');
+      const body = raw ? JSON.parse(raw) : {};
+      const title = String(body.title || 'feat(factory): aprovacao de backlog e evolucao governada').slice(0, 120);
+      const branch = String(body.branch || `feat/factory-${new Date().toISOString().slice(0, 10)}`).replace(/[^a-zA-Z0-9/_-]/g, '-');
+      let changedFiles = [];
+      try {
+        const st = execFileSync('git', ['-C', REPO_ROOT, 'status', '--short'], { encoding: 'utf-8' });
+        changedFiles = st.trim().split('\n').filter(Boolean);
+      } catch {}
+      return sendJson(res, 200, {
+        ok: true,
+        mode: 'safe-pr-proposal',
+        branch,
+        title,
+        changedFilesCount: changedFiles.length,
+        changedFiles,
+        ghPrCommand: `git checkout -b ${branch} && git add docs/ apps/ ontology/ && git commit -m "${title}" && git push -u origin ${branch} && gh pr create --title "${title}" --body "Gerado via Portal da Fábrica Agêntica (v4.2.0)"`,
+        azureReposHint: 'No Azure DevOps Repos, abra PR da branch acima para main exigindo Build Validation (azure-pipelines.yml).',
+      });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
+  if (req.method === 'GET' && p === '/api/setup-windows.ps1') {
+    const psPath = join(REPO_ROOT, 'scripts', 'setup-windows.ps1');
+    if (existsSync(psPath)) {
+      res.writeHead(200, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="setup-windows.ps1"',
+      });
+      res.end(readFileSync(psPath));
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/pbi-universal/compare-ground-truth') {
+    const workDir = mkdtempSync(join(tmpdir(), 'pbi-cmp-gt-'));
+    try {
+      const raw = (await readBodyBuffer(req, 5 * 1024 * 1024)).toString('utf-8');
+      const body = raw ? JSON.parse(raw) : {};
+      const origin = body.origin || {};
+      let target = body.target;
+      if (!target) {
+        // Se destino não foi passado manualmente, calcula automaticamente da Metric View local com o período alvo informado
+        const tStart = String(body.targetDateStart ?? '');
+        const tEnd = String(body.targetDateEnd ?? '');
+        const mv = queryLocalParityMetricView('ALL', 'ALL', null, tStart, tEnd);
+        const s = mv.summary || {};
+        target = {
+          source: 'databricks-metric-view',
+          filter_context: { date_start: tStart || 'ALL', date_end: tEnd || 'ALL' },
+          metrics: {
+            'Gross Revenue': s.grossRevenue,
+            'Net Revenue': s.netRevenue,
+            'Completed Orders': s.completedOrders,
+            'Average Ticket': Number((s.averageTicket || 0).toFixed(6)),
+            'Net Margin %': Number((s.netMarginPct || 0).toFixed(6)),
+          },
+        };
+      }
+      const oPath = join(workDir, 'origin.json');
+      const tPath = join(workDir, 'target.json');
+      writeFileSync(oPath, JSON.stringify(origin, null, 2), 'utf-8');
+      writeFileSync(tPath, JSON.stringify(target, null, 2), 'utf-8');
+      const py = resolvePythonBin();
+      const proc = spawn(py, ['scripts/pbi-dax-homologator.py', 'compare', '--origin', oPath, '--target', tPath], { cwd: REPO_ROOT });
+      const out = await new Promise((resP) => {
+        let stdout = '';
+        let stderr = '';
+        proc.stdout.on('data', (c) => { stdout += c.toString(); });
+        proc.stderr.on('data', (c) => { stderr += c.toString(); });
+        proc.on('close', () => {
+          try { resP(JSON.parse(stdout)); } catch { resP({ ok: false, error: stderr || stdout }); }
+        });
+      });
+      return sendJson(res, 200, out);
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+
   if (req.method === 'POST' && p === '/api/pbi-universal/mirror-upload') {
     const workDir = mkdtempSync(join(tmpdir(), 'pbi-mirror-'));
     try {
