@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORTAL_ROOT = resolve(__dirname, '..');
-const REPO_ROOT = resolve(PORTAL_ROOT, '..', '..');
+const REPO_ROOT = existsSync(join(PORTAL_ROOT, 'scripts')) ? PORTAL_ROOT : resolve(PORTAL_ROOT, '..', '..');
 const PUBLIC_DIR = join(PORTAL_ROOT, 'public');
 const BI_DIST_DIR = join(REPO_ROOT, 'apps', 'orders_bi_app', 'dist');
 const COCKPIT_DIST_DIR = join(REPO_ROOT, 'apps', 'cockpit', 'dist');
@@ -17,10 +17,21 @@ const WEEKLY_DIR = join(REPO_ROOT, 'docs', 'reports', 'weekly');
 const PORT = Number(process.env.DATABRICKS_APP_PORT || process.env.PORTAL_PORT || process.env.PORT || 4185);
 const HOST = process.env.HOST || (process.env.DATABRICKS_APP_PORT ? '0.0.0.0' : '127.0.0.1');
 const IS_DATABRICKS_APP = Boolean(process.env.DATABRICKS_APP_PORT || process.env.FACTORY_RUNTIME === 'databricks-apps');
-const STATE_DIR = process.env.FACTORY_STATE_DIR ? resolve(process.env.FACTORY_STATE_DIR) : REPO_ROOT;
-const PERSISTENCE_MODE = process.env.FACTORY_STATE_DIR
-  ? (process.env.FACTORY_STATE_DIR.startsWith('/Volumes/') ? 'unity-catalog-volume' : 'external-state-dir')
-  : 'local-git-workspace';
+function resolveWritableStateDir() {
+  const raw = process.env.FACTORY_STATE_DIR;
+  if (raw) {
+    try {
+      mkdirSync(raw, { recursive: true });
+      return { dir: resolve(raw), mode: raw.startsWith('/Volumes/') ? 'unity-catalog-volume' : 'external-state-dir' };
+    } catch {
+      const fb = join(tmpdir(), 'factory-portal-state');
+      mkdirSync(fb, { recursive: true });
+      return { dir: fb, mode: 'databricks-app-container-state' };
+    }
+  }
+  return { dir: REPO_ROOT, mode: 'local-git-workspace' };
+}
+const { dir: STATE_DIR, mode: PERSISTENCE_MODE } = resolveWritableStateDir();
 
 const DEFS_PATH = existsSync(join(REPO_ROOT, 'apps', 'orders_bi_app', 'config', 'metric-views', 'definitions.json'))
   ? join(REPO_ROOT, 'apps', 'orders_bi_app', 'config', 'metric-views', 'definitions.json')
