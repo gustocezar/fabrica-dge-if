@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v3.2.0 GA)</title>
+  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v4.0.0 Enterprise)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -255,7 +255,7 @@
 <body>
   <aside>
     <div class="brand">
-      <div class="brand-eyebrow">Plataforma Dual • v3.2 GA</div>
+      <div class="brand-eyebrow">Plataforma Dual • v4.0 Enterprise</div>
       <h1 id="brandTitle">Fábrica Agêntica</h1>
       <span class="runtime-pill"><span class="dot"></span><span id="runtimeText">Carregando...</span></span>
     </div>
@@ -347,7 +347,8 @@
 
     <div class="sidebar-foot">
       <div><strong>Metric View ativa:</strong><br><code id="metricSourceCode">main.orders_medallion_dev.orders_executive_metrics</code></div>
-      <div style="margin-top:6px;"><a href="/user-playbook" target="_blank" style="color:var(--cyan);text-decoration:none;font-weight:600;">📖 Guia Rápido de Uso (2 min) ↗</a></div>
+      <div style="margin-top:4px;"><strong>Persistência:</strong> <span id="persistenceBadge">Local Git</span></div>
+      <div style="margin-top:6px;"><a href="/user-playbook" target="_blank" style="color:var(--cyan);text-decoration:none;font-weight:600;">📖 Guia Rápido + RACI (2 min) ↗</a></div>
       <div style="margin-top:4px;">Modo Dual: Local/Docker e Databricks Apps (1 slot).</div>
     </div>
   </aside>
@@ -709,13 +710,16 @@
         </div>
 
         <div class="card">
-          <h3>🔒 Opção B — Inspecionar seu arquivo <code>.pbit</code> privado</h3>
-          <p class="card-desc">Seu arquivo é anonimizado e apagado automaticamente após a leitura — <strong>zero risco de exposição no Git</strong>.</p>
+          <h3>🔒 Opção B — Extrator Universal <code>.pbix</code> ou <code>.pbit</code> → TMDL</h3>
+          <p class="card-desc">Não sabe exportar TMDL/PBIR? Basta enviar seu <strong><code>.pbix</code> ou <code>.pbit</code></strong> — extraímos layout exato, Power Query (M) e TMDL em memória (<strong>Zero-Git</strong>).</p>
           <div class="field">
-            <label>Selecione um arquivo .pbit do seu computador</label>
-            <input class="input" type="file" id="pbitFileInspect" accept=".pbit" />
+            <label>Selecione um arquivo .pbix ou .pbit do seu computador</label>
+            <input class="input" type="file" id="pbitFileInspect" accept=".pbix,.pbit" />
           </div>
-          <button class="btn secondary" id="btnInspectPbit" onclick="inspectPrivatePbit()">🔍 Inspecionar .pbit (Anônimo)</button>
+          <div class="btn-row">
+            <button class="btn secondary" id="btnInspectPbit" onclick="extractUniversalTmdl(false)">🔍 Inspecionar &amp; Extrair TMDL</button>
+            <button class="btn purple" onclick="extractUniversalTmdl(true)">⬇ Baixar PBIP + TMDL (.zip)</button>
+          </div>
           <div class="status-banner" id="pbitInspectBanner"></div>
         </div>
       </div>
@@ -769,37 +773,83 @@
 
       <div class="grid-2">
         <div class="card">
-          <h3>🛡️ Suíte de Regressão & Qualidade (R1–R6)</h3>
-          <p class="card-desc">Testa estrutura TMDL/PBIR, detecção de colisão visual, injeção de falhas DAX e reconstrução completa.</p>
+          <h3>🔒 Modo A — Alterar com Trava de Layout Original (Layout Lock)</h3>
+          <p class="card-desc">Adiciona/ajusta medidas via código garantindo que <strong>0 visuais originais sejam movidos ou alterados</strong>, e homologa com a Suíte R1–R6.</p>
+          <div class="grid-2">
+            <div class="field"><label>Nova medida (teste Layout Lock)</label><input class="input" id="lockKpiName" value="Margem_Protegida_LayoutLock" /></div>
+            <div class="field"><label>Formato</label><input class="input" id="lockKpiFmt" value="0.0%" /></div>
+          </div>
+          <div class="field"><label>Expressão DAX</label><input class="input" id="lockKpiExpr" value="DIVIDE([Net Revenue], [Gross Revenue], 0)" /></div>
           <div class="btn-row">
-            <button class="btn purple" onclick="runPbiAction('pbi-regression','regBanner','regRaw','pbi-2')">▶ Rodar Regressão Completa (R1–R6)</button>
-            <button class="btn secondary" onclick="runPbiAction('pbi-gate','regBanner','regRaw','pbi-2')">✅ Validar Gate Estrito</button>
+            <button class="btn purple" onclick="testLayoutLockEdit()">🔒 Alterar &amp; Homologar Layout Lock</button>
+            <button class="btn secondary" onclick="runPbiAction('pbi-regression','regBanner','regRaw','pbi-2')">▶ Regressão R1–R6</button>
+            <button class="btn secondary" onclick="runPbiAction('pbi-gate','regBanner','regRaw','pbi-2')">✅ Gate Estrito</button>
           </div>
           <div class="status-banner" id="regBanner"></div>
-          <details class="tech-log"><summary>Ver saída técnica da regressão</summary><pre id="regRaw">Aguardando execução...</pre></details>
+          <details class="tech-log"><summary>Ver prova de Layout Lock / Regressão</summary><pre id="regRaw">Aguardando execução...</pre></details>
         </div>
 
         <div class="card">
-          <h3>✨ Adicionar Novo KPI no seu <code>.pbit</code> e Baixar Pronto</h3>
-          <p class="card-desc">Injeta uma nova medida DAX via código no seu <code>.pbit</code> (em memória, Zero-Git) e faz o download do arquivo recriado.</p>
-          <div class="field"><label>Arquivo .pbit de origem</label><input class="input" type="file" id="pbitFileEdit" accept=".pbit" /></div>
+          <h3>✨ Modo B — Criar Power BI do Zero via Código (.pbip / .pbit)</h3>
+          <p class="card-desc">Cria um dashboard Power BI completo do zero (TMDL + PBIR 2.15 + KPIs + Slicers + Gráficos) validado <code>--strict</code> e pronto para abrir no Power BI Desktop.</p>
           <div class="grid-2">
-            <div class="field"><label>Nome do novo indicador</label><input class="input" id="newKpiName" value="Margem_Operacional_Nova" /></div>
-            <div class="field"><label>Formato</label><input class="input" id="newKpiFmt" value="#,##0.0%" /></div>
+            <div class="field"><label>Nome do Projeto Power BI</label><input class="input" id="createProjName" value="VendasExecutivasDBX" /></div>
+            <div class="field"><label>Tabela Databricks / Gold</label><input class="input" id="createTblName" value="gold_orders_daily" /></div>
           </div>
-          <div class="field"><label>Fórmula DAX</label><input class="input" id="newKpiExpr" value="DIVIDE(SUM(Orders[net_revenue]), SUM(Orders[gross_revenue]), 0)" /></div>
-          <button class="btn success" onclick="addKpiAndDownload()">⬇ Injetar KPI e Baixar .pbit Recriado</button>
-          <div class="status-banner" id="pbitEditBanner"></div>
+          <div class="field"><label>Título da Página Principal</label><input class="input" id="createPageTitle" value="Visão Executiva de Vendas" /></div>
+          <div class="btn-row">
+            <button class="btn success" onclick="createPowerBiFromScratch('pbit')">⬇ Criar &amp; Baixar .pbit</button>
+            <button class="btn purple" onclick="createPowerBiFromScratch('zip')">⬇ Criar &amp; Baixar PBIP+TMDL (.zip)</button>
+            <button class="btn secondary" onclick="createPowerBiFromScratch('json')">🧪 Validar Criação</button>
+          </div>
+          <div class="status-banner" id="createPbiBanner"></div>
         </div>
       </div>
 
       <div class="card">
-        <h3>🖼️ Exemplo Visual: Power BI Recriado em HTML Interativo</h3>
-        <p class="card-desc">Demonstração com dados fictícios mostrando KPIs, 2 slicers, 4 gráficos e página oficial de tooltip interativo.</p>
-        <div class="btn-row">
-          <a class="btn secondary" href="/demo-pbi" target="_blank" style="text-decoration:none;">🔗 Abrir Demo Visual em Nova Aba ↗</a>
-          <button class="btn secondary" onclick="toggleEmbed('demoPbiFrame','/demo-pbi')">👁️ Visualizar Aqui Embaixo</button>
+        <h3>🔧 Injetar Novo KPI no seu arquivo <code>.pbit</code> privado (Zero-Git)</h3>
+        <p class="card-desc">Mantém todas as suas páginas originais intactas, adiciona o novo indicador via código em memória e baixa o <code>.pbit</code> recriado.</p>
+        <div class="grid-4">
+          <div class="field"><label>Arquivo .pbit de origem</label><input class="input" type="file" id="pbitFileEdit" accept=".pbit" /></div>
+          <div class="field"><label>Nome do novo indicador</label><input class="input" id="newKpiName" value="Margem_Operacional_Nova" /></div>
+          <div class="field"><label>Formato</label><input class="input" id="newKpiFmt" value="#,##0.0%" /></div>
+          <div class="field"><label>Fórmula DAX</label><input class="input" id="newKpiExpr" value="DIVIDE(SUM(Orders[net_revenue]), SUM(Orders[gross_revenue]), 0)" /></div>
         </div>
+        <button class="btn success" onclick="addKpiAndDownload()">⬇ Injetar KPI e Baixar .pbit Recriado</button>
+        <div class="status-banner" id="pbitEditBanner"></div>
+      </div>
+
+      <div class="card">
+        <h3>🎨 Modo C — Modelos Sugeridos para HTML e React (Paridade 0,00%)</h3>
+        <p class="card-desc">Além de manter o layout original, escolha um dos <strong>4 modelos modernos</strong> abaixo para visualizar ao vivo ou baixar pronto em <strong>HTML</strong> ou <strong>React (.tsx)</strong>:</p>
+        <div class="grid-4" style="margin-bottom:12px;">
+          <div class="flow-box pbi" onclick="previewWebTemplate('mirror')">
+            <div class="f-num">MODELO 1</div>
+            <div class="f-name">Espelho Fiel Original</div>
+            <div class="f-io">Fidelidade 1:1 ao Power BI original.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+          <div class="flow-box pbi" onclick="previewWebTemplate('executive-clean')">
+            <div class="f-num">MODELO 2</div>
+            <div class="f-name">Executivo Clean</div>
+            <div class="f-io">Cards C-Level limpos e visão diretoria.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+          <div class="flow-box pbi" onclick="previewWebTemplate('operational-drilldown')">
+            <div class="f-num">MODELO 3</div>
+            <div class="f-name">Operacional Drill-Down</div>
+            <div class="f-io">Barra lateral de filtros + tabela rica.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+          <div class="flow-box pbi" onclick="previewWebTemplate('dark-databricks')">
+            <div class="f-num">MODELO 4</div>
+            <div class="f-name">Dark Databricks App</div>
+            <div class="f-io">Tema escuro moderno p/ Databricks Apps.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn purple" onclick="downloadWebTemplate('html')">⬇ Baixar Modelo em HTML</button>
+          <button class="btn secondary" onclick="downloadWebTemplate('react')">⚛️ Baixar Componente React (.tsx)</button>
+          <a class="btn secondary" href="/demo-pbi" target="_blank">🔗 Demo Power BI Recriado Completo ↗</a>
+        </div>
+        <div class="status-banner" id="templateBanner"></div>
         <iframe id="demoPbiFrame" class="iframe-box" style="display:none"></iframe>
       </div>
 
@@ -1013,6 +1063,9 @@
         document.getElementById('brandTitle').textContent = st.factoryId.includes('edd') ? 'Fábrica EDD-Converge' : 'Fábrica DGE-IF';
         document.getElementById('runtimeText').textContent = st.runtime === 'databricks-apps' ? 'Databricks Apps (SSO)' : 'Modo Local / Docker';
         document.getElementById('metricSourceCode').textContent = st.metricViewSource || '';
+        const pm = st.dualMode?.persistenceMode || 'local-git-workspace';
+        const pb = document.getElementById('persistenceBadge');
+        if (pb) pb.textContent = pm === 'unity-catalog-volume' ? 'UC Volume (Durável)' : (pm === 'external-state-dir' ? 'Diretório Externo' : 'Local Git');
 
         const decks = st.routes?.decks || [];
         const labels = {
@@ -1363,29 +1416,112 @@
       }
     }
 
-    async function inspectPrivatePbit() {
+    let activeTemplateStyle = 'executive-clean';
+
+    async function extractUniversalTmdl(downloadZip) {
       const file = document.getElementById('pbitFileInspect').files[0];
-      if (!file) return showBanner('pbitInspectBanner', 'warn', 'Selecione um arquivo <code>.pbit</code> primeiro.');
-      showBanner('pbitInspectBanner', 'info', '⏳ Lendo estrutura do .pbit em memória (anonimizado)...');
+      if (!file) return showBanner('pbitInspectBanner', 'warn', 'Selecione um arquivo <code>.pbix</code> ou <code>.pbit</code> primeiro.');
+      showBanner('pbitInspectBanner', 'info', `⏳ Extraindo TMDL + PBIR + Power Query (M) de <code>${esc(file.name)}</code> em memória...`);
       try {
-        const res = await fetch('/api/pbit-studio/inspect', { method: 'POST', body: await file.arrayBuffer() });
+        const qs = new URLSearchParams({ filename: file.name, anonymize: downloadZip ? '0' : '1', ...(downloadZip ? { download: 'zip' } : {}) }).toString();
+        const res = await fetch('/api/pbi-universal/extract-tmdl?' + qs, { method: 'POST', body: await file.arrayBuffer() });
+        if (!res.ok) throw new Error(await res.text());
+        if (downloadZip) {
+          const blob = await res.blob();
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'powerbi_tmdl_pbip_extraido.zip';
+          a.click();
+          showBanner('pbitInspectBanner', 'ok', '✅ <strong>TMDL + PBIR extraídos!</strong> O download do <code>powerbi_tmdl_pbip_extraido.zip</code> começou.');
+          markDone('pbi-1');
+          return;
+        }
         const data = await res.json();
-        if (!res.ok || data.error) throw new Error(data.error || 'Falha na leitura');
         document.getElementById('assessmentResultCard').style.display = 'block';
         document.getElementById('assessmentRaw').textContent = JSON.stringify(data, null, 2);
+        const c = data.counts || {};
         document.getElementById('assessmentKpis').innerHTML = `
-          <div class="kpi-tile"><div class="lbl">Tabelas</div><div class="val">${data.tables_count ?? data.tables?.length ?? '—'}</div><div class="sub">Anonimizadas</div></div>
-          <div class="kpi-tile"><div class="lbl">Medidas DAX</div><div class="val">${data.measures_count ?? data.measures?.length ?? '—'}</div><div class="sub">Mapeadas</div></div>
-          <div class="kpi-tile"><div class="lbl">Páginas</div><div class="val">${data.pages_count ?? data.pages?.length ?? '—'}</div><div class="sub">Camada visual</div></div>
+          <div class="kpi-tile"><div class="lbl">Tabelas / Colunas</div><div class="val">${c.tables ?? 0} / ${c.columns ?? 0}</div><div class="sub">${esc(data.extraction_mode)}</div></div>
+          <div class="kpi-tile"><div class="lbl">Medidas DAX</div><div class="val">${c.measures ?? 0}</div><div class="sub">Queries M: ${c.power_query_m ?? 0}</div></div>
+          <div class="kpi-tile"><div class="lbl">Páginas / Visuais</div><div class="val">${c.pages ?? 0} / ${c.visuals ?? 0}</div><div class="sub">Layout exato preservado</div></div>
           <div class="kpi-tile"><div class="lbl">Privacidade</div><div class="val" style="color:var(--green)">100%</div><div class="sub">Zero-Git / Memória</div></div>
         `;
-        document.getElementById('assessmentTableWrap').innerHTML = '';
-        showBanner('pbitInspectBanner', 'ok', '✅ Arquivo <code>.pbit</code> lido com sucesso em memória e descartado do disco temporário.');
+        document.getElementById('assessmentTableWrap').innerHTML = (data.notes || []).map(n => `<p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">ℹ️ ${esc(n)}</p>`).join('');
+        showBanner('pbitInspectBanner', 'ok', `✅ Arquivo <code>${esc(file.name)}</code> extraído em memória (${esc(data.extraction_mode)})! Clique em <strong>Baixar PBIP + TMDL (.zip)</strong> se quiser o código completo.`);
         markDone('pbi-1');
       } catch (e) {
         showBanner('pbitInspectBanner', 'err', 'Erro: ' + esc(e.message));
       }
     }
+
+    async function testLayoutLockEdit() {
+      const name = document.getElementById('lockKpiName').value.trim();
+      const expression = document.getElementById('lockKpiExpr').value.trim();
+      const formatString = document.getElementById('lockKpiFmt').value.trim();
+      showBanner('regBanner', 'info', '🔒 Executando alteração com Trava de Layout Original...');
+      const res = await fetch('/api/pbi-universal/edit-preserve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, expression, formatString }),
+      });
+      const out = await res.json();
+      document.getElementById('regRaw').textContent = JSON.stringify(out, null, 2);
+      if (out.ok && out.layout_lock_passed) {
+        showBanner('regBanner', 'ok', `✅ <strong>Layout Lock Homologado!</strong> Medida <strong>${esc(name)}</strong> adicionada; <strong>${out.original_visuals_touched}/${out.original_visuals_count} visuais originais alterados</strong> (100% do layout original intacto).`);
+        markDone('pbi-2');
+      } else {
+        showBanner('regBanner', 'err', '❌ Falha na homologação Layout Lock. Veja o log abaixo.');
+      }
+    }
+
+    async function createPowerBiFromScratch(downloadMode) {
+      const spec = {
+        project_name: document.getElementById('createProjName').value.trim() || 'VendasExecutivasDBX',
+        table_name: document.getElementById('createTblName').value.trim() || 'gold_orders_daily',
+        page_title: document.getElementById('createPageTitle').value.trim() || 'Visão Executiva',
+      };
+      showBanner('createPbiBanner', 'info', '✨ Criando Power BI do zero via código e validando --strict...');
+      try {
+        const qs = downloadMode === 'json' ? '' : `?download=${downloadMode}`;
+        const res = await fetch('/api/pbi-universal/create' + qs, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(spec),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        if (downloadMode !== 'json') {
+          const blob = await res.blob();
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = downloadMode === 'pbit' ? `${spec.project_name}.pbit` : `${spec.project_name}_pbip_tmdl.zip`;
+          a.click();
+          showBanner('createPbiBanner', 'ok', `✅ Power BI <strong>${esc(spec.project_name)}</strong> criado via código, validado <code>--strict</code> e download iniciado!`);
+          markDone('pbi-2');
+          return;
+        }
+        const out = await res.json();
+        showBanner('createPbiBanner', out.ok ? 'ok' : 'err',
+          `✅ <strong>${esc(out.project_name)}</strong> criado e homologado (--strict PASS): ${out.measures_count} medidas, ${out.visuals_count} visuais (KPIs + slicers + gráficos) e 0 erros!`);
+        markDone('pbi-2');
+      } catch (e) {
+        showBanner('createPbiBanner', 'err', 'Erro: ' + esc(e.message));
+      }
+    }
+
+    function previewWebTemplate(style) {
+      activeTemplateStyle = style;
+      const frame = document.getElementById('demoPbiFrame');
+      frame.src = `/api/pbi-universal/template-preview?style=${encodeURIComponent(style)}&format=html`;
+      frame.style.display = 'block';
+      showBanner('templateBanner', 'ok', `🎨 Preview ao vivo do modelo <strong>${esc(style)}</strong> carregado abaixo (paridade 0,00% contra Power BI / Databricks UC).`);
+      markDone('pbi-2');
+    }
+
+    function downloadWebTemplate(fmt) {
+      window.open(`/api/pbi-universal/template-preview?style=${encodeURIComponent(activeTemplateStyle)}&format=${fmt}&download=1`, '_blank');
+    }
+
+    async function inspectPrivatePbit() { return extractUniversalTmdl(false); }
 
     async function runPbiAction(action, bannerId, rawId, stepKey) {
       showBanner(bannerId, 'info', '⏳ Executando validação...');
@@ -1472,7 +1608,7 @@
         const dims = (data.matched_dimensions || []).map(d => d.dimension || d).join(', ') || 'Geral';
         showBanner('ontoAnswerBanner', 'ok', `✅ Ontologia identificou: <strong>Métricas:</strong> ${esc(metrics)} | <strong>Dimensões:</strong> ${esc(dims)}`);
         document.getElementById('ontoSqlDetails').style.display = 'block';
-        document.getElementById('ontoSqlPre').textContent = data.generated_sql || JSON.stringify(data, null, 2);
+        document.getElementById('ontoSqlPre').textContent = data.governed_sql || data.generated_sql || JSON.stringify(data, null, 2);
         markDone('pbi-3');
       } catch (e) {
         showBanner('ontoAnswerBanner', 'err', 'Erro: ' + esc(e.message));

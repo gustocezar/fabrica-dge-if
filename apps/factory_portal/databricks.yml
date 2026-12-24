@@ -26,6 +26,8 @@ resources:
             value: databricks-apps
           - name: METRIC_VIEW_KEY
             value: orders_executive
+          - name: FACTORY_STATE_DIR
+            value: /Volumes/main/orders_medallion_dev/raw_landing/factory_state
       user_api_scopes:
         - sql
       resources:
@@ -41,5 +43,7 @@ targets:
     mode: development
     workspace:
       profile: dbx-workshop
+  hml:
+    mode: development
   prod:
     mode: production

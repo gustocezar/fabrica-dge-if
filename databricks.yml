@@ -32,8 +32,16 @@ targets:
       source_volume: /Volumes/main/orders_medallion_dev/raw_landing
       warehouse_id: 5f010b8396e591fb
 
+  hml:
+    mode: development
+    variables:
+      catalog: hml_analytics
+      schema: orders_medallion_hml
+      source_volume: /Volumes/hml_analytics/raw_landing/orders
+
   prod:
     mode: production
     variables:
       catalog: prod_analytics
       schema: orders_medallion
+      source_volume: /Volumes/prod_analytics/raw_landing/orders
