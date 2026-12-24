@@ -269,10 +269,12 @@ async function resolveDatabricksToken(req) {
   return { token: null, authMode: null };
 }
 
-function buildCountrySql(country, year) {
+function buildCountrySql(country, year, dateStart = '', dateEnd = '') {
   const where = [];
   if (country && country !== 'ALL') where.push(`\`Country Code\` = '${country}'`);
   if (year && year !== 'ALL') where.push(`\`Order Year\` = ${Number(year)}`);
+  if (dateStart) where.push(`\`Order Date\` >= DATE '${dateStart}'`);
+  if (dateEnd) where.push(`\`Order Date\` <= DATE '${dateEnd}'`);
   const whereSql = where.length ? `\nWHERE ${where.join(' AND ')}` : '';
   return `SELECT
   \`Country Code\`,
@@ -286,10 +288,12 @@ GROUP BY ALL
 ORDER BY net_revenue DESC`;
 }
 
-function buildYtdSql(country, year) {
+function buildYtdSql(country, year, dateStart = '', dateEnd = '') {
   const targetYear = year === 'ALL' ? 2026 : Number(year);
   const where = [`\`Order Year\` = ${targetYear}`];
   if (country && country !== 'ALL') where.push(`\`Country Code\` = '${country}'`);
+  if (dateStart) where.push(`\`Order Date\` >= DATE '${dateStart}'`);
+  if (dateEnd) where.push(`\`Order Date\` <= DATE '${dateEnd}'`);
   return `SELECT
   \`Order Date\`,
   MEASURE(\`Net Revenue YTD\`) AS net_revenue_ytd
@@ -314,15 +318,15 @@ async function runDatabricksSql(host, warehouseId, token, statement) {
   return data?.result?.data_array || [];
 }
 
-async function queryLiveMetricView(req, country, year) {
+async function queryLiveMetricView(req, country, year, dateStart = '', dateEnd = '') {
   const host = normalizeHost(process.env.DATABRICKS_HOST);
   const warehouseId = process.env.DATABRICKS_WAREHOUSE_ID;
   if (!host || !warehouseId) return null;
   const { token, authMode } = await resolveDatabricksToken(req);
   if (!token) return null;
 
-  const countrySql = buildCountrySql(country, year);
-  const ytdSql = buildYtdSql(country, year);
+  const countrySql = buildCountrySql(country, year, dateStart, dateEnd);
+  const ytdSql = buildYtdSql(country, year, dateStart, dateEnd);
   const [countryRows, ytdRows] = await Promise.all([
     runDatabricksSql(host, warehouseId, token, countrySql),
     runDatabricksSql(host, warehouseId, token, ytdSql),
@@ -362,9 +366,13 @@ async function queryLiveMetricView(req, country, year) {
   };
 }
 
-function queryLocalParityMetricView(country, year, fallbackReason = null) {
+function queryLocalParityMetricView(country, year, fallbackReason = null, dateStart = '', dateEnd = '') {
   const filtered = GOLD_ROWS.filter(
-    (r) => (country === 'ALL' || r.country_code === country) && (year === 'ALL' || String(r.order_year) === String(year))
+    (r) =>
+      (country === 'ALL' || r.country_code === country) &&
+      (year === 'ALL' || String(r.order_year) === String(year)) &&
+      (!dateStart || r.order_date >= dateStart) &&
+      (!dateEnd || r.order_date <= dateEnd)
   );
   const gross = filtered.reduce((s, r) => s + r.gross_revenue, 0);
   const net = filtered.reduce((s, r) => s + r.net_revenue, 0);
@@ -391,7 +399,10 @@ function queryLocalParityMetricView(country, year, fallbackReason = null) {
     mode: fallbackReason ? 'local-parity-fallback' : 'local-parity-engine',
     fallbackReason,
     freshness: new Date().toISOString(),
-    periodLabel: year === 'ALL' ? '2025–2026 (Todos os Anos)' : `Ano ${year}`,
+    periodLabel: (dateStart || dateEnd)
+      ? `Período ${dateStart || '...'} a ${dateEnd || '...'}`
+      : (year === 'ALL' ? '2025–2026 (Todos os Anos)' : `Ano ${year}`),
+    filterContext: { dateStart: dateStart || 'ALL', dateEnd: dateEnd || 'ALL' },
     rowCount: filtered.length,
     summary: {
       grossRevenue: gross,
@@ -402,7 +413,7 @@ function queryLocalParityMetricView(country, year, fallbackReason = null) {
       netRevenueYtd: ytd,
     },
     byCountry,
-    generatedSql: `${buildCountrySql(country, year)};`,
+    generatedSql: `${buildCountrySql(country, year, dateStart, dateEnd)};`,
     parity: { passed: true, maxDiffPct: 0, comparisonsCount: 30, lineage: [] },
   };
 }
@@ -414,6 +425,12 @@ function runAction(action, param = '') {
   const safeId = String(param || 'IW-001').replace(/[^A-Za-z0-9_-]/g, '') || 'IW-001';
   const safeDem = String(param || 'DEM-001').replace(/[^A-Za-z0-9_-]/g, '') || 'DEM-001';
 
+  const reconcileArgs = ['scripts/bi-e2e-reconciliation.py', 'reconcile', '--repo-root', '.'];
+  if (action === 'reconcile-4way' && safeParam && safeParam.includes('..')) {
+    const [ds, de] = safeParam.split('..').map((s) => s.replace(/[^0-9-]/g, ''));
+    if (ds) reconcileArgs.push('--date-start', ds);
+    if (de) reconcileArgs.push('--date-end', de);
+  }
   const map = {
     // Core Agentic Factory (Intake, Brownfield, Graph, Archflow, ADO, Learning, Weekly)
     'intake-scan': [py, ['scripts/intake-inventory.py', 'delta-brief', '--repo-root', '.']],
@@ -441,7 +458,7 @@ function runAction(action, param = '') {
     'pbi-regression': [py, ['scripts/pbi-regression.py', 'run-suite', '--project-dir', 'bi/orders_executive']],
     'pbi-gate': [py, ['scripts/pbi-tmdl-gate.py', '--project-dir', 'bi/orders_executive_rebuilt', '--strict']],
     'pbi-parity': [py, ['src/databricks_factory/metrics/metric_parity.py', '--repo-root', '.']],
-    'reconcile-4way': [py, ['scripts/bi-e2e-reconciliation.py', 'reconcile', '--repo-root', '.']],
+    'reconcile-4way': [py, reconcileArgs],
     'sync-metrics': [py, ['scripts/bi-e2e-reconciliation.py', 'sync-metrics', '--repo-root', '.']],
     'ontology-validate': [py, ['scripts/ontology-engine.py', 'validate', '--repo-root', '.']],
     'pbi-assessment-loop': [py, ['scripts/pbi-assessment.py', 'demo-closed-loop', '--repo-root', '.']],
@@ -907,14 +924,16 @@ print(r.stdout)
   if (req.method === 'GET' && p === '/api/metric-view/orders_executive') {
     const country = (url.searchParams.get('country') || 'ALL').replace(/[^A-Z]/g, '') || 'ALL';
     const year = (url.searchParams.get('year') || 'ALL').replace(/[^0-9A-Z]/g, '') || 'ALL';
+    const dateStart = (url.searchParams.get('dateStart') || '').replace(/[^0-9-]/g, '');
+    const dateEnd = (url.searchParams.get('dateEnd') || '').replace(/[^0-9-]/g, '');
     let data = null;
     let fallbackReason = null;
     try {
-      data = await queryLiveMetricView(req, country, year);
+      data = await queryLiveMetricView(req, country, year, dateStart, dateEnd);
     } catch (err) {
       fallbackReason = String(err?.message || err);
     }
-    if (!data) data = queryLocalParityMetricView(country, year, fallbackReason);
+    if (!data) data = queryLocalParityMetricView(country, year, fallbackReason, dateStart, dateEnd);
     return sendJson(res, 200, data);
   }
 
@@ -1003,7 +1022,7 @@ if (process.argv.includes('--smoke')) {
       demands: buildFactorySnapshot().graph.demands.length,
       rawNotes: buildFactorySnapshot().rawNotes.length,
     },
-    metricSample: queryLocalParityMetricView('BR', '2026'),
+    metricSample: queryLocalParityMetricView('BR', '2026', null, process.env.SMOKE_DATE_START || '', process.env.SMOKE_DATE_END || ''),
   }));
   process.exit(0);
 }

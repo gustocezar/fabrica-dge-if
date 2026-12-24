@@ -25,6 +25,7 @@ def _make_synthetic_pbix(path: Path) -> None:
     """Cria um .pbix sintético válido (Report/Layout UTF-16LE + DataMashup M + DataModel stub)."""
     layout = {
         "id": 0,
+        "filters": json.dumps([{"filter": {"Where": [{"Condition": {"Between": {"Lower": "datetime'2026-01-01T00:00:00'", "Upper": "datetime'2026-11-11T00:00:00'"}}}]}}]),
         "sections": [
             {
                 "name": "ReportSection1",
@@ -110,6 +111,9 @@ def test_extract_pbix_layout_mashup_and_tmdl(tmp_path: Path):
     assert ex["counts"]["visuals"] == 1
     assert ex["counts"]["power_query_m"] == 1
     assert ex["counts"]["measures"] >= 1
+    assert ex["filter_context"]["detected_date_start"] == "2026-01-01"
+    assert ex["filter_context"]["detected_date_end"] == "2026-11-11"
+    assert "2026-01-01" in (ex["filter_context"]["homologation_warning"] or "")
     assert out_zip.exists()
     with zipfile.ZipFile(out_zip, "r") as zf:
         tmdl_names = [n for n in zf.namelist() if n.endswith(".tmdl")]
@@ -134,6 +138,19 @@ def test_edit_preserve_layout_lock(tmp_path: Path):
     assert res["original_visuals_touched"] == 0
     assert res["original_visuals_removed"] == 0
     assert len(res["added_visuals"]) == 1
+
+
+def test_reconciliation_with_explicit_date_window():
+    spec = importlib.util.spec_from_file_location("bi_e2e_rec", REPO_ROOT / "scripts" / "bi-e2e-reconciliation.py")
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+    out = mod.run_four_way_reconciliation(REPO_ROOT, date_start="2026-01-01", date_end="2026-11-11")
+    assert out["ok"] is True
+    assert out["max_diff_pct"] == 0.0
+    assert out["filter_context"]["date_start"] == "2026-01-01"
+    assert out["filter_context"]["date_end"] == "2026-11-11"
+    assert out["filter_context"]["filtered_rows_count"] == 5
 
 
 def test_all_four_web_templates_html_and_react():

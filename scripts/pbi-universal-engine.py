@@ -91,6 +91,54 @@ def _extract_mashup_m_queries(z: zipfile.ZipFile) -> list[dict[str, str]]:
     return queries
 
 
+def _extract_filter_context(z: zipfile.ZipFile) -> dict[str, Any]:
+    """Detecta automaticamente filtros ativos de data (ex.: 2026-01-01 a 2026-11-11) e filtros de relatório/página/slicer."""
+    dates_found: set[str] = set()
+    active_filters: list[dict[str, str]] = []
+    date_pat = re.compile(r"(?:datetime'|date')?(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2})?'?")
+
+    def _scan_text(scope: str, txt: str) -> None:
+        if any(k in txt for k in ("filter", "Filter", "slicer", "Between", "GreaterThan", "LessThan", "datetime'", "DateSpan")):
+            for m in date_pat.findall(txt):
+                year = int(m[:4])
+                if 2000 <= year <= 2099:
+                    dates_found.add(m)
+            if '"filters"' in txt or '"filterConfig"' in txt or '"slicer"' in txt:
+                active_filters.append({"scope": scope, "detected": "filter_or_slicer_definition"})
+
+    if "Report/Layout" in z.namelist():
+        try:
+            txt, _ = _decode_utf16(z.read("Report/Layout"))
+            _scan_text("Report/Layout", txt)
+        except Exception:
+            pass
+
+    for name in sorted(z.namelist()):
+        if name.startswith("Report/definition/") and name.endswith(".json"):
+            try:
+                txt = z.read(name).decode("utf-8-sig", errors="replace")
+                _scan_text(name, txt)
+            except Exception:
+                pass
+
+    sorted_dates = sorted(dates_found)
+    date_start = sorted_dates[0] if len(sorted_dates) >= 1 else None
+    date_end = sorted_dates[-1] if len(sorted_dates) >= 2 else (sorted_dates[0] if len(sorted_dates) == 1 else None)
+    warning = None
+    if date_start and date_end:
+        warning = (
+            f"Filtro de período detectado no Power BI original ({date_start} a {date_end}). "
+            f"Use --date-start {date_start} --date-end {date_end} na reconciliação para evitar divergência de contexto!"
+        )
+    return {
+        "detected_date_start": date_start,
+        "detected_date_end": date_end,
+        "detected_dates": sorted_dates[:10],
+        "active_filters_count": len(active_filters),
+        "homologation_warning": warning,
+    }
+
+
 def _extract_legacy_layout(z: zipfile.ZipFile) -> dict[str, Any]:
     """Lê Report/Layout (JSON UTF-16LE legado) presente na maioria dos .pbix e .pbit clássicos."""
     if "Report/Layout" not in z.namelist():
@@ -488,6 +536,7 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
     with zipfile.ZipFile(input_path, "r") as z:
         names = set(z.namelist())
         m_queries = _extract_mashup_m_queries(z)
+        filter_context = _extract_filter_context(z)
 
         # Layout: PBIR moderno OU Report/Layout legado
         has_pbir = any(n.startswith("Report/definition/pages/") and n.endswith("/page.json") for n in names)
@@ -603,6 +652,7 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
             {"id": p["id"], "displayName": p["displayName"], "width": p["width"], "height": p["height"], "visuals_count": len(p["visuals"])}
             for p in pages
         ],
+        "filter_context": filter_context,
         "notes": notes,
         "output_pbip_zip": str(out_zip) if out_zip else None,
     }

@@ -926,11 +926,17 @@
       </div>
 
       <div class="card">
-        <h3>⚖️ Conciliação Autônoma 4 Pontas</h3>
-        <p class="card-desc">Executa a reconciliação completa, verifica a linhagem no Unity Catalog e atualiza o catálogo de governança.</p>
+        <h3>⚖️ Conciliação Autônoma 4 Pontas (com Paridade de Período / Filtros)</h3>
+        <p class="card-desc">Defina o <strong>mesmo período de datas do Power BI original</strong> (ex.: <code>2026-01-01</code> a <code>2026-11-11</code>) ou deixe em branco para todos os dados. A fábrica compara Power BI ↔ Databricks UC ↔ React ↔ HTML sob o mesmo contexto exato.</p>
+        <div class="grid-4" style="margin-bottom:12px;">
+          <div class="field"><label>Data Inicial (opcional)</label><input class="input" type="date" id="recDateStart" onchange="loadLiveMetrics()" /></div>
+          <div class="field"><label>Data Final (opcional)</label><input class="input" type="date" id="recDateEnd" onchange="loadLiveMetrics()" /></div>
+          <div class="field"><label>Atalho de Período</label><button class="btn secondary" style="width:100%;justify-content:center;" onclick="setPeriodPreset('2026-01-01','2026-11-11')">📅 01/01/2026 a 11/11/2026</button></div>
+          <div class="field"><label>Limpar Período</label><button class="btn secondary" style="width:100%;justify-content:center;" onclick="setPeriodPreset('','')">🌐 Sem filtro de data</button></div>
+        </div>
         <div class="btn-row">
           <button class="btn success" id="btnReconcile" onclick="runReconcile4Way()">▶ Executar Prova das 4 Pontas Agora</button>
-          <a class="btn secondary" href="/bi/" target="_blank" style="text-decoration:none;">🚀 Abrir App React BI em Nova Aba ↗</a>
+          <a class="btn secondary" href="/bi/" target="_blank">🚀 Abrir App React BI em Nova Aba ↗</a>
         </div>
         <div class="status-banner" id="reconcileBanner"></div>
         <div class="grid-4" id="reconcileKpis" style="margin-top:12px;display:none"></div>
@@ -1615,15 +1621,26 @@
       }
     }
 
+    function setPeriodPreset(ds, de) {
+      const s = document.getElementById('recDateStart');
+      const e = document.getElementById('recDateEnd');
+      if (s) s.value = ds;
+      if (e) e.value = de;
+      loadLiveMetrics();
+    }
+
     async function runReconcile4Way() {
       const btn = document.getElementById('btnReconcile');
       btn.disabled = true;
-      showBanner('reconcileBanner', 'info', '⏳ Comparando Power BI ↔ Databricks UC ↔ React ↔ HTML...');
+      const ds = document.getElementById('recDateStart')?.value || '';
+      const de = document.getElementById('recDateEnd')?.value || '';
+      const param = (ds || de) ? `${ds}..${de}` : '';
+      showBanner('reconcileBanner', 'info', `⏳ Comparando Power BI ↔ Databricks UC ↔ React ↔ HTML${param ? ` (período ${ds || '...'} a ${de || '...'})` : ''}...`);
       try {
         const res = await fetch('/api/portal/action', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'reconcile-4way' }),
+          body: JSON.stringify({ action: 'reconcile-4way', param }),
         });
         const out = await res.json();
         document.getElementById('reconcileRaw').textContent = out.stdout || out.stderr || '';
@@ -1653,8 +1670,11 @@
     async function loadLiveMetrics() {
       const country = document.getElementById('liveCountry')?.value || 'ALL';
       const year = document.getElementById('liveYear')?.value || 'ALL';
+      const dateStart = document.getElementById('recDateStart')?.value || '';
+      const dateEnd = document.getElementById('recDateEnd')?.value || '';
       try {
-        const res = await fetch(`/api/metric-view/orders_executive?country=${country}&year=${year}`);
+        const qs = new URLSearchParams({ country, year, ...(dateStart ? { dateStart } : {}), ...(dateEnd ? { dateEnd } : {}) }).toString();
+        const res = await fetch(`/api/metric-view/orders_executive?${qs}`);
         const d = await res.json();
         const s = d.summary || {};
         document.getElementById('liveKpis').innerHTML = `
