@@ -1,4 +1,4 @@
-spec_version: "4.2.1"
+spec_version: "4.3.0"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -148,6 +148,7 @@ scripts:
   pbi_universal_engine: scripts/pbi-universal-engine.py
   pbi_dax_homologator: scripts/pbi-dax-homologator.py
   windows_setup: scripts/setup-windows.ps1
+  genie_parity_5way: scripts/genie-parity-validator.py
 
 extension_points:
   change_data_platform:
@@ -229,6 +230,9 @@ required_paths:
   - docs/USER-PLAYBOOK.md
   - .github/workflows/weekly-status-and-alerts.yml
   - ontology/genie_space_live.json
+  - scripts/genie-parity-validator.py
+  - docs/GENIE-PARITY-PROOF.json
+  - docs/GENIE-PARITY-PROOF.md
   - docs/POWERBI-ASSESSMENT-REPORT.md
   - docs/POWERBI-ASSESSMENT-BACKLOG.yaml
   - ontology/orders_ontology.yaml
