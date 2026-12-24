@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Deploy self-contained do Portal Dual (Fábrica Agêntica + Estúdio Power BI) em 1 único slot de Databricks App.
+# Uso: bash apps/factory_portal/deploy-databricks-app.sh [dev|hml|prod] [dbx-workshop]
+
+TARGET="${1:-dev}"
+PROFILE="${2:-dbx-workshop}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+STAGE_DIR="/tmp/fabrica-portal-stage-${TARGET}"
+
+echo "=== [1/4] Preparando bundle self-contained em ${STAGE_DIR} ==="
+rm -rf "$STAGE_DIR" && mkdir -p "$STAGE_DIR"
+
+cp "$SCRIPT_DIR/app.yaml" "$STAGE_DIR/"
+cp "$SCRIPT_DIR/databricks.yml" "$STAGE_DIR/"
+cp "$SCRIPT_DIR/requirements.txt" "$STAGE_DIR/"
+cp -R "$SCRIPT_DIR/server" "$STAGE_DIR/server"
+cp -R "$SCRIPT_DIR/public" "$STAGE_DIR/public"
+cp -R "$SCRIPT_DIR/config" "$STAGE_DIR/config"
+
+# Inclui artefatos essenciais da fábrica para que todos os 8 passos funcionem ao vivo na nuvem
+for item in scripts ontology bi docs delivery-graph resources src whyloom.yaml; do
+  if [ -e "$REPO_ROOT/$item" ]; then
+    cp -R "$REPO_ROOT/$item" "$STAGE_DIR/$item"
+  fi
+done
+rm -rf "$STAGE_DIR/scripts/__pycache__" "$STAGE_DIR/src/databricks_factory/__pycache__"
+
+if [ -d "$REPO_ROOT/apps/orders_bi_app/dist" ]; then
+  mkdir -p "$STAGE_DIR/apps/orders_bi_app"
+  cp -R "$REPO_ROOT/apps/orders_bi_app/dist" "$STAGE_DIR/apps/orders_bi_app/dist"
+  cp -R "$REPO_ROOT/apps/orders_bi_app/server" "$STAGE_DIR/apps/orders_bi_app/server"
+  cp -R "$REPO_ROOT/apps/orders_bi_app/config" "$STAGE_DIR/apps/orders_bi_app/config"
+fi
+
+# Smoke test local do bundle staged antes de subir
+node "$STAGE_DIR/server/index.mjs" --smoke >/dev/null
+echo "  ✓ Bundle staged validado localmente (--smoke OK)"
+
+echo "=== [2/4] Validando DABs --strict (target=${TARGET}, profile=${PROFILE}) ==="
+(cd "$STAGE_DIR" && databricks bundle validate --strict --target "$TARGET" --profile "$PROFILE")
+
+echo "=== [3/4] Fazendo deploy do Databricks App (fabrica-dge-portal-${TARGET}) ==="
+(cd "$STAGE_DIR" && databricks bundle deploy --target "$TARGET" --profile "$PROFILE")
+
+echo "=== [4/4] Iniciando e implantando código no Databricks App ==="
+(cd "$STAGE_DIR" && databricks bundle run factory_portal --target "$TARGET" --profile "$PROFILE")
+
+echo "=== Status final do App ==="
+APP_NAME=$(grep -E "^\s+name:\s+fabrica-" "$STAGE_DIR/databricks.yml" | tail -n1 | awk '{print $2}' | sed "s/\${bundle.target}/${TARGET}/g")
+databricks apps get "$APP_NAME" --profile "$PROFILE" -o json
