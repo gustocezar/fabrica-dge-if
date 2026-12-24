@@ -36,6 +36,12 @@ resources:
           sql_warehouse:
             id: ${var.warehouse_id}
             permission: CAN_USE
+        - name: factory-state-volume
+          description: "Unity Catalog Volume para persistência durável de notas e decisões do Portal"
+          uc_securable:
+            securable_type: VOLUME
+            securable_full_name: main.orders_medallion_dev.raw_landing
+            permission: WRITE_VOLUME
 
 targets:
   dev:
