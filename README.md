@@ -2,7 +2,7 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v4.1.0 Enterprise)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v4.2.0 Enterprise)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <img alt="Release v4.1.0 Enterprise" src="https://img.shields.io/badge/Release-v4.1.0%20Canvas%20Mirror%20%2B%20XMLA%20DAX-3FB950?style=flat-square" />
+  <img alt="Release v4.2.0 Enterprise" src="https://img.shields.io/badge/Release-v4.2.0%20Ground%20Truth%20%2B%20Win%20Setup-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />

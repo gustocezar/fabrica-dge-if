@@ -108,11 +108,34 @@ def test_portal_http_e2e_full_journey(tmp_path: Path):
             expected_fn = "PowerBiCanvasMirror" if style == "mirror" else "OrdersExecutiveDashboard"
             assert st == 200 and expected_fn in json.loads(react_body)["content"]
 
-        # 5b. Read-only Windows SSAS / XMLA DAX Probe API
+        # 5b. Read-only Windows SSAS / XMLA DAX Probe API + Ground Truth Visual Comparator + Setup PS1 + PR Proposal
         st, probe_body = _req(f"{base}/api/pbi-universal/dax-probe", method="POST", payload={"dateStart": "2026-01-01", "dateEnd": "2026-11-11"})
         assert st == 200
         probe_data = json.loads(probe_body)
         assert probe_data["ok"] is True and "DATE(2026, 1, 1)" in probe_data["dax_query"]
+
+        st, ps1_body = _req(f"{base}/api/setup-windows.ps1")
+        assert st == 200 and b"Setup Windows" in ps1_body
+
+        st, pr_body = _req(f"{base}/api/factory/propose-pr", method="POST", payload={"title": "feat(test): PR proposal"})
+        assert st == 200 and json.loads(pr_body)["ok"] is True and "gh pr create" in json.loads(pr_body)["ghPrCommand"]
+
+        # Mismatch block check
+        st, mm_body = _req(
+            f"{base}/api/pbi-universal/compare-ground-truth",
+            method="POST",
+            payload={"origin": {"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Net Revenue": 1037300}}, "targetDateStart": "", "targetDateEnd": ""},
+        )
+        assert st == 200 and json.loads(mm_body)["error_code"] == "FILTER_CONTEXT_MISMATCH"
+
+        # Matched 0.0% parity check
+        st, ok_body = _req(
+            f"{base}/api/pbi-universal/compare-ground-truth",
+            method="POST",
+            payload={"origin": {"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Gross Revenue": 1150000, "Net Revenue": 1037300, "Completed Orders": 2910}}, "targetDateStart": "2026-01-01", "targetDateEnd": "2026-11-11"},
+        )
+        ok_cmp = json.loads(ok_body)
+        assert st == 200 and ok_cmp["ok"] is True and ok_cmp["max_diff_pct"] == 0.0
 
         # 6. User Playbook HTML route
         st, pb_body = _req(f"{base}/user-playbook")

@@ -890,6 +890,47 @@ WEB_TEMPLATES_CATALOG = {
 }
 
 
+def _extract_theme_palette(z: zipfile.ZipFile | None = None, pbip_dir: Path | None = None) -> dict[str, Any]:
+    """Lê a paleta oficial do tema do Power BI (BaseThemes / RegisteredResources JSON) quando presente."""
+    default_palette = {
+        "name": "Power BI Default",
+        "dataColors": ["#2563eb", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444"],
+        "background": "#ffffff",
+        "foreground": "#0f172a",
+        "tableAccent": "#1d4ed8",
+    }
+    raw_texts: list[str] = []
+    if z is not None:
+        for n in sorted(z.namelist()):
+            if ("Theme" in n or "theme" in n) and n.endswith(".json"):
+                try:
+                    raw_texts.append(z.read(n).decode("utf-8-sig", errors="replace"))
+                except Exception:
+                    pass
+    elif pbip_dir is not None:
+        for p in sorted(pbip_dir.rglob("*.json")):
+            if "theme" in p.name.lower() or "themes" in str(p.parent).lower():
+                try:
+                    raw_texts.append(p.read_text(encoding="utf-8-sig"))
+                except Exception:
+                    pass
+
+    for txt in raw_texts:
+        try:
+            d = json.loads(txt)
+            if isinstance(d, dict) and isinstance(d.get("dataColors"), list) and d["dataColors"]:
+                return {
+                    "name": str(d.get("name") or "Custom Power BI Theme"),
+                    "dataColors": [str(c) for c in d["dataColors"][:8]],
+                    "background": str(d.get("background") or default_palette["background"]),
+                    "foreground": str(d.get("foreground") or default_palette["foreground"]),
+                    "tableAccent": str(d.get("tableAccent") or d["dataColors"][0]),
+                }
+        except Exception:
+            continue
+    return default_palette
+
+
 def read_layout_ir(source_path: Path) -> dict[str, Any]:
     """Lê páginas e coordenadas reais (x, y, z, width, height, visualType, fields) de um PBIP, .pbit ou .pbix."""
     if source_path.is_dir():
@@ -949,25 +990,37 @@ def read_layout_ir(source_path: Path) -> dict[str, Any]:
                         "fields": fields,
                     })
             pages.append(p_obj)
-        return {"source": source_path.name, "pages": pages, "filter_context": {}}
+        return {"source": source_path.name, "pages": pages, "filter_context": {}, "theme": _extract_theme_palette(pbip_dir=source_path)}
 
     with zipfile.ZipFile(source_path, "r") as z:
         names = set(z.namelist())
         fc = _extract_filter_context(z)
+        theme = _extract_theme_palette(z=z)
         has_pbir = any(n.startswith("Report/definition/pages/") and n.endswith("/page.json") for n in names)
         layout = _extract_pbir_layout(z) if has_pbir else _extract_legacy_layout(z)
-        return {"source": source_path.name, "pages": layout["pages"], "filter_context": fc}
+        return {"source": source_path.name, "pages": layout["pages"], "filter_context": fc, "theme": theme}
 
 
-def _render_positioned_canvas_mirror(layout_ir: dict[str, Any], fmt: str, title: str) -> dict[str, Any]:
-    """Renderiza Espelho Fiel Posicionado (X, Y, W, H reais) em HTML ou React TSX."""
+def _render_positioned_canvas_mirror(
+    layout_ir: dict[str, Any],
+    fmt: str,
+    title: str,
+    ground_truth: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Renderiza Espelho Fiel Posicionado (X, Y, W, H reais + Tema Original + Dados Reais Ground Truth) em HTML ou React TSX."""
     tpl = WEB_TEMPLATES_CATALOG["mirror"]
     pages = layout_ir.get("pages") or []
-    fc = layout_ir.get("filter_context") or {}
+    fc = (ground_truth or {}).get("filter_context") or layout_ir.get("filter_context") or {}
+    theme = layout_ir.get("theme") or _extract_theme_palette()
+    colors = theme.get("dataColors") or ["#2563eb", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6"]
+    accent = theme.get("tableAccent") or colors[0]
+    canvas_bg = theme.get("background") or "#ffffff"
+    fg_color = theme.get("foreground") or "#0f172a"
     total_visuals = sum(len(p.get("visuals", [])) for p in pages)
     first_page = pages[0] if pages else {"id": "p1", "displayName": "Visão Geral", "width": 1280, "height": 720, "visuals": []}
     pw = max(320, float(first_page.get("width") or 1280))
     ph = max(240, float(first_page.get("height") or 720))
+    has_real_gt = bool(ground_truth and (ground_truth.get("rows") or ground_truth.get("metrics")))
 
     if fmt == "react":
         coords_json = json.dumps(pages, indent=2, ensure_ascii=False)
@@ -1036,11 +1089,14 @@ export function PowerBiCanvasMirror() {{
             "content": code,
         }
 
-    # HTML Canvas Fiel Posicionado com renderizadores reais por visualType + abas de página + filtro de data
+    # HTML Canvas Fiel Posicionado com renderizadores DATA-DRIVEN por visualType + tema real + abas + ground truth
     safe_title = html.escape(title)
-    d_start = html.escape(str(fc.get("detected_date_start") or "2026-01-01"))
-    d_end = html.escape(str(fc.get("detected_date_end") or "2026-11-11"))
+    d_start = html.escape(str(fc.get("date_start") or fc.get("detected_date_start") or "2026-01-01"))
+    d_end = html.escape(str(fc.get("date_end") or fc.get("detected_date_end") or "2026-11-11"))
     pages_json = json.dumps(pages, ensure_ascii=False)
+    colors_json = json.dumps(colors, ensure_ascii=False)
+    gt_json = json.dumps(ground_truth or {}, ensure_ascii=False)
+    data_source_label = "GROUND TRUTH REAL (SSAS/XMLA)" if has_real_gt else "DADOS HOMOLOGADOS (METRIC VIEW / DEMO)"
 
     html_doc = f"""<!doctype html>
 <html lang="pt-BR">
@@ -1050,22 +1106,23 @@ export function PowerBiCanvasMirror() {{
   <title>{safe_title} — Espelho Fiel Posicionado (X, Y, W, H)</title>
   <style>
     * {{ box-sizing: border-box; }}
-    body {{ margin: 0; background: #e8eef6; color: #0f172a; font-family: -apple-system, Inter, 'Segoe UI', sans-serif; padding: 16px; }}
+    body {{ margin: 0; background: #e8eef6; color: {fg_color}; font-family: -apple-system, Inter, 'Segoe UI', sans-serif; padding: 16px; }}
     .topbar {{ max-width: 1280px; margin: 0 auto 12px; background: #0f172a; color: #f8fafc; border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }}
-    .badge {{ display: inline-block; background: #1d4ed8; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }}
+    .badge {{ display: inline-block; background: {accent}; color: #fff; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; margin-right: 6px; }}
+    .badge-gt {{ display: inline-block; background: {'#047857' if has_real_gt else '#334155'}; color: #fff; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }}
     .filters {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }}
     .filters input, .filters select {{ background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 5px 8px; font-size: 12px; }}
     .tabs {{ max-width: 1280px; margin: 0 auto 10px; display: flex; gap: 6px; flex-wrap: wrap; }}
     .tab {{ border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 8px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }}
-    .tab.active {{ background: #1d4ed8; color: #fff; border-color: #1d4ed8; }}
-    .canvas-shell {{ max-width: 1280px; margin: 0 auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.08); overflow: hidden; }}
-    .canvas {{ position: relative; width: 100%; background: #ffffff; }}
+    .tab.active {{ background: {accent}; color: #fff; border-color: {accent}; }}
+    .canvas-shell {{ max-width: 1280px; margin: 0 auto; background: {canvas_bg}; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.08); overflow: hidden; }}
+    .canvas {{ position: relative; width: 100%; background: {canvas_bg}; }}
     .vis {{ position: absolute; border: 1px solid #dbe3ef; border-radius: 8px; background: #f8fafc; padding: 8px 10px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }}
-    .vis:hover {{ border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.15); }}
+    .vis:hover {{ border-color: {accent}; box-shadow: 0 0 0 2px rgba(37,99,235,.15); }}
     .vis-head {{ display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 10px; color: #475569; text-transform: uppercase; letter-spacing: .04em; }}
-    .vis-type {{ background: #e0ecff; color: #1d4ed8; font-weight: 700; padding: 1px 6px; border-radius: 4px; }}
-    .vis-title {{ font-size: 12px; font-weight: 700; color: #0f172a; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-    .vis-kpi {{ font-size: clamp(16px, 2vw, 24px); font-weight: 800; color: #0f172a; margin-top: 4px; }}
+    .vis-type {{ background: #e0ecff; color: {accent}; font-weight: 700; padding: 1px 6px; border-radius: 4px; }}
+    .vis-title {{ font-size: 12px; font-weight: 700; color: {fg_color}; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .vis-kpi {{ font-size: clamp(16px, 2vw, 24px); font-weight: 800; color: {fg_color}; margin-top: 4px; }}
     .vis-coord {{ font-size: 9.5px; color: #64748b; }}
     table.mini {{ width: 100%; border-collapse: collapse; font-size: 10.5px; margin-top: 4px; }}
     table.mini th, table.mini td {{ border-bottom: 1px solid #e2e8f0; padding: 3px 4px; text-align: left; }}
@@ -1074,7 +1131,8 @@ export function PowerBiCanvasMirror() {{
 <body>
   <div class="topbar">
     <div>
-      <span class="badge">ESPELHO FIEL POSICIONADO • COORDENADAS EXATAS (X, Y, W, H)</span>
+      <span class="badge">ESPELHO FIEL • COORDENADAS (X,Y,W,H) • TEMA: {html.escape(theme.get('name','Default'))}</span>
+      <span class="badge-gt">{data_source_label}</span>
       <div style="font-size:15px;font-weight:700;margin-top:4px">{safe_title} <span style="font-weight:400;color:#94a3b8">({html.escape(str(layout_ir.get('source','PBIP')))} · {len(pages)} páginas · {total_visuals} visuais)</span></div>
     </div>
     <div class="filters">
@@ -1092,7 +1150,9 @@ export function PowerBiCanvasMirror() {{
 
   <script>
     const PAGES = {pages_json};
-    const ROWS = [
+    const PALETTE = {colors_json};
+    const GROUND_TRUTH = {gt_json};
+    const DEFAULT_ROWS = [
       {{ date: '2026-01-15', country: 'BR', gross: 248000, net: 223200, orders: 640 }},
       {{ date: '2026-02-18', country: 'BR', gross: 292000, net: 262800, orders: 780 }},
       {{ date: '2026-01-20', country: 'US', gross: 202000, net: 183820, orders: 470 }},
@@ -1103,17 +1163,32 @@ export function PowerBiCanvasMirror() {{
     ];
     let curPage = 0;
 
+    function fmtAuto(name, val) {{
+      if (typeof val !== 'number' || Number.isNaN(val)) return String(val ?? '—');
+      if (name.includes('%') || (val > 0 && val <= 1 && name.toLowerCase().includes('margin'))) return (val * 100).toFixed(1) + '%';
+      if (name.toLowerCase().includes('order') || name.toLowerCase().includes('pedido') || name.toLowerCase().includes('qtd')) return Math.round(val).toLocaleString('pt-BR');
+      return 'R$ ' + Math.round(val).toLocaleString('pt-BR');
+    }}
+
     function computeKpis() {{
       const s = document.getElementById('fStart').value;
       const e = document.getElementById('fEnd').value;
       const c = document.getElementById('fCountry').value;
-      const flt = ROWS.filter(r => (!s || r.date >= s) && (!e || r.date <= e) && (c === 'ALL' || r.country === c));
+      const flt = DEFAULT_ROWS.filter(r => (!s || r.date >= s) && (!e || r.date <= e) && (c === 'ALL' || r.country === c));
       const gross = flt.reduce((a, r) => a + r.gross, 0);
       const net = flt.reduce((a, r) => a + r.net, 0);
       const orders = flt.reduce((a, r) => a + r.orders, 0);
       const disc = gross - net;
-      return {{
+      const byCountry = Object.values(flt.reduce((acc, r) => {{
+        acc[r.country] = acc[r.country] || {{ label: r.country, val: 0, orders: 0 }};
+        acc[r.country].val += r.net;
+        acc[r.country].orders += r.orders;
+        return acc;
+      }}, {{}})).sort((a, b) => b.val - a.val);
+
+      const map = {{
         rows: flt,
+        series: byCountry.length ? byCountry : [{{ label: 'Sem dados', val: 0 }}],
         'Net Revenue': 'R$ ' + net.toLocaleString('pt-BR'),
         'Gross Revenue': 'R$ ' + gross.toLocaleString('pt-BR'),
         'Completed Orders': orders.toLocaleString('pt-BR'),
@@ -1124,6 +1199,77 @@ export function PowerBiCanvasMirror() {{
         'Discount Rate %': (gross ? (disc / gross) * 100 : 0).toFixed(1) + '%',
         'Net Revenue YTD': 'R$ ' + net.toLocaleString('pt-BR'),
       }};
+      // Sobrepõe com dados reais do Ground Truth (SSAS / XMLA) se fornecidos!
+      if (GROUND_TRUTH && GROUND_TRUTH.metrics) {{
+        for (const [k, v] of Object.entries(GROUND_TRUTH.metrics)) {{
+          map[k] = fmtAuto(k, Number(v));
+        }}
+      }}
+      if (GROUND_TRUTH && Array.isArray(GROUND_TRUTH.rows) && GROUND_TRUTH.rows.length) {{
+        const gtSeries = GROUND_TRUTH.rows.map((r, i) => {{
+          const keys = Object.keys(r);
+          const lbl = String(r[keys.find(k => typeof r[k] === 'string') || keys[0]] ?? ('Item ' + (i+1)));
+          const numKey = keys.find(k => typeof r[k] === 'number');
+          return {{ label: lbl, val: Number(numKey ? r[numKey] : 0) }};
+        }});
+        map.series = gtSeries;
+        // Soma totais das medidas numéricas das linhas Ground Truth
+        const sums = {{}};
+        for (const r of GROUND_TRUTH.rows) {{
+          for (const [k, v] of Object.entries(r)) {{
+            if (typeof v === 'number') {{
+              const clean = k.replace(/^\\[|\\]$/g, '');
+              sums[clean] = (sums[clean] || 0) + v;
+            }}
+          }}
+        }}
+        for (const [k, v] of Object.entries(sums)) {{
+          if (!(GROUND_TRUTH.metrics && k in GROUND_TRUTH.metrics)) map[k] = fmtAuto(k, v);
+        }}
+      }}
+      return map;
+    }}
+
+    function renderDataDrivenBars(series) {{
+      const maxVal = Math.max(...series.map(s => s.val), 1);
+      const w = 240, h = 76, bw = Math.max(18, Math.floor((w - 24) / Math.max(series.length, 1)) - 10);
+      const bars = series.slice(0, 6).map((s, idx) => {{
+        const bh = Math.max(4, Math.round((s.val / maxVal) * 48));
+        const x = 14 + idx * (bw + 10);
+        const y = 56 - bh;
+        const col = PALETTE[idx % PALETTE.length];
+        return `<g><title>${{s.label}}: ${{s.val.toLocaleString('pt-BR')}}</title><rect x="${{x}}" y="${{y}}" width="${{bw}}" height="${{bh}}" rx="4" fill="${{col}}"/><text x="${{x + bw/2}}" y="70" text-anchor="middle" font-size="9" fill="#475569">${{s.label.slice(0,6)}}</text></g>`;
+      }}).join('');
+      return `<svg viewBox="0 0 ${{w}} ${{h}}" style="width:100%;height:62%">${{bars}}</svg>`;
+    }}
+
+    function renderDataDrivenLine(rows) {{
+      const pts = rows.length ? rows : [{{ date: '2026-01', net: 1 }}];
+      const maxV = Math.max(...pts.map(r => r.net), 1);
+      const coords = pts.map((r, i) => {{
+        const x = pts.length === 1 ? 110 : 12 + (i * 196) / (pts.length - 1);
+        const y = 58 - Math.round((r.net / maxV) * 46);
+        return `${{x.toFixed(1)}},${{y.toFixed(1)}}`;
+      }}).join(' ');
+      const dots = pts.map((r, i) => {{
+        const x = pts.length === 1 ? 110 : 12 + (i * 196) / (pts.length - 1);
+        const y = 58 - Math.round((r.net / maxV) * 46);
+        return `<circle cx="${{x.toFixed(1)}}" cy="${{y.toFixed(1)}}" r="3.5" fill="${{PALETTE[0]}}"><title>${{r.date}}: R$ ${{r.net.toLocaleString('pt-BR')}}</title></circle>`;
+      }}).join('');
+      return `<svg viewBox="0 0 220 68" style="width:100%;height:60%"><polyline fill="none" stroke="${{PALETTE[0]}}" stroke-width="2.5" points="${{coords}}"/>${{dots}}</svg>`;
+    }}
+
+    function renderDataDrivenDonut(series) {{
+      const total = series.reduce((a, s) => a + Math.max(0, s.val), 0) || 1;
+      const circ = 2 * Math.PI * 24;
+      let offset = 0;
+      const segs = series.slice(0, 5).map((s, idx) => {{
+        const len = (Math.max(0, s.val) / total) * circ;
+        const seg = `<circle cx="40" cy="40" r="24" fill="none" stroke="${{PALETTE[idx % PALETTE.length]}}" stroke-width="13" stroke-dasharray="${{len.toFixed(1)}} ${{(circ - len).toFixed(1)}}" stroke-dashoffset="${{(-offset).toFixed(1)}}"><title>${{s.label}}: ${{((s.val/total)*100).toFixed(1)}}%</title></circle>`;
+        offset += len;
+        return seg;
+      }}).join('');
+      return `<svg viewBox="0 0 80 80" style="height:60%;margin:0 auto;display:block">${{segs}}</svg>`;
     }}
 
     function renderVisualBody(v, kpis) {{
@@ -1135,20 +1281,20 @@ export function PowerBiCanvasMirror() {{
         return `<div class="vis-title">${{shortName}}</div><div class="vis-kpi">${{val}}</div>`;
       }}
       if (vt.includes('slicer')) {{
-        return `<div class="vis-title">Filtro: ${{shortName}}</div><div style="font-size:11px;color:#1d4ed8;margin-top:4px">Sincronizado com barra superior</div>`;
+        return `<div class="vis-title">Filtro: ${{shortName}}</div><div style="font-size:11px;color:${{PALETTE[0]}};margin-top:4px">Sincronizado com período acima</div>`;
       }}
       if (vt.includes('line')) {{
-        return `<div class="vis-title">${{shortName}}</div><svg viewBox="0 0 220 70" style="width:100%;height:56%"><polyline fill="none" stroke="#2563eb" stroke-width="3" points="10,56 55,44 105,36 160,22 210,14"/></svg>`;
+        return `<div class="vis-title">${{shortName}}</div>${{renderDataDrivenLine(kpis.rows)}}`;
       }}
       if (vt.includes('column') || vt.includes('bar')) {{
-        return `<div class="vis-title">${{shortName}}</div><svg viewBox="0 0 220 70" style="width:100%;height:56%"><rect x="20" y="14" width="38" height="50" rx="4" fill="#2563eb"/><rect x="88" y="24" width="38" height="40" rx="4" fill="#0ea5e9"/><rect x="156" y="42" width="38" height="22" rx="4" fill="#6366f1"/></svg>`;
+        return `<div class="vis-title">${{shortName}}</div>${{renderDataDrivenBars(kpis.series)}}`;
       }}
       if (vt.includes('donut') || vt.includes('pie')) {{
-        return `<div class="vis-title">${{shortName}}</div><svg viewBox="0 0 80 80" style="height:58%;margin:0 auto;display:block"><circle cx="40" cy="40" r="26" fill="none" stroke="#2563eb" stroke-width="14" stroke-dasharray="90 74"/><circle cx="40" cy="40" r="26" fill="none" stroke="#10b981" stroke-width="14" stroke-dasharray="55 109" stroke-dashoffset="-90"/></svg>`;
+        return `<div class="vis-title">${{shortName}}</div>${{renderDataDrivenDonut(kpis.series)}}`;
       }}
       if (vt.includes('table') || vt.includes('pivot')) {{
-        const trs = kpis.rows.slice(0, 4).map(r => `<tr><td>${{r.date}}</td><td>${{r.country}}</td><td>R$ ${{r.net.toLocaleString('pt-BR')}}</td></tr>`).join('');
-        return `<div class="vis-title">${{shortName}}</div><table class="mini"><thead><tr><th>Data</th><th>País</th><th>Receita Líq.</th></tr></thead><tbody>${{trs || '<tr><td colspan="3">Sem registros no período</td></tr>'}}</tbody></table>`;
+        const trs = kpis.series.slice(0, 4).map(s => `<tr><td>${{s.label}}</td><td>R$ ${{Math.round(s.val).toLocaleString('pt-BR')}}</td></tr>`).join('');
+        return `<div class="vis-title">${{shortName}}</div><table class="mini"><thead><tr><th>Dimensão</th><th>Valor</th></tr></thead><tbody>${{trs || '<tr><td colspan="2">Sem registros</td></tr>'}}</tbody></table>`;
       }}
       return `<div class="vis-title">${{shortName}}</div><div style="font-size:11px;color:#475569">${{(v.fields || []).join(', ') || 'Elemento visual'}}</div>`;
     }}
@@ -1178,6 +1324,9 @@ export function PowerBiCanvasMirror() {{
         "template": tpl,
         "format": "html",
         "positioned_canvas": True,
+        "uses_real_ground_truth": has_real_gt,
+        "theme_name": theme.get("name"),
+        "theme_colors": colors,
         "pages_count": len(pages),
         "visuals_count": total_visuals,
         "canvas_dimensions": {"width": pw, "height": ph},
@@ -1186,12 +1335,18 @@ export function PowerBiCanvasMirror() {{
     }
 
 
-def generate_web_template(style: str = "executive-clean", fmt: str = "html", title: str = "Orders Executive BI", source_path: Path | None = None) -> dict[str, Any]:
+def generate_web_template(
+    style: str = "executive-clean",
+    fmt: str = "html",
+    title: str = "Orders Executive BI",
+    source_path: Path | None = None,
+    ground_truth: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Gera preview/código pronto em HTML interativo ou React TSX para qualquer um dos 4 modelos sugeridos."""
     if style == "mirror":
         cand = source_path or (SCRIPT_DIR.parent / "bi" / "orders_executive_rebuilt")
         if cand.exists():
-            return _render_positioned_canvas_mirror(read_layout_ir(cand), fmt=fmt, title=title)
+            return _render_positioned_canvas_mirror(read_layout_ir(cand), fmt=fmt, title=title, ground_truth=ground_truth)
     tpl = WEB_TEMPLATES_CATALOG.get(style) or WEB_TEMPLATES_CATALOG["executive-clean"]
     safe_title = html.escape(title)
 
@@ -1364,6 +1519,7 @@ def main() -> int:
     p_tpl.add_argument("--format", default="html", choices=["html", "react"])
     p_tpl.add_argument("--title", default="Orders Executive BI")
     p_tpl.add_argument("--source", default=None, help="Opcional: caminho de PBIP, .pbit ou .pbix para Espelho Fiel Posicionado")
+    p_tpl.add_argument("--ground-truth-json", default=None, help="Opcional: JSON real exportado do SSAS/XMLA/Databricks")
     p_tpl.add_argument("--out", default=None)
 
     args = parser.parse_args()
@@ -1387,7 +1543,14 @@ def main() -> int:
             preserve_original_layout=True,
         )
     else:
-        out = generate_web_template(args.style, args.format, args.title, source_path=Path(args.source) if args.source else None)
+        gt_data = json.loads(Path(args.ground_truth_json).read_text(encoding="utf-8")) if args.ground_truth_json else None
+        out = generate_web_template(
+            args.style,
+            args.format,
+            args.title,
+            source_path=Path(args.source) if args.source else None,
+            ground_truth=gt_data,
+        )
         if args.out:
             Path(args.out).write_text(out["content"], encoding="utf-8")
             out = {k: v for k, v in out.items() if k != "content"}

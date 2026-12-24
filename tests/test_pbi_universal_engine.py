@@ -65,6 +65,13 @@ def _make_synthetic_pbix(path: Path) -> None:
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr("Version", "1.28".encode("utf-16-le"))
         zf.writestr("Report/Layout", json.dumps(layout).encode("utf-16-le"))
+        zf.writestr("Report/StaticResources/SharedResources/BaseThemes/CorpTheme.json", json.dumps({
+            "name": "CorpBlue",
+            "dataColors": ["#0f4c81", "#00a896", "#f4a261"],
+            "background": "#fcfdff",
+            "foreground": "#0b192c",
+            "tableAccent": "#0f4c81",
+        }))
         zf.writestr("DataMashup", mashup_bytes)
         zf.writestr("DataModel", b"XPRESS9_SYNTHETIC_STUB")
 
@@ -166,12 +173,20 @@ def test_all_four_web_templates_html_and_react(tmp_path: Path):
         else:
             assert r["ok"] is True and "export function OrdersExecutiveDashboard" in r["content"]
 
-    # Espelho posicionado diretamente a partir de .pbix sintético com período 2026-01-01 a 2026-11-11
+    # Espelho posicionado diretamente a partir de .pbix sintético com tema real + Ground Truth SSAS
     pbix = tmp_path / "mirror_src.pbix"
     _make_synthetic_pbix(pbix)
-    mh = eng.generate_web_template(style="mirror", fmt="html", title="PBIX Espelho", source_path=pbix)
-    assert mh["ok"] is True and mh["positioned_canvas"] is True and mh["visuals_count"] == 1
+    gt = {
+        "filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"},
+        "metrics": {"Receita Total": 987654},
+        "rows": [{"Pais": "BR", "Receita Total": 600000}, {"Pais": "US", "Receita Total": 387654}],
+    }
+    mh = eng.generate_web_template(style="mirror", fmt="html", title="PBIX Espelho", source_path=pbix, ground_truth=gt)
+    assert mh["ok"] is True and mh["positioned_canvas"] is True and mh["uses_real_ground_truth"] is True
+    assert mh["theme_name"] == "CorpBlue" and "#0f4c81" in mh["content"]
+    assert "GROUND TRUTH REAL (SSAS/XMLA)" in mh["content"] and "987654" in mh["content"]
     assert "2026-01-01" in mh["content"] and "2026-11-11" in mh["content"]
+    assert (REPO_ROOT / "scripts" / "setup-windows.ps1").exists()
 
 
 def test_dax_homologator_probe_and_filter_context_mismatch_guard():
