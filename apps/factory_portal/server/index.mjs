@@ -17,6 +17,11 @@ const WEEKLY_DIR = join(REPO_ROOT, 'docs', 'reports', 'weekly');
 const PORT = Number(process.env.DATABRICKS_APP_PORT || process.env.PORTAL_PORT || process.env.PORT || 4185);
 const HOST = process.env.HOST || (process.env.DATABRICKS_APP_PORT ? '0.0.0.0' : '127.0.0.1');
 const IS_DATABRICKS_APP = Boolean(process.env.DATABRICKS_APP_PORT || process.env.FACTORY_RUNTIME === 'databricks-apps');
+const UC_VOLUME_STATE_BASE = process.env.FACTORY_STATE_DIR && process.env.FACTORY_STATE_DIR.startsWith('/Volumes/')
+  ? process.env.FACTORY_STATE_DIR.replace(/\/$/, '')
+  : '';
+const USE_UC_FILES_API = Boolean(UC_VOLUME_STATE_BASE && process.env.DATABRICKS_HOST);
+
 function resolveWritableStateDir() {
   const raw = process.env.FACTORY_STATE_DIR;
   if (raw) {
@@ -26,7 +31,7 @@ function resolveWritableStateDir() {
     } catch {
       const fb = join(tmpdir(), 'factory-portal-state');
       mkdirSync(fb, { recursive: true });
-      return { dir: fb, mode: 'databricks-app-container-state' };
+      return { dir: fb, mode: USE_UC_FILES_API ? 'databricks-uc-volume-files-api' : 'databricks-app-container-state' };
     }
   }
   return { dir: REPO_ROOT, mode: 'local-git-workspace' };
@@ -278,6 +283,70 @@ async function resolveDatabricksToken(req) {
     return { token: cachedSpToken.token, authMode: 'sp-oauth-m2m' };
   }
   return { token: null, authMode: null };
+}
+
+async function resolveSpOrUserToken(req) {
+  // Para Databricks Files API em UC Volume com recurso declarado no app, preferimos SP OAuth M2M (sempre tem WRITE_VOLUME via uc_securable) e fallback p/ OBO/PAT
+  const clientId = process.env.DATABRICKS_CLIENT_ID;
+  const clientSecret = process.env.DATABRICKS_CLIENT_SECRET;
+  const host = normalizeHost(process.env.DATABRICKS_HOST);
+  if (clientId && clientSecret && host) {
+    try {
+      if (cachedSpToken.token && Date.now() < cachedSpToken.expiresAt - 60_000) {
+        return { token: cachedSpToken.token, authMode: 'sp-oauth-m2m' };
+      }
+      const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+      const resp = await fetch(`${host}/oidc/v1/token`, {
+        method: 'POST',
+        headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=client_credentials&scope=all-apis',
+      });
+      if (resp.ok) {
+        const payload = await resp.json();
+        cachedSpToken = { token: payload.access_token, expiresAt: Date.now() + Number(payload.expires_in || 3600) * 1000 };
+        return { token: cachedSpToken.token, authMode: 'sp-oauth-m2m' };
+      }
+    } catch {}
+  }
+  return resolveDatabricksToken(req);
+}
+
+async function ucVolumePutFile(req, relPath, contentStr) {
+  if (!USE_UC_FILES_API) return { synced: false, reason: 'local-mode' };
+  const host = normalizeHost(process.env.DATABRICKS_HOST);
+  const { token, authMode } = await resolveSpOrUserToken(req);
+  if (!host || !token) return { synced: false, reason: 'no-token' };
+  const cleanRel = relPath.replace(/^\/+/, '');
+  const fullVolPath = `${UC_VOLUME_STATE_BASE}/${cleanRel}`;
+  const resp = await fetch(`${host}/api/2.0/fs/files${fullVolPath}?overwrite=true`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/octet-stream' },
+    body: Buffer.from(contentStr, 'utf-8'),
+  });
+  if (!resp.ok) {
+    const errTxt = await resp.text().catch(() => '');
+    return { synced: false, status: resp.status, error: errTxt.slice(0, 200), path: fullVolPath, authMode };
+  }
+  return { synced: true, path: fullVolPath, authMode };
+}
+
+async function ucVolumeGetFile(req, relPath) {
+  if (!USE_UC_FILES_API) return null;
+  const host = normalizeHost(process.env.DATABRICKS_HOST);
+  const { token } = await resolveSpOrUserToken(req);
+  if (!host || !token) return null;
+  const cleanRel = relPath.replace(/^\/+/, '');
+  const fullVolPath = `${UC_VOLUME_STATE_BASE}/${cleanRel}`;
+  try {
+    const resp = await fetch(`${host}/api/2.0/fs/files${fullVolPath}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resp.ok) return null;
+    return await resp.text();
+  } catch {
+    return null;
+  }
 }
 
 function buildCountrySql(country, year, dateStart = '', dateEnd = '') {
@@ -596,9 +665,11 @@ const server = createServer(async (req, res) => {
       const dir = cleanFolder ? join(STATE_DIR, 'docs', 'raw_notes', cleanFolder) : join(STATE_DIR, 'docs', 'raw_notes');
       mkdirSync(dir, { recursive: true });
       const filePath = join(dir, `${cleanSlug}.md`);
-      writeFileSync(filePath, `# ${title || cleanSlug}\n\n${content || ''}\n`, 'utf-8');
+      const mdContent = `# ${title || cleanSlug}\n\n${content || ''}\n`;
+      writeFileSync(filePath, mdContent, 'utf-8');
       const relOut = cleanFolder ? `docs/raw_notes/${cleanFolder}/${cleanSlug}.md` : `docs/raw_notes/${cleanSlug}.md`;
-      return sendJson(res, 201, { ok: true, path: relOut, persistenceMode: PERSISTENCE_MODE });
+      const ucSync = await ucVolumePutFile(req, relOut, mdContent);
+      return sendJson(res, 201, { ok: true, path: relOut, persistenceMode: PERSISTENCE_MODE, ucVolumeSync: ucSync });
     } catch (err) {
       return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
     }
@@ -667,11 +738,15 @@ const server = createServer(async (req, res) => {
     try {
       const py = resolvePythonBin();
       const planPath = join(REPO_ROOT, 'docs', 'POWERBI-ASSESSMENT-BACKLOG.yaml');
+      const ucRemote = await ucVolumeGetFile(req, 'docs/POWERBI-ASSESSMENT-BACKLOG.yaml');
+      if (ucRemote) {
+        try { writeFileSync(planPath, ucRemote, 'utf-8'); } catch {}
+      }
       if (!existsSync(planPath)) {
         execFileSync(py, ['scripts/pbi-assessment.py', 'assess', '--repo-root', '.', '--project-dir', 'bi/orders_executive_rebuilt', '--out-plan', 'docs/POWERBI-ASSESSMENT-BACKLOG.yaml', '--out-md', 'docs/POWERBI-ASSESSMENT-REPORT.md'], { cwd: REPO_ROOT, encoding: 'utf-8' });
       }
       const out = execFileSync(py, ['-c', 'import json, sys, yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1], encoding="utf-8")), ensure_ascii=False))', planPath], { cwd: REPO_ROOT, encoding: 'utf-8' });
-      return sendJson(res, 200, JSON.parse(out));
+      return sendJson(res, 200, { ...JSON.parse(out), ucVolumeLoaded: Boolean(ucRemote) });
     } catch (err) {
       return sendJson(res, 500, { ok: false, error: String(err?.message || err) });
     }
@@ -708,7 +783,9 @@ open(plan_path, "w", encoding="utf-8").write(yaml.safe_dump(data, sort_keys=Fals
 print(json.dumps({"ok": True, "warnings": warnings, "backlog": data}, ensure_ascii=False))
 `;
       const out = execFileSync(py, ['-c', pyCode, planPath, JSON.stringify(payload)], { cwd: REPO_ROOT, encoding: 'utf-8' });
-      return sendJson(res, 200, JSON.parse(out));
+      const parsedOut = JSON.parse(out);
+      const ucSync = await ucVolumePutFile(req, 'docs/POWERBI-ASSESSMENT-BACKLOG.yaml', readFileSync(planPath, 'utf-8'));
+      return sendJson(res, 200, { ...parsedOut, ucVolumeSync: ucSync });
     } catch (err) {
       return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
     }
