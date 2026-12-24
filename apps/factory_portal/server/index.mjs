@@ -459,6 +459,8 @@ function runAction(action, param = '') {
     'pbi-gate': [py, ['scripts/pbi-tmdl-gate.py', '--project-dir', 'bi/orders_executive_rebuilt', '--strict']],
     'pbi-parity': [py, ['src/databricks_factory/metrics/metric_parity.py', '--repo-root', '.']],
     'reconcile-4way': [py, reconcileArgs],
+    'genie-parity-5way': [py, ['scripts/genie-parity-validator.py', '--repo-root', '.']],
+    'genie-parity-live': [py, ['scripts/genie-parity-validator.py', '--repo-root', '.', '--live']],
     'sync-metrics': [py, ['scripts/bi-e2e-reconciliation.py', 'sync-metrics', '--repo-root', '.']],
     'ontology-validate': [py, ['scripts/ontology-engine.py', 'validate', '--repo-root', '.']],
     'pbi-assessment-loop': [py, ['scripts/pbi-assessment.py', 'demo-closed-loop', '--repo-root', '.']],

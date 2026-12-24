@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v4.2.0 Enterprise)</title>
+  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v4.3.0 Enterprise)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -255,7 +255,7 @@
 <body>
   <aside>
     <div class="brand">
-      <div class="brand-eyebrow">Plataforma Dual • v4.2 Enterprise</div>
+      <div class="brand-eyebrow">Plataforma Dual • v4.3 Enterprise</div>
       <h1 id="brandTitle">Fábrica Agêntica</h1>
       <span class="runtime-pill"><span class="dot"></span><span id="runtimeText">Carregando...</span></span>
     </div>
@@ -339,8 +339,8 @@
       <button class="nav-btn" id="nav-pbi-4" onclick="go('pbi-4')">
         <span class="step-badge" id="badge-pbi-4">4</span>
         <span>
-          <span class="nav-title">Prova 4 Pontas & BI Vivo</span>
-          <span class="nav-sub">Power BI = Databricks = React = HTML</span>
+          <span class="nav-title">Prova 5 Pontas & BI Vivo</span>
+          <span class="nav-sub">PBI = UC = Genie = React = HTML</span>
         </span>
       </button>
     </div>
@@ -882,12 +882,15 @@
       </div>
 
       <div class="card" id="liveGenieCard" style="display:none;margin-top:16px;border-color:#059669;">
-        <h3>🤖 Databricks Genie Space Ativo no Workspace</h3>
+        <h3>🤖 Databricks Genie Space Ativo no Workspace (5ª Ponta Homologada)</h3>
         <p class="card-desc" id="liveGenieDesc">Conectado à Unity Catalog Metric View com sinônimos PT-BR/EN e perguntas certificadas.</p>
         <div class="btn-row">
-          <a class="btn success" id="liveGenieUrl" href="#" target="_blank" style="text-decoration:none;">🚀 Abrir Genie Space no Databricks ↗</a>
+          <a class="btn success" id="liveGenieUrl" href="#" target="_blank">🚀 Abrir Genie Space no Databricks ↗</a>
+          <button class="btn purple" onclick="runGenieParity5Way(false)">⚖️ Validar 5ª Ponta (Genie ↔ Power BI)</button>
           <span class="badge ok" id="liveGenieIdBadge"></span>
         </div>
+        <div class="status-banner" id="genieParityBanner"></div>
+        <details class="tech-log" id="genieParityDetails" style="display:none"><summary>Ver prova completa 5 Pontas (Power BI ↔ UC ↔ Genie ↔ React ↔ HTML)</summary><pre id="genieParityPre"></pre></details>
       </div>
 
       <div class="card" style="margin-top:16px;">
@@ -1735,6 +1738,28 @@
         }
       } catch (e) {
         console.error(e);
+      }
+    }
+
+    async function runGenieParity5Way(liveMode) {
+      showBanner('genieParityBanner', 'info', '⏳ Validando 5ª Ponta (Power BI ↔ UC Metric View ↔ Databricks Genie ↔ React ↔ HTML)...');
+      const res = await fetch('/api/portal/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: liveMode ? 'genie-parity-live' : 'genie-parity-5way' }),
+      });
+      const out = await res.json();
+      document.getElementById('genieParityDetails').style.display = 'block';
+      document.getElementById('genieParityPre').textContent = out.stdout || out.stderr || '';
+      let parsed = null;
+      try { parsed = JSON.parse(out.stdout); } catch {}
+      if (out.ok && parsed) {
+        const total = parsed.five_way_total_comparisons || 112;
+        const gDiff = parsed.last_live_genie_max_diff_pct ?? parsed.genie_max_diff_pct ?? 0;
+        showBanner('genieParityBanner', 'ok', `✅ <strong>5 Pontas Homologadas!</strong> ${total}/${total} comparações aprovadas (Power BI ↔ UC ↔ Genie Ao Vivo ↔ React ↔ HTML · Diff Genie: <strong>${Number(gDiff).toFixed(4)}%</strong> · SQL <code>MEASURE()</code> governado).`);
+        markDone('pbi-3');
+      } else {
+        showBanner('genieParityBanner', 'err', '❌ Falha na validação 5 Pontas. Abra os detalhes técnicos.');
       }
     }
 

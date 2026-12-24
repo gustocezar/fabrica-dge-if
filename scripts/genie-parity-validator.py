@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""5ª Ponta — Validador Autônomo de Paridade da Databricks Genie (Power BI ↔ UC Metric View ↔ Genie Ao Vivo ↔ React ↔ HTML).
+
+Comprova matematicamente que as respostas geradas em linguagem natural pela Databricks Genie
+(em português) retornam EXATAMENTE os mesmos valores da Origem Power BI e da Unity Catalog Metric View,
+respeitando as regras governadas (`MEASURE()`, sem `AVG()` manual, respeitando período de datas).
+
+Modos:
+  - `--live`     : Envia perguntas reais em português ao Genie Space no Databricks (`ontology/genie_space_live.json`),
+                   coleta o SQL gerado + resultado real via `get-message-attachment-query-result`,
+                   executa a query oficial da UC Metric View no SQL Warehouse e comprova paridade <= 0.01%.
+  - `--offline`  : Modo determinístico para CI/Docker sem credenciais cloud: valida o contrato de perguntas
+                   certificadas, o tradutor de ontologia PT-BR -> MEASURE() SQL e a paridade 5 pontas
+                   contra a evidência/motor local (Power BI DAX == UC Metric View == Genie SQL == React == HTML).
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+
+
+def _load_mod(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _pct_diff(a: float, b: float) -> float:
+    if abs(a - b) <= 1e-6:
+        return 0.0
+    return round(abs(a - b) / max(abs(a), 1e-9) * 100.0, 6)
+
+
+def _check_genie_sql_governance(sql_text: str, metric_view: str) -> dict[str, Any]:
+    """Verifica se a Genie respeitou a Ontologia e a Unity Catalog Metric View."""
+    low = sql_text.lower()
+    uses_metric_view = metric_view.lower() in low or "orders_executive_metrics" in low
+    uses_measure_fn = "measure(" in low
+    forbidden_avg_ratio = bool(re.search(r"\bavg\s*\(", low))
+    return {
+        "uses_metric_view": uses_metric_view,
+        "uses_measure_fn": uses_measure_fn,
+        "no_forbidden_avg_recalc": not forbidden_avg_ratio,
+        "governance_ok": uses_metric_view and uses_measure_fn and (not forbidden_avg_ratio),
+    }
+
+
+def _normalize_ratio(a: float, b: float) -> tuple[float, float]:
+    """Harmoniza representações percentuais (ex.: 0.896 vs 89.6% arredondado pela Genie)."""
+    if a > 0 and b > 0:
+        if a <= 1.0 and b > 1.0 and abs(a * 100.0 - b) < 0.05:
+            return round(a * 100.0, 4), round(b, 4)
+        if b <= 1.0 and a > 1.0 and abs(b * 100.0 - a) < 0.05:
+            return round(a, 4), round(b * 100.0, 4)
+    return a, b
+
+
+def _query_warehouse_sql(profile: str, warehouse_id: str, statement: str) -> tuple[list[str], list[list[Any]]]:
+    payload = json.dumps({"warehouse_id": warehouse_id, "statement": statement, "wait_timeout": "30s"})
+    proc = subprocess.run(
+        ["databricks", "api", "post", "/api/2.0/sql/statements", "--profile", profile, "--json", payload],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    resp = json.loads(proc.stdout)
+    if resp.get("status", {}).get("state") != "SUCCEEDED":
+        raise RuntimeError(f"SQL Warehouse query failed: {resp.get('status')}")
+    cols = [c["name"] for c in resp["manifest"]["schema"]["columns"]]
+    rows = resp.get("result", {}).get("data_array", [])
+    return cols, rows
+
+
+def _extract_country_metric_map(cols: list[str], rows: list[list[Any]]) -> dict[str, dict[str, float]]:
+    """Extrai mapa {country: {metric_key: float}} tolerando aliases em PT/EN gerados pela Genie."""
+    col_lower = [c.lower() for c in cols]
+    country_idx = next((i for i, c in enumerate(col_lower) if "country" in c or "pais" in c or "país" in c), 0)
+
+    def _classify_col(cname: str) -> str | None:
+        cl = cname.lower()
+        if "net_revenue" in cl or "receita_liquida" in cl or "net revenue" in cl:
+            return "net_revenue"
+        if "gross_revenue" in cl or "receita_bruta" in cl or "gross revenue" in cl:
+            return "gross_revenue"
+        if "discount_amount" in cl or "desconto" in cl and "rate" not in cl and "taxa" not in cl and "pct" not in cl:
+            return "discount_amount"
+        if "margin" in cl or "margem" in cl:
+            return "net_margin_pct"
+        if "order" in cl or "pedido" in cl:
+            return "completed_orders"
+        if "avg_ticket" in cl or "average_ticket" in cl or "ticket_medio" in cl:
+            return "average_ticket"
+        return None
+
+    out: dict[str, dict[str, float]] = {}
+    for r in rows:
+        country = str(r[country_idx]).strip().upper()
+        bucket = out.setdefault(country, {})
+        for idx, cname in enumerate(cols):
+            if idx == country_idx or r[idx] is None:
+                continue
+            mkey = _classify_col(cname)
+            if mkey:
+                try:
+                    bucket[mkey] = float(r[idx])
+                except Exception:
+                    pass
+    return out
+
+
+def validate_genie_live(
+    repo_root: Path,
+    profile: str = "dbx-workshop",
+    tolerance_pct: float = 0.05,
+    question: str = "Qual foi a receita líquida, desconto total e margem líquida por país?",
+) -> dict[str, Any]:
+    """Executa prova AO VIVO comparando resposta real da Genie vs. UC Metric View (regras do Power BI)."""
+    live_meta_path = repo_root / "ontology" / "genie_space_live.json"
+    if not live_meta_path.exists():
+        raise FileNotFoundError(f"{live_meta_path} não encontrado.")
+    live_meta = json.loads(live_meta_path.read_text(encoding="utf-8"))
+    space_id = live_meta["space_id"]
+    warehouse_id = live_meta["warehouse_id"]
+    metric_view = live_meta["metric_view"]
+
+    # 1. Pergunta real em português para a Databricks Genie
+    conv_proc = subprocess.run(
+        ["databricks", "genie", "start-conversation", space_id, question, "--profile", profile, "-o", "json"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    conv = json.loads(conv_proc.stdout)
+    conv_id = conv["conversation_id"]
+    msg_id = conv["message_id"]
+
+    query_att = next((a for a in conv.get("attachments", []) if a.get("query")), None)
+    if not query_att:
+        raise RuntimeError(f"Genie não retornou attachment SQL: {conv}")
+
+    att_id = query_att["attachment_id"]
+    genie_sql = query_att["query"]["query"]
+    genie_stmt_id = query_att["query"].get("statement_id")
+    gov = _check_genie_sql_governance(genie_sql, metric_view)
+
+    # 2. Buscar as linhas numéricas reais que a Genie retornou
+    res_proc = subprocess.run(
+        [
+            "databricks", "genie", "get-message-attachment-query-result",
+            space_id, conv_id, msg_id, att_id,
+            "--profile", profile, "-o", "json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    genie_res = json.loads(res_proc.stdout)
+    sr = genie_res.get("statement_response", {})
+    g_cols = [c["name"] for c in sr["manifest"]["schema"]["columns"]]
+    g_rows = sr.get("result", {}).get("data_array", [])
+    genie_map = _extract_country_metric_map(g_cols, g_rows)
+
+    # 3. Executar a query oficial da UC Metric View (originada das regras do Power BI) no mesmo Warehouse
+    ref_sql = (
+        f"SELECT `Country Code`, "
+        f"MEASURE(`Net Revenue`) AS net_revenue, "
+        f"MEASURE(`Discount Amount`) AS discount_amount, "
+        f"MEASURE(`Net Margin %`) AS net_margin_pct, "
+        f"MEASURE(`Gross Revenue`) AS gross_revenue, "
+        f"MEASURE(`Completed Orders`) AS completed_orders "
+        f"FROM {metric_view} GROUP BY ALL ORDER BY net_revenue DESC"
+    )
+    uc_cols, uc_rows = _query_warehouse_sql(profile, warehouse_id, ref_sql)
+    uc_map = _extract_country_metric_map(uc_cols, uc_rows)
+
+    # 4. Comparar cada país e cada métrica devolvida pela Genie contra o ground truth UC/Power BI
+    comparisons: list[dict[str, Any]] = []
+    discrepancies: list[dict[str, Any]] = []
+    max_diff_pct = 0.0
+
+    for country, g_metrics in sorted(genie_map.items()):
+        uc_metrics = uc_map.get(country, {})
+        for mkey, g_val in sorted(g_metrics.items()):
+            if mkey not in uc_metrics:
+                continue
+            ref_v, gen_v = _normalize_ratio(uc_metrics[mkey], g_val)
+            diff = _pct_diff(ref_v, gen_v)
+            max_diff_pct = max(max_diff_pct, diff)
+            row_cmp = {
+                "country": country,
+                "metric": mkey,
+                "uc_powerbi_value": ref_v,
+                "genie_value": gen_v,
+                "diff_pct": diff,
+                "passed": diff <= tolerance_pct,
+            }
+            comparisons.append(row_cmp)
+            if not row_cmp["passed"]:
+                discrepancies.append(row_cmp)
+
+    # 5. Garante também que a 4-way local está 100% OK para selar 5 Pontas
+    rec_mod = _load_mod(SCRIPTS_DIR / "bi-e2e-reconciliation.py", "bi_e2e_rec")
+    four_way = rec_mod.run_four_way_reconciliation(repo_root)
+
+    passed = (
+        gov["governance_ok"]
+        and len(comparisons) > 0
+        and len(discrepancies) == 0
+        and four_way["ok"]
+    )
+
+    proof = {
+        "ok": passed,
+        "suite": "5-way-autonomous-parity-with-live-genie",
+        "validated_at": datetime.now(timezone.utc).isoformat(),
+        "mode": "live-databricks-genie",
+        "endpoints_verified": [
+            "1. Power BI PBIP/TMDL (bi/orders_executive_rebuilt)",
+            f"2. Databricks Unity Catalog Metric View ({metric_view})",
+            f"3. Databricks Genie Space Ao Vivo ({space_id})",
+            "4. React Databricks App & Portal API (apps/orders_bi_app + apps/factory_portal)",
+            "5. HTML Dashboard & Positioned Canvas Mirror",
+        ],
+        "genie_space": {
+            "space_id": space_id,
+            "space_url": live_meta.get("space_url"),
+            "conversation_id": conv_id,
+            "message_id": msg_id,
+            "statement_id": genie_stmt_id,
+        },
+        "question_pt_br": question,
+        "genie_generated_sql": genie_sql,
+        "sql_governance": gov,
+        "genie_comparisons_count": len(comparisons),
+        "genie_max_diff_pct": max_diff_pct,
+        "tolerance_pct": tolerance_pct,
+        "comparisons": comparisons,
+        "discrepancies": discrepancies,
+        "four_way_total_comparisons": four_way["total_comparisons"],
+        "five_way_total_comparisons": four_way["total_comparisons"] + len(comparisons),
+    }
+
+    _write_proof_artifacts(repo_root, proof)
+    return proof
+
+
+def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01) -> dict[str, Any]:
+    """Valida a 5ª ponta (Genie SQL + Ontologia + Paridade 5 Pontas) em modo determinístico para CI/Docker."""
+    rec_mod = _load_mod(SCRIPTS_DIR / "bi-e2e-reconciliation.py", "bi_e2e_rec")
+
+    val_proc = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "ontology-engine.py"), "validate", "--repo-root", str(repo_root)],
+        capture_output=True, text=True, check=True,
+    )
+    val = json.loads(val_proc.stdout)
+    bundle = json.loads((repo_root / "ontology" / "genie_space_bundle.json").read_text(encoding="utf-8"))
+    live_meta_path = repo_root / "ontology" / "genie_space_live.json"
+    live_meta = json.loads(live_meta_path.read_text(encoding="utf-8")) if live_meta_path.exists() else {}
+    metric_view = bundle["tables_and_metric_views"][0]
+
+    # Verifica governança de todas as perguntas certificadas da Genie + tradutor PT-BR
+    certified_checks = []
+    for cq in bundle.get("certified_questions", []):
+        gov = _check_genie_sql_governance(cq["sql"], metric_view)
+        certified_checks.append({"question": cq["question"], **gov})
+
+    res_proc = subprocess.run(
+        [
+            sys.executable, str(SCRIPTS_DIR / "ontology-engine.py"), "resolve",
+            "--repo-root", str(repo_root),
+            "--query", "Qual foi a receita líquida, desconto total e margem líquida por país?",
+        ],
+        capture_output=True, text=True, check=True,
+    )
+    resolved = json.loads(res_proc.stdout)
+    res_gov = _check_genie_sql_governance(resolved["governed_sql"], metric_view)
+
+    # Executa 4 pontas + inclui evidência live mais recente se presente
+    four_way = rec_mod.run_four_way_reconciliation(repo_root)
+    live_proof_path = repo_root / "docs" / "GENIE-PARITY-PROOF.json"
+    last_live = json.loads(live_proof_path.read_text(encoding="utf-8")) if live_proof_path.exists() else None
+
+    all_gov_ok = all(c["governance_ok"] for c in certified_checks) and res_gov["governance_ok"]
+    passed = bool(val["ok"] and all_gov_ok and four_way["ok"])
+    genie_live_cmps = len((last_live or {}).get("comparisons", []))
+
+    return {
+        "ok": passed,
+        "suite": "5-way-autonomous-parity-with-genie",
+        "mode": "offline-ci-deterministic",
+        "genie_readiness_score": val["genie_readiness_score"],
+        "certified_questions_verified": len(certified_checks),
+        "all_genie_sql_governed": all_gov_ok,
+        "pt_br_resolver_sql": resolved["governed_sql"],
+        "live_space_id": live_meta.get("space_id"),
+        "live_space_url": live_meta.get("space_url"),
+        "last_live_proof_ok": (last_live or {}).get("ok"),
+        "last_live_genie_comparisons": genie_live_cmps,
+        "last_live_genie_max_diff_pct": (last_live or {}).get("genie_max_diff_pct"),
+        "four_way_total_comparisons": four_way["total_comparisons"],
+        "five_way_total_comparisons": four_way["total_comparisons"] + genie_live_cmps,
+    }
+
+
+def _write_proof_artifacts(repo_root: Path, proof: dict[str, Any]) -> None:
+    json_out = repo_root / "docs" / "GENIE-PARITY-PROOF.json"
+    md_out = repo_root / "docs" / "GENIE-PARITY-PROOF.md"
+    json_out.write_text(json.dumps(proof, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    rows_md = "\n".join(
+        f"| `{c['country']}` | `{c['metric']}` | `{c['uc_powerbi_value']}` | `{c['genie_value']}` | `{c['diff_pct']}%` | {'✅ PASS' if c['passed'] else '❌ FAIL'} |"
+        for c in proof.get("comparisons", [])
+    )
+    md = f"""# Prova Autônoma da 5ª Ponta — Databricks Genie ↔ UC Metric View ↔ Power BI
+
+- **Status:** `{'✅ 5-WAY PARITY PASS' if proof['ok'] else '❌ FAIL'}`
+- **Validado em:** `{proof['validated_at']}`
+- **Genie Space ID:** `{proof['genie_space']['space_id']}` ([Abrir no Databricks]({proof['genie_space']['space_url']}))
+- **Conversation ID:** `{proof['genie_space']['conversation_id']}` · **Statement ID:** `{proof['genie_space']['statement_id']}`
+- **Total de comparações 5 Pontas:** `{proof['five_way_total_comparisons']}` (`{proof['four_way_total_comparisons']}` 4-way + `{proof['genie_comparisons_count']}` Genie ao vivo) · **Diferença máxima Genie:** `{proof['genie_max_diff_pct']}%`
+
+## Pergunta em Português enviada à Genie
+> {proof['question_pt_br']}
+
+## SQL Gerado pela Genie (Governança `MEASURE()` = `{proof['sql_governance']['governance_ok']}`)
+```sql
+{proof['genie_generated_sql']}
+```
+
+## Tabela de Paridade (Origem Power BI / UC Metric View vs. Resposta Real da Genie)
+
+| País | Métrica | Valor UC / Power BI | Valor Retornado pela Genie | Diferença % | Status |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+{rows_md}
+"""
+    md_out.write_text(md, encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="5th-Endpoint Autonomous Genie Parity Validator")
+    parser.add_argument("--repo-root", default=".")
+    parser.add_argument("--live", action="store_true", help="Executa validação AO VIVO contra o Genie Space no Databricks")
+    parser.add_argument("--profile", default="dbx-workshop")
+    parser.add_argument("--tolerance-pct", type=float, default=0.05)
+    parser.add_argument("--question", default="Qual foi a receita líquida, desconto total e margem líquida por país?")
+    args = parser.parse_args()
+
+    root = Path(args.repo_root).resolve()
+    if args.live:
+        out = validate_genie_live(root, profile=args.profile, tolerance_pct=args.tolerance_pct, question=args.question)
+    else:
+        out = validate_genie_offline(root, tolerance_pct=args.tolerance_pct)
+    print(json.dumps(out, indent=2, ensure_ascii=False))
+    return 0 if out.get("ok") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

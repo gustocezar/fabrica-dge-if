@@ -1,0 +1,108 @@
+{
+  "ok": true,
+  "suite": "5-way-autonomous-parity-with-live-genie",
+  "validated_at": "2026-12-24T11:56:39.404949+00:00",
+  "mode": "live-databricks-genie",
+  "endpoints_verified": [
+    "1. Power BI PBIP/TMDL (bi/orders_executive_rebuilt)",
+    "2. Databricks Unity Catalog Metric View (main.orders_medallion_dev.orders_executive_metrics)",
+    "3. Databricks Genie Space Ao Vivo (01f1fedb17aa127bbec913882df6b7d7)",
+    "4. React Databricks App & Portal API (apps/orders_bi_app + apps/factory_portal)",
+    "5. HTML Dashboard & Positioned Canvas Mirror"
+  ],
+  "genie_space": {
+    "space_id": "01f1fedb17aa127bbec913882df6b7d7",
+    "space_url": "https://dbc-15c48c79-7aa2.cloud.databricks.com/genie/rooms/01f1fedb17aa127bbec913882df6b7d7",
+    "conversation_id": "01f1ff91069d13d9881c03db62b9f5d4",
+    "message_id": "01f1ff9106c110fb8d0cee5e4edfbdea",
+    "statement_id": "01f1ff91-097f-18f9-a5d6-fd7aae3ddfcf"
+  },
+  "question_pt_br": "Qual foi a receita líquida, desconto total e margem líquida por país?",
+  "genie_generated_sql": "SELECT `Country Code`, MEASURE(`Net Revenue`) AS net_revenue, MEASURE(`Discount Amount`) AS discount_amount, ROUND(MEASURE(`Net Margin %`) * 100, 2) AS net_margin_pct FROM main.orders_medallion_dev.orders_executive_metrics GROUP BY ALL ORDER BY net_revenue DESC",
+  "sql_governance": {
+    "uses_metric_view": true,
+    "uses_measure_fn": true,
+    "no_forbidden_avg_recalc": true,
+    "governance_ok": true
+  },
+  "genie_comparisons_count": 9,
+  "genie_max_diff_pct": 0.003878,
+  "tolerance_pct": 0.05,
+  "comparisons": [
+    {
+      "country": "BR",
+      "metric": "discount_amount",
+      "uc_powerbi_value": 1295.0,
+      "genie_value": 1295.0,
+      "diff_pct": 0.0,
+      "passed": true
+    },
+    {
+      "country": "BR",
+      "metric": "net_margin_pct",
+      "uc_powerbi_value": 90.0,
+      "genie_value": 90.0,
+      "diff_pct": 0.0,
+      "passed": true
+    },
+    {
+      "country": "BR",
+      "metric": "net_revenue",
+      "uc_powerbi_value": 11655.0,
+      "genie_value": 11655.0,
+      "diff_pct": 0.0,
+      "passed": true
+    },
+    {
+      "country": "MX",
+      "metric": "discount_amount",
+      "uc_powerbi_value": 400.0,
+      "genie_value": 400.0,
+      "diff_pct": 0.0,
+      "passed": true
+    },
+    {
+      "country": "MX",
+      "metric": "net_margin_pct",
+      "uc_powerbi_value": 90.0,
+      "genie_value": 90.0,
+      "diff_pct": 0.0,
+      "passed": true
+    },
+    {
+      "country": "MX",
+      "metric": "net_revenue",
+      "uc_powerbi_value": 3600.0,
+      "genie_value": 3600.0,
+      "diff_pct": 0.0,
+      "passed": true
+    },
+    {
+      "country": "US",
+      "metric": "discount_amount",
+      "uc_powerbi_value": 665.0,
+      "genie_value": 665.0,
+      "diff_pct": 0.0,
+      "passed": true
+    },
+    {
+      "country": "US",
+      "metric": "net_margin_pct",
+      "uc_powerbi_value": 90.2635,
+      "genie_value": 90.26,
+      "diff_pct": 0.003878,
+      "passed": true
+    },
+    {
+      "country": "US",
+      "metric": "net_revenue",
+      "uc_powerbi_value": 6165.0,
+      "genie_value": 6165.0,
+      "diff_pct": 0.0,
+      "passed": true
+    }
+  ],
+  "discrepancies": [],
+  "four_way_total_comparisons": 103,
+  "five_way_total_comparisons": 112
+}
