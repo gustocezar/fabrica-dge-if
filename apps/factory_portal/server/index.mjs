@@ -349,6 +349,40 @@ async function ucVolumeGetFile(req, relPath) {
   }
 }
 
+async function ucVolumeListRecursive(req, relDir, extFilter, out = []) {
+  if (!USE_UC_FILES_API) return out;
+  const host = normalizeHost(process.env.DATABRICKS_HOST);
+  const { token } = await resolveSpOrUserToken(req);
+  if (!host || !token) return out;
+  const cleanRel = relDir.replace(/^\/+|\/+$/g, '');
+  const fullVolPath = `${UC_VOLUME_STATE_BASE}/${cleanRel}`;
+  try {
+    const resp = await fetch(`${host}/api/2.0/fs/directories${fullVolPath}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resp.ok) return out;
+    const payload = await resp.json();
+    for (const item of payload.contents || []) {
+      const name = item.name || String(item.path || '').split('/').pop() || '';
+      if (!name || name.startsWith('.')) continue;
+      const itemRel = `${cleanRel}/${name}`;
+      if (item.is_directory) {
+        await ucVolumeListRecursive(req, itemRel, extFilter, out);
+      } else if (!extFilter || extFilter.some((e) => name.endsWith(e))) {
+        out.push({
+          name,
+          path: itemRel,
+          size: Number(item.file_size || 0),
+          mtime: item.last_modified ? new Date(Number(item.last_modified)).toISOString() : new Date().toISOString(),
+          source: 'uc-volume',
+        });
+      }
+    }
+  } catch {}
+  return out;
+}
+
 function buildCountrySql(country, year, dateStart = '', dateEnd = '') {
   const where = [];
   if (country && country !== 'ALL') where.push(`\`Country Code\` = '${country}'`);
@@ -646,7 +680,21 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && p === '/api/factory/snapshot') {
-    return sendJson(res, 200, buildFactorySnapshot());
+    const snap = buildFactorySnapshot();
+    const byPath = new Map((snap.rawNotes || []).map((n) => [n.path, n]));
+    if (STATE_DIR !== REPO_ROOT) {
+      for (const localNote of listFilesRecursive(join(STATE_DIR, 'docs', 'raw_notes'), ['.md', '.txt'])) {
+        const rel = localNote.path.replace(`${STATE_DIR}/`, '');
+        if (!byPath.has(rel)) byPath.set(rel, { ...localNote, path: rel, source: 'state-dir' });
+      }
+    }
+    const ucNotes = await ucVolumeListRecursive(req, 'docs/raw_notes', ['.md', '.txt']);
+    for (const n of ucNotes) {
+      byPath.set(n.path, n);
+    }
+    snap.rawNotes = [...byPath.values()].sort((a, b) => a.path.localeCompare(b.path));
+    snap.ucVolumeHydratedNotes = ucNotes.length;
+    return sendJson(res, 200, snap);
   }
 
   if (req.method === 'POST' && p === '/api/factory/raw-note') {
@@ -952,7 +1000,7 @@ print(r.stdout)
         title,
         changedFilesCount: changedFiles.length,
         changedFiles,
-        ghPrCommand: `git checkout -b ${branch} && git add docs/ apps/ ontology/ && git commit -m "${title}" && git push -u origin ${branch} && gh pr create --title "${title}" --body "Gerado via Portal da Fábrica Agêntica (v4.2.0)"`,
+        ghPrCommand: `git checkout -b ${branch} && git add docs/ apps/ ontology/ && git commit -m "${title}" && git push -u origin ${branch} && gh pr create --title "${title}" --body "Gerado via Portal da Fábrica Agêntica (v4.4.0)"`,
         azureReposHint: 'No Azure DevOps Repos, abra PR da branch acima para main exigindo Build Validation (azure-pipelines.yml).',
       });
     } catch (err) {

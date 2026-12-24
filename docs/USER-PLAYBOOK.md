@@ -1,4 +1,4 @@
-# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v3.2.0 GA`)
+# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v4.4.0 Enterprise`)
 
 Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) opera a plataforma no dia a dia.
 
@@ -18,12 +18,16 @@ docker compose up portal
 # Acesse: http://127.0.0.1:4185/
 ```
 
-### Opção C — Databricks Apps (1 único slot corporativo com HTTPS + SSO)
+### Opção C — Databricks Apps (1 único slot corporativo com HTTPS + SSO + OBO + UC Volume)
 ```bash
-cd apps/factory_portal
-databricks bundle validate --strict
-databricks bundle deploy
-databricks bundle run factory_portal
+# Deploy / redeploy self-contained em 1 comando (targets: dev, hml, prod)
+bash apps/factory_portal/deploy-databricks-app.sh dev dbx-workshop
+# Ambiente ao vivo (dbx-workshop): https://fabrica-dge-portal-dev-7474645927052439.aws.databricksapps.com
+```
+
+### Opção D — Windows Corporativo (1-clique sem permissão de Admin)
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
 ```
 
 ---
@@ -64,8 +68,9 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 3. **Passo 3 — Ontologia & Databricks Genie:**
    - Consulte o glossário PT-BR/EN, as regras LGPD e o score de prontidão (**100/100 A+**).
    - Teste perguntas em português convertidas em SQL `MEASURE()` ou abra diretamente o **Genie Space ao vivo** no Databricks.
-4. **Passo 4 — Prova 4 Pontas & BI Vivo:**
-   - Execute a **Conciliação Autônoma 4 Pontas** para provar **0,00% de diferença** entre **Power BI ↔ Databricks Unity Catalog ↔ React App ↔ HTML** e consulte os indicadores ao vivo filtrados por país e ano.
+4. **Passo 4 — Prova 5 Pontas (com Genie Ao Vivo) & BI Vivo:**
+   - Execute a **Conciliação Autônoma 4 Pontas** (`--date-start`/`--date-end` com trava `FILTER_CONTEXT_MISMATCH`) e a **Paridade 5ª Ponta com Databricks Genie** (`scripts/genie-parity-validator.py --live` — **112/112** comparações sem divergência entre **Power BI ↔ Databricks Unity Catalog ↔ Genie Ao Vivo ↔ React App ↔ HTML**).
+   - No Windows corporativo, gere o script PowerShell Read-Only (`pbi-dax-homologator.py`) para coletar o Ground-Truth da porta SSAS local sem nunca operar o Editor DAX via GUI e compare visualmente no Passo 4.
 
 ---
 
@@ -86,5 +91,5 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 | Monitorar Cron Semanal, FinOps Budget e Drift de BI | I | C | **R / A** |
 
 - **Nunca commite `.pbit` ou `.pbix` privados** — use sempre o modo em memória do Estúdio Power BI.
-- **Em Databricks Apps**, defina `FACTORY_STATE_DIR` apontando para um **Unity Catalog Volume** (`/Volumes/...`) para persistência durável multiusuário fora do disco efêmero do container.
+- **Em Databricks Apps**, `FACTORY_STATE_DIR` aponta para um **Unity Catalog Volume** (`/Volumes/main/orders_medallion_dev/raw_landing/factory_state`) sincronizado automaticamente via **Databricks Files API** (`uc_securable: VOLUME` / `WRITE_VOLUME`), garantindo persistência durável e hidratação automática de notas e backlog após restarts do container.
 - **Mantenha a Ontologia como fonte única de verdade** — novos indicadores entram primeiro em `ontology/orders_ontology.yaml` e na Unity Catalog Metric View, propagando para Power BI, React, HTML e Genie.
