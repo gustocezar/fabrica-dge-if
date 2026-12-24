@@ -1,4 +1,4 @@
-spec_version: "4.2.0"
+spec_version: "4.2.1"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
@@ -145,6 +145,9 @@ scripts:
   pbi_to_html: scripts/pbi-to-html.py
   pbi_pbit_studio: scripts/pbi-pbit-studio.py
   pbi_regression: scripts/pbi-regression.py
+  pbi_universal_engine: scripts/pbi-universal-engine.py
+  pbi_dax_homologator: scripts/pbi-dax-homologator.py
+  windows_setup: scripts/setup-windows.ps1
 
 extension_points:
   change_data_platform:
@@ -217,9 +220,15 @@ required_paths:
   - scripts/pbi-to-html.py
   - scripts/pbi-pbit-studio.py
   - scripts/pbi-regression.py
+  - scripts/pbi-universal-engine.py
+  - scripts/pbi-dax-homologator.py
+  - scripts/setup-windows.ps1
   - scripts/bi-e2e-reconciliation.py
   - scripts/ontology-engine.py
   - scripts/pbi-assessment.py
+  - docs/USER-PLAYBOOK.md
+  - .github/workflows/weekly-status-and-alerts.yml
+  - ontology/genie_space_live.json
   - docs/POWERBI-ASSESSMENT-REPORT.md
   - docs/POWERBI-ASSESSMENT-BACKLOG.yaml
   - ontology/orders_ontology.yaml

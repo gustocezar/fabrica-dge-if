@@ -2,7 +2,7 @@
   <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v4.2.0 Enterprise)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v4.2.1 Enterprise)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <img alt="Release v4.2.0 Enterprise" src="https://img.shields.io/badge/Release-v4.2.0%20Ground%20Truth%20%2B%20Win%20Setup-3FB950?style=flat-square" />
+  <img alt="Release v4.2.1 Enterprise" src="https://img.shields.io/badge/Release-v4.2.1%20Enterprise%20Complete%20Docs-3FB950?style=flat-square" />
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
@@ -32,7 +32,8 @@ Em português direto: **Fábrica Agêntica Guiada por Intenção e Grafo de Entr
 > **Assessment Power BI + Portfólio Keep/Retire + Auto-Fix Aprovado:** diagnóstico conectado à Ontologia com classificação de indicadores (`KEEP` / `KEEP_DEPENDENCY` / `OPTIMIZE` / `RETIRE_CANDIDATE`), raio de impacto, backlog aprovável (`decision: approved`) e auto-correção DAX com 0% drift ([Relatório de Assessment](docs/POWERBI-ASSESSMENT-REPORT.md)).
 > **Camada de Ontologia & Databricks Genie Readiness (`100/100 A+`):** ontologia corporativa declarativa (`ontology/orders_ontology.yaml`, W3C JSON-LD, bundle Genie Agent, 5 entidades LGPD, 9/9 métricas com sinônimos PT-BR/EN e tradutor determinístico PT-BR → `MEASURE()` SQL — [Ontologia & Genie](docs/ONTOLOGY-AND-GENIE-READINESS.md)).
 > **Governança, Linhagem Databricks & Reconciliação Autônoma 4 Pontas:** linhagem real coletada de `system.access.table_lineage` + geração automática de novas métricas YAML `1.1` (`9/9` `MEASURE()` ao vivo no `dbx-workshop`) + prova de **0,00% de diferença em 103 comparações** entre Power BI ↔ UC Metric View ↔ React App ↔ HTML ([Catálogo de Governança](docs/DATA-GOVERNANCE-CATALOG.md)).
-> **Modo Dual (Localhost/Docker + Databricks Apps):** rode localmente (`docker compose up portal` ou `node apps/factory_portal/server/index.mjs` na `:4185`) **OU** faça deploy em **1 único slot de Databricks App** (`cd apps/factory_portal && databricks bundle deploy && databricks bundle run factory_portal`) com HTTPS/SSO corporativo, OBO na Metric View e `.pbit` Studio em memória (zero Git).
+> **Modo Dual (Localhost/Docker + Databricks Apps):** rode localmente (`docker compose up portal` ou `node apps/factory_portal/server/index.mjs` na `:4185`) **OU** faça deploy em **1 único slot de Databricks App** (`cd apps/factory_portal && databricks bundle deploy && databricks bundle run factory_portal`) com HTTPS/SSO corporativo, OBO na Metric View, persistência durável `FACTORY_STATE_DIR` (UC Volume), targets **`dev` / `hml` / `prod`** e **Plataforma Dual** (🏭 *Fábrica Agêntica de Dados* + 📊 *Estúdio Exclusivo Power BI*).
+> **Motor Universal Power BI & Homologação Windows Corporate (`v4.2`):** extrator automático `.pbix`/`.pbit` → TMDL (`scripts/pbi-universal-engine.py`, Zero-Git), criação do zero (`--strict`), trava **`Layout Lock`** (`0` visuais originais alterados), **Espelho Fiel Posicionado (`X, Y, W, H` reais + paleta de tema + dados reais Ground Truth)** + 3 modelos HTML/React, **Homologador DAX Read-Only SSAS/XMLA** (`scripts/pbi-dax-homologator.py`) com trava **`FILTER_CONTEXT_MISMATCH`** (`--date-start`/`--date-end`), **Setup Windows 1-clique** (`scripts/setup-windows.ps1`), **Genie Space ao vivo** (`ontology/genie_space_live.json`), **Cron Semanal + Alertas** (`.github/workflows/weekly-status-and-alerts.yml`), **37/37 Pytest (incl. E2E HTTP do Portal)** e **[Guia Rápido + RACI](docs/USER-PLAYBOOK.md)**.
 > **Validação L3 + Docker QA + Power BI Regression:** comprovada ao vivo em cloud Databricks (`dbx-workshop` — [evidência L3](docs/RELEASE-v2.0-L3-EVIDENCE.md)), regressão/recriação Power BI PBIR `2.15.0` com gráficos/slicers/tooltips em dados fakes ([documentação dos testes](docs/POWERBI-REGRESSION-TESTS.md) · [PBIP recriado](bi/orders_executive_rebuilt/) · [demo HTML](docs/architecture/pbi-rebuilt-fake-demo.html)) e reprodutível em Linux via `docker compose run --rm qa`.
 
 ---

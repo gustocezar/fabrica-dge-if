@@ -111,3 +111,12 @@ A **Fábrica Agêntica DGE-IF** (*Delivery Graph Engine + Intentwise Framework*)
 - **Evidência Física (`evidence.json`):** arquivo gravado em disco com o resultado real de um comando/teste executado, impedindo que a IA apenas "diga" que funcionou.
 - **Brownfield:** projeto de dados que já existe antes da adoção da fábrica.
 - **FinOps Gate:** verificador automático que impede configurações caras na nuvem ou consumo descontrolado de tokens de IA.
+
+---
+
+## 7. Evolução Enterprise (`v3.0 → v4.2.1`)
+
+- **Portal Dual (`apps/factory_portal`, `:4185` / 1-slot Databricks Apps):** divide claramente **🏭 Fábrica Agêntica de Dados** (Entrada Incremental, Specs/Grafo/ADO, Gates Databricks/FinOps, Aprendizado/Status) e **📊 Estúdio Exclusivo Power BI**, com persistência durável configurável (`FACTORY_STATE_DIR` p/ UC Volume) e targets DABs `dev` / `hml` / `prod`.
+- **Motor Universal Power BI (`scripts/pbi-universal-engine.py`):** extrator automático `.pbix`/`.pbit` → TMDL + PBIR (em memória, Zero-Git), criação do zero (`--strict`), **`Layout Lock`** (`0` visuais originais alterados), **Espelho Fiel Posicionado (`X, Y, W, H` reais + tema `BaseThemes` + dados reais `--ground-truth-json`)** e 3 modelos adicionais em HTML/React.
+- **Homologador DAX Headless Read-Only (`scripts/pbi-dax-homologator.py`):** 100% compatível com Windows corporativo (proibido operar Editor DAX via GUI; gera script PowerShell Read-Only p/ porta local SSAS `msmdsrv.port.txt` e suporte Fabric XMLA REST) com trava obrigatória **`FILTER_CONTEXT_MISMATCH`** (`--date-start`/`--date-end`).
+- **Operação & Qualidade:** Ontologia `100/100 A+` + **Genie Space ao vivo** (`ontology/genie_space_live.json`), Setup Windows 1-clique (`scripts/setup-windows.ps1`), Cron Semanal + Alertas (`.github/workflows/weekly-status-and-alerts.yml`), **37/37 Pytest** (incl. E2E HTTP do Portal), **11/11 Linux Docker QA** e **Guia + RACI** (`docs/USER-PLAYBOOK.md`).
