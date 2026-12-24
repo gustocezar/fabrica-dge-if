@@ -69,7 +69,22 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 
 ---
 
-## 3. Boas práticas de governança no dia a dia
-- **Nunca commite `.pbit` ou `.pbix` privados** — use sempre o modo em memória do Estúdio Power BI (o `.gitignore` e os gates bloqueiam binários privados).
-- **Nunca edite métricas direto em produção** — passe pelo backlog aprovável + regressão R1–R6 + conciliação 4 pontas.
-- **Mantenha a Ontologia como fonte única de verdade** — novos indicadores entram primeiro em `ontology/orders_ontology.yaml` e na Unity Catalog Metric View, propagando automaticamente para Power BI, React, HTML e Genie.
+## 3. Estúdio Power BI Universal (`.pbix`, `.pbit`, Layout Lock & 4 Modelos Web)
+- **Envio de `.pbix` ou `.pbit` sem saber exportar TMDL:** no Passo 1 do Estúdio Power BI, basta enviar o arquivo — a fábrica extrai automaticamente páginas/coordenadas, Power Query (M) e TMDL (`powerbi_tmdl_pbip_extraido.zip`) em memória (**Zero-Git**).
+- **Trava de Layout Original (`Layout Lock`):** ao alterar indicadores no Passo 2, a fábrica comprova que **0 visuais originais foram deslocados ou apagados**.
+- **Criar do Zero & 4 Modelos Sugeridos (HTML/React):** crie um Power BI do zero (`.pbit` / `.pbip.zip` validado `--strict`) ou escolha entre os 4 modelos modernos em HTML/React (*Espelho Original*, *Executivo Clean*, *Operacional Drill-Down*, *Dark Databricks App*), todos com `0,00%` de divergência.
+
+---
+
+## 4. Matriz RACI & Boas Práticas de Operação Diária
+
+| Atividade | Negócio / PO | Engenharia de Dados / BI | FinOps / Governança |
+|---|---|---|---|
+| Cadastrar demanda bruta (`docs/raw_notes/`) | **R / A** | C | I |
+| Aprovar Spec / Portfólio Keep-Retire no Portal | **A** | **R** | C |
+| Revisar PR, Gates L1/L2/R1–R6 e promoção `dev → hml → prod` | I | **R / A** | C |
+| Monitorar Cron Semanal, FinOps Budget e Drift de BI | I | C | **R / A** |
+
+- **Nunca commite `.pbit` ou `.pbix` privados** — use sempre o modo em memória do Estúdio Power BI.
+- **Em Databricks Apps**, defina `FACTORY_STATE_DIR` apontando para um **Unity Catalog Volume** (`/Volumes/...`) para persistência durável multiusuário fora do disco efêmero do container.
+- **Mantenha a Ontologia como fonte única de verdade** — novos indicadores entram primeiro em `ontology/orders_ontology.yaml` e na Unity Catalog Metric View, propagando para Power BI, React, HTML e Genie.

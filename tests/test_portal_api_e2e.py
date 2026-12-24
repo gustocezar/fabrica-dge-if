@@ -1,0 +1,118 @@
+"""Live HTTP E2E tests for Unified Factory Portal APIs (v4.0.0)."""
+
+from __future__ import annotations
+
+import json
+import os
+import socket
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PORTAL_SERVER = REPO_ROOT / "apps" / "factory_portal" / "server" / "index.mjs"
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _req(url: str, method: str = "GET", payload: dict | None = None):
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Content-Type": "application/json"} if payload is not None else {}
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return resp.status, resp.read()
+
+
+def test_portal_http_e2e_full_journey(tmp_path: Path):
+    port = _free_port()
+    base = f"http://127.0.0.1:{port}"
+    env = {
+        **os.environ,
+        "HOST": "127.0.0.1",
+        "PORT": str(port),
+        "FACTORY_STATE_DIR": str(tmp_path / "durable_state"),
+    }
+    proc = subprocess.Popen(["node", str(PORTAL_SERVER)], cwd=str(REPO_ROOT), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        for _ in range(30):
+            try:
+                st, _ = _req(f"{base}/api/health")
+                if st == 200:
+                    break
+            except Exception:
+                time.sleep(0.15)
+        else:
+            raise AssertionError("Portal server failed to start in time")
+
+        # 1. Status + Persistence Mode
+        st, body = _req(f"{base}/api/portal/status")
+        assert st == 200
+        status_data = json.loads(body)
+        assert status_data["ok"] is True
+        assert status_data["dualMode"]["persistenceMode"] == "external-state-dir"
+
+        # 2. Core Factory Snapshot & Durable Raw Note Creation
+        st, body = _req(f"{base}/api/factory/snapshot")
+        assert st == 200 and json.loads(body)["ok"] is True
+
+        st, body = _req(f"{base}/api/factory/raw-note", method="POST", payload={"title": "Demanda E2E Teste", "folder": "piloto", "content": "Regra de teste"})
+        assert st == 201
+        note_res = json.loads(body)
+        assert note_res["ok"] is True and note_res["persistenceMode"] == "external-state-dir"
+        assert (tmp_path / "durable_state" / note_res["path"]).exists()
+
+        # 3. Assessment Backlog & Dependency Protection (human-in-the-loop)
+        st, body = _req(f"{base}/api/assessment/backlog")
+        assert st == 200
+        backlog = json.loads(body)
+        assert len(backlog["kpi_portfolio"]) == 9
+
+        st, body = _req(
+            f"{base}/api/assessment/decisions",
+            method="POST",
+            payload={"portfolioDecisions": [{"measure": "Net Revenue", "decision": "retire"}], "improvementDecisions": []},
+        )
+        assert st == 200
+        dec_res = json.loads(body)
+        assert dec_res["ok"] is True
+        assert any("Protegido: Net Revenue" in w for w in dec_res["warnings"])
+
+        # 4. Ontology Summary + PT-BR Resolution
+        st, body = _req(f"{base}/api/ontology/summary")
+        assert st == 200
+        onto = json.loads(body)
+        assert onto["readiness"]["genie_readiness_score"] == 100
+
+        st, body = _req(f"{base}/api/ontology/resolve", method="POST", payload={"query": "receita líquida por país"})
+        onto_sql = json.loads(body)
+        assert st == 200 and "MEASURE" in (onto_sql.get("governed_sql") or onto_sql.get("generated_sql") or "")
+
+        # 5. Universal Power BI Studio (Create + Layout-Lock + 4 Templates)
+        st, body = _req(f"{base}/api/pbi-universal/create", method="POST", payload={"project_name": "E2ECriado"})
+        assert st == 200 and json.loads(body)["strict_gate_passed"] is True
+
+        st, body = _req(f"{base}/api/pbi-universal/edit-preserve", method="POST", payload={"name": "KPI_E2E_Lock", "expression": "DIVIDE([Net Revenue], [Gross Revenue], 0)"})
+        assert st == 200
+        lock_res = json.loads(body)
+        assert lock_res["ok"] is True and lock_res["layout_lock_passed"] is True and lock_res["original_visuals_touched"] == 0
+
+        for style in ("mirror", "executive-clean", "operational-drilldown", "dark-databricks"):
+            st, html_body = _req(f"{base}/api/pbi-universal/template-preview?style={style}&format=html")
+            assert st == 200 and b"<!doctype html>" in html_body.lower()
+            st, react_body = _req(f"{base}/api/pbi-universal/template-preview?style={style}&format=react")
+            assert st == 200 and "OrdersExecutiveDashboard" in json.loads(react_body)["content"]
+
+        # 6. User Playbook HTML route
+        st, pb_body = _req(f"{base}/user-playbook")
+        assert st == 200 and b"Guia" in pb_body
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()

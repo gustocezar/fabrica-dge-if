@@ -17,6 +17,10 @@ const WEEKLY_DIR = join(REPO_ROOT, 'docs', 'reports', 'weekly');
 const PORT = Number(process.env.DATABRICKS_APP_PORT || process.env.PORTAL_PORT || process.env.PORT || 4185);
 const HOST = process.env.HOST || (process.env.DATABRICKS_APP_PORT ? '0.0.0.0' : '127.0.0.1');
 const IS_DATABRICKS_APP = Boolean(process.env.DATABRICKS_APP_PORT || process.env.FACTORY_RUNTIME === 'databricks-apps');
+const STATE_DIR = process.env.FACTORY_STATE_DIR ? resolve(process.env.FACTORY_STATE_DIR) : REPO_ROOT;
+const PERSISTENCE_MODE = process.env.FACTORY_STATE_DIR
+  ? (process.env.FACTORY_STATE_DIR.startsWith('/Volumes/') ? 'unity-catalog-volume' : 'external-state-dir')
+  : 'local-git-workspace';
 
 const DEFS_PATH = existsSync(join(REPO_ROOT, 'apps', 'orders_bi_app', 'config', 'metric-views', 'definitions.json'))
   ? join(REPO_ROOT, 'apps', 'orders_bi_app', 'config', 'metric-views', 'definitions.json')
@@ -518,6 +522,8 @@ function getPortalStatus(req) {
       localhostAndDocker: true,
       databricksAppsSingleSlot: true,
       privatePbitZeroGit: true,
+      persistenceMode: PERSISTENCE_MODE,
+      stateDir: STATE_DIR === REPO_ROOT ? 'workspace-local' : STATE_DIR,
     },
   };
 }
@@ -557,12 +563,12 @@ const server = createServer(async (req, res) => {
         .map((seg) => seg.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, ''))
         .filter(Boolean)
         .join('/');
-      const dir = cleanFolder ? join(REPO_ROOT, 'docs', 'raw_notes', cleanFolder) : join(REPO_ROOT, 'docs', 'raw_notes');
+      const dir = cleanFolder ? join(STATE_DIR, 'docs', 'raw_notes', cleanFolder) : join(STATE_DIR, 'docs', 'raw_notes');
       mkdirSync(dir, { recursive: true });
       const filePath = join(dir, `${cleanSlug}.md`);
       writeFileSync(filePath, `# ${title || cleanSlug}\n\n${content || ''}\n`, 'utf-8');
       const relOut = cleanFolder ? `docs/raw_notes/${cleanFolder}/${cleanSlug}.md` : `docs/raw_notes/${cleanSlug}.md`;
-      return sendJson(res, 201, { ok: true, path: relOut });
+      return sendJson(res, 201, { ok: true, path: relOut, persistenceMode: PERSISTENCE_MODE });
     } catch (err) {
       return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
     }
@@ -713,6 +719,140 @@ print(json.dumps({"ok": True, "warnings": warnings, "backlog": data}, ensure_asc
         encoding: 'utf-8',
       });
       return sendJson(res, 200, JSON.parse(out));
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
+  // Universal Power BI Engine (.pbix/.pbit -> TMDL, Create From Scratch, Layout-Lock, 4 Web Templates)
+  if (req.method === 'POST' && p === '/api/pbi-universal/extract-tmdl') {
+    const workDir = mkdtempSync(join(tmpdir(), 'pbi-univ-extract-'));
+    try {
+      const buf = await readBodyBuffer(req, 50 * 1024 * 1024);
+      const rawName = (url.searchParams.get('filename') || 'uploaded.pbit').replace(/[^A-Za-z0-9_.-]/g, '_');
+      const ext = rawName.toLowerCase().endsWith('.pbix') ? '.pbix' : '.pbit';
+      const inPath = join(workDir, `input${ext}`);
+      const outZip = join(workDir, 'extracted_pbip_tmdl.zip');
+      writeFileSync(inPath, buf);
+      const py = resolvePythonBin();
+      const args = ['scripts/pbi-universal-engine.py', 'extract-tmdl', '--input', inPath, '--out-zip', outZip];
+      if (url.searchParams.get('anonymize') === '1') args.push('--anonymize');
+      const out = execFileSync(py, args, { cwd: REPO_ROOT, encoding: 'utf-8' });
+      if (url.searchParams.get('download') === 'zip') {
+        const zipBuf = readFileSync(outZip);
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': 'attachment; filename="powerbi_tmdl_pbip_extraido.zip"',
+        });
+        res.end(zipBuf);
+        return;
+      }
+      return sendJson(res, 200, JSON.parse(out));
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/pbi-universal/create') {
+    const workDir = mkdtempSync(join(tmpdir(), 'pbi-univ-create-'));
+    try {
+      const raw = (await readBodyBuffer(req, 100_000)).toString('utf-8');
+      const spec = raw ? JSON.parse(raw) : {};
+      const outDir = join(workDir, 'project');
+      const outZip = join(workDir, 'created_pbip.zip');
+      const outPbit = join(workDir, 'created_template.pbit');
+      const py = resolvePythonBin();
+      const out = execFileSync(
+        py,
+        ['scripts/pbi-universal-engine.py', 'create-from-scratch', '--spec-json', JSON.stringify(spec), '--out-dir', outDir, '--out-zip', outZip, '--out-pbit', outPbit],
+        { cwd: REPO_ROOT, encoding: 'utf-8' }
+      );
+      const dl = url.searchParams.get('download');
+      if (dl === 'pbit') {
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="powerbi_criado_via_codigo.pbit"' });
+        res.end(readFileSync(outPbit));
+        return;
+      }
+      if (dl === 'zip') {
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="powerbi_criado_pbip_tmdl.zip"' });
+        res.end(readFileSync(outZip));
+        return;
+      }
+      return sendJson(res, 200, JSON.parse(out));
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+
+  if (req.method === 'POST' && p === '/api/pbi-universal/edit-preserve') {
+    const workDir = mkdtempSync(join(tmpdir(), 'pbi-univ-preserve-'));
+    try {
+      const raw = (await readBodyBuffer(req, 100_000)).toString('utf-8');
+      const body = raw ? JSON.parse(raw) : {};
+      const copyDir = join(workDir, 'orders_copy');
+      const py = resolvePythonBin();
+      const pyWrap = `
+import json, shutil, subprocess, sys
+from pathlib import Path
+src = Path(sys.argv[1])
+dst = Path(sys.argv[2])
+shutil.copytree(src, dst)
+r = subprocess.run([sys.executable, 'scripts/pbi-universal-engine.py', 'edit-preserve', '--project-dir', str(dst), '--name', sys.argv[3], '--expression', sys.argv[4], '--format-string', sys.argv[5]], capture_output=True, text=True)
+if r.returncode != 0:
+    print(json.dumps({"ok": False, "error": r.stderr or r.stdout}))
+    sys.exit(0)
+print(r.stdout)
+`;
+      const out = execFileSync(
+        py,
+        [
+          '-c', pyWrap,
+          join(REPO_ROOT, 'bi', 'orders_executive'),
+          copyDir,
+          String(body.name || 'Margem_Protegida_LayoutLock').slice(0, 64),
+          String(body.expression || 'DIVIDE([Net Revenue], [Gross Revenue], 0)').slice(0, 240),
+          String(body.formatString || '0.0%').slice(0, 32),
+        ],
+        { cwd: REPO_ROOT, encoding: 'utf-8' }
+      );
+      return sendJson(res, 200, JSON.parse(out));
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+
+  if (req.method === 'GET' && p === '/api/pbi-universal/template-preview') {
+    try {
+      const style = url.searchParams.get('style') || 'executive-clean';
+      const fmt = url.searchParams.get('format') || 'html';
+      const title = (url.searchParams.get('title') || 'Orders Executive BI').slice(0, 80);
+      const py = resolvePythonBin();
+      const out = JSON.parse(
+        execFileSync(py, ['scripts/pbi-universal-engine.py', 'generate-template', '--style', style, '--format', fmt, '--title', title], {
+          cwd: REPO_ROOT,
+          encoding: 'utf-8',
+        })
+      );
+      if (url.searchParams.get('download') === '1') {
+        res.writeHead(200, {
+          'Content-Type': fmt === 'react' ? 'text/plain; charset=utf-8' : 'text/html; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${out.filename}"`,
+        });
+        res.end(out.content);
+        return;
+      }
+      if (fmt === 'html') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(out.content);
+        return;
+      }
+      return sendJson(res, 200, out);
     } catch (err) {
       return sendJson(res, 400, { ok: false, error: String(err?.message || err) });
     }
