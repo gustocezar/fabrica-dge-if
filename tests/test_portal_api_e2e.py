@@ -99,7 +99,12 @@ def test_portal_http_e2e_full_journey(tmp_path: Path):
         onto_sql = json.loads(body)
         assert st == 200 and "MEASURE" in (onto_sql.get("governed_sql") or onto_sql.get("generated_sql") or "")
 
-        # 5. Universal Power BI Studio (Create + Layout-Lock + 4 Templates)
+        # 5. Universal Power BI Studio (Capabilities + Create + Layout-Lock + 4 Templates)
+        st, cap_body = _req(f"{base}/api/pbi-universal/capabilities")
+        assert st == 200
+        cap_data = json.loads(cap_body)
+        assert cap_data["ok"] is True and cap_data["pbixray_installed"] is True
+
         st, body = _req(f"{base}/api/pbi-universal/create", method="POST", payload={"project_name": "E2ECriado"})
         assert st == 200 and json.loads(body)["strict_gate_passed"] is True
 
