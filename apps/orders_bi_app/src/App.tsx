@@ -20,6 +20,9 @@ type MetricResponse = {
   source: string;
   executor: string;
   mode: string;
+  demoMode?: boolean;
+  demoNotice?: string | null;
+  ytdYear?: number | null;
   freshness: string;
   periodLabel: string;
   rowCount: number;
@@ -30,15 +33,16 @@ type MetricResponse = {
     averageTicket: number;
     netMarginPct: number;
     netRevenueYtd: number;
-  };
+  } | null;
   byCountry: CountryRow[];
   generatedSql: string;
   parity: {
     passed: boolean;
-    maxDiffPct: number;
-    comparisonsCount: number;
-    lineage: LineageRow[];
-  };
+    maxDiffPct: number | null;
+    comparisonsCount: number | null;
+    validatedAt?: string | null;
+    lineage?: LineageRow[];
+  } | null;
 };
 
 const fmtCurrency = (v: number) =>
@@ -59,10 +63,14 @@ export default function App() {
     setError(null);
     try {
       const res = await fetch(`/api/metric-view/orders_executive?country=${encodeURIComponent(c)}&year=${encodeURIComponent(y)}`);
-      if (!res.ok) throw new Error(`Falha HTTP ${res.status} ao consultar Unity Catalog Metric View`);
+      if (!res.ok) {
+        setData(null);
+        throw new Error(`Falha HTTP ${res.status} ao consultar Unity Catalog Metric View (nenhum KPI de exemplo exibido)`);
+      }
       const json: MetricResponse = await res.json();
       setData(json);
     } catch (e) {
+      setData(null);
       setError(String(e));
     } finally {
       setLoading(false);
@@ -88,7 +96,9 @@ export default function App() {
         </div>
         <div className="badges">
           <span className="badge ok">
-            {data?.parity.passed ? `Paridade DAX↔SQL: ${data.parity.maxDiffPct.toFixed(2)}% (PASS)` : 'Validando paridade...'}
+            {data?.parity
+              ? `Paridade: ${data.parity.passed ? 'PASS' : 'FAIL'}${data.parity.maxDiffPct != null ? ` (${Number(data.parity.maxDiffPct).toFixed(2)}%)` : ''}`
+              : 'Sem prova de paridade'}
           </span>
           <span className="badge info">Executor: {data?.executor || 'user'} (OBO UC)</span>
         </div>
@@ -119,6 +129,12 @@ export default function App() {
           Fonte: <strong>{data?.mode || '...'}</strong> • Atualizado: {data ? new Date(data.freshness).toLocaleTimeString('pt-BR') : '—'}
         </div>
       </section>
+
+      {data?.demoMode && (
+        <div className="state-box" role="status" style={{ borderColor: '#f59e0b', background: 'rgba(245, 158, 11, 0.14)', color: '#fde68a' }}>
+          <strong>⚠️ MODO DEMONSTRAÇÃO LOCAL:</strong> {data.demoNotice || 'Dados sintéticos de exemplo (sem conexão Databricks ativa).'}
+        </div>
+      )}
 
       {error && (
         <div className="state-box error" role="alert">

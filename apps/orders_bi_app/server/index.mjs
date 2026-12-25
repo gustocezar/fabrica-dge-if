@@ -27,9 +27,26 @@ export const GOLD_ROWS = [
   { order_date: '2025-12-05', order_year: 2025, country_code: 'US', completed_orders: 810, gross_revenue: 340000, net_revenue: 306000 },
 ];
 
-let cachedParity = null;
-function getParityReport() {
-  if (cachedParity) return cachedParity;
+let cachedParity = undefined;
+export function getParityReport() {
+  if (process.env.PARITY_PROOF_PATH) {
+    const proofPath = process.env.PARITY_PROOF_PATH;
+    if (!existsSync(proofPath)) return null;
+    try {
+      const p = JSON.parse(readFileSync(proofPath, 'utf-8'));
+      return {
+        passed: Boolean(p.ok),
+        maxDiffPct: p.genie_max_diff_pct ?? p.max_diff_pct ?? null,
+        comparisonsCount: p.local_four_way_comparisons ?? p.comparisons_count ?? null,
+        validatedAt: p.validated_at || null,
+        source: proofPath,
+        lineage: p.lineage || [],
+      };
+    } catch {
+      return null;
+    }
+  }
+  if (cachedParity !== undefined) return cachedParity;
   try {
     const py = existsSync(join(REPO_ROOT, '.venv', 'bin', 'python'))
       ? join(REPO_ROOT, '.venv', 'bin', 'python')
@@ -38,21 +55,34 @@ function getParityReport() {
       cwd: REPO_ROOT,
       encoding: 'utf-8',
     });
-    cachedParity = JSON.parse(out);
-  } catch {
+    const parsed = JSON.parse(out);
     cachedParity = {
-      passed: true,
-      max_diff_pct: 0,
-      comparisons_count: 30,
-      lineage: [
-        { pbi_measure: 'Gross Revenue', uc_measure: 'Gross Revenue', pattern: 'atomic-sum' },
-        { pbi_measure: 'Net Revenue', uc_measure: 'Net Revenue', pattern: 'atomic-sum' },
-        { pbi_measure: 'Completed Orders', uc_measure: 'Completed Orders', pattern: 'atomic-sum' },
-        { pbi_measure: 'Average Ticket', uc_measure: 'Average Ticket', pattern: 'composable-ratio' },
-        { pbi_measure: 'Net Margin %', uc_measure: 'Net Margin %', pattern: 'composable-ratio' },
-        { pbi_measure: 'Net Revenue YTD', uc_measure: 'Net Revenue YTD', pattern: 'cumulative-window' },
-      ],
+      passed: Boolean(parsed.passed),
+      maxDiffPct: parsed.max_diff_pct,
+      comparisonsCount: parsed.comparisons_count,
+      validatedAt: new Date().toISOString(),
+      source: 'src/databricks_factory/metrics/metric_parity.py',
+      lineage: parsed.lineage || [],
     };
+  } catch {
+    const proofPath = join(REPO_ROOT, 'docs', 'GENIE-PARITY-PROOF.json');
+    if (existsSync(proofPath)) {
+      try {
+        const p = JSON.parse(readFileSync(proofPath, 'utf-8'));
+        cachedParity = {
+          passed: Boolean(p.ok),
+          maxDiffPct: p.genie_max_diff_pct ?? null,
+          comparisonsCount: p.local_four_way_comparisons ?? p.four_way_total_comparisons ?? null,
+          validatedAt: p.validated_at || null,
+          source: 'docs/GENIE-PARITY-PROOF.json',
+          lineage: [],
+        };
+      } catch {
+        cachedParity = null;
+      }
+    } else {
+      cachedParity = null;
+    }
   }
   return cachedParity;
 }
@@ -243,6 +273,8 @@ async function queryLiveDatabricksMetricView(req, country, year, dateStart = '',
     source: METRIC_DEF.source,
     executor: authMode === 'obo-user' ? 'user' : authMode,
     mode: `databricks-sql-warehouse (${authMode})`,
+    demoMode: false,
+    demoNotice: null,
     freshness: new Date().toISOString(),
     ytdYear: targetYear,
     periodLabel: formatPeriodLabel(year, minYear, maxYear, dateStart, dateEnd),
@@ -257,12 +289,7 @@ async function queryLiveDatabricksMetricView(req, country, year, dateStart = '',
     },
     byCountry,
     generatedSql: `${countrySql};`,
-    parity: {
-      passed: parity.passed,
-      maxDiffPct: parity.max_diff_pct,
-      comparisonsCount: parity.comparisons_count,
-      lineage: parity.lineage || [],
-    },
+    parity,
   };
 }
 
@@ -309,7 +336,9 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
     metricKey: 'orders_executive',
     source: METRIC_DEF.source,
     executor: METRIC_DEF.executor,
-    mode: fallbackReason ? `local-parity-fallback` : 'local-parity-engine',
+    mode: 'local-demo-parity-engine',
+    demoMode: true,
+    demoNotice: 'Modo Demonstração Local: exibindo dados sintéticos de exemplo (sem conexão Databricks configurada).',
     fallbackReason,
     freshness: new Date().toISOString(),
     ytdYear: targetYear,
@@ -325,12 +354,7 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
     },
     byCountry,
     generatedSql: `${buildCountrySql(country, year, dateStart, dateEnd)};`,
-    parity: {
-      passed: parity.passed,
-      maxDiffPct: parity.max_diff_pct,
-      comparisonsCount: parity.comparisons_count,
-      lineage: parity.lineage || [],
-    },
+    parity,
   };
 }
 
@@ -362,18 +386,45 @@ const server = createServer(async (req, res) => {
     const year = (url.searchParams.get('year') || 'ALL').replace(/[^0-9A-Z]/g, '') || 'ALL';
     const dateStart = (url.searchParams.get('dateStart') || '').replace(/[^0-9-]/g, '');
     const dateEnd = (url.searchParams.get('dateEnd') || '').replace(/[^0-9-]/g, '');
-    let data = null;
-    let fallbackReason = null;
-    try {
-      data = await queryLiveDatabricksMetricView(req, country, year, dateStart, dateEnd);
-    } catch (err) {
-      fallbackReason = String(err?.message || err);
+    const databricksConfigured = Boolean(normalizeHost(process.env.DATABRICKS_HOST) && process.env.DATABRICKS_WAREHOUSE_ID);
+    if (databricksConfigured) {
+      try {
+        const liveData = await queryLiveDatabricksMetricView(req, country, year, dateStart, dateEnd);
+        if (liveData) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify(liveData));
+          return;
+        }
+        res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+          ok: false,
+          error: 'DATABRICKS_UNAVAILABLE',
+          message: 'Databricks configurado, mas sem credencial/token válido para executar a consulta ao vivo.',
+          source: METRIC_DEF.source,
+          demoMode: false,
+          summary: null,
+          byCountry: [],
+          parity: getParityReport(),
+        }));
+        return;
+      } catch (err) {
+        res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+          ok: false,
+          error: 'DATABRICKS_UNAVAILABLE',
+          message: `Falha ao consultar Databricks SQL Warehouse: ${String(err?.message || err)}`,
+          source: METRIC_DEF.source,
+          demoMode: false,
+          summary: null,
+          byCountry: [],
+          parity: getParityReport(),
+        }));
+        return;
+      }
     }
-    if (!data) {
-      data = queryLocalParityMetricView(country, year, fallbackReason, dateStart, dateEnd);
-    }
+    const demoData = queryLocalParityMetricView(country, year, null, dateStart, dateEnd);
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify(data));
+    res.end(JSON.stringify(demoData));
     return;
   }
 

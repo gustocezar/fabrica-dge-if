@@ -455,6 +455,25 @@ async function runDatabricksSql(host, warehouseId, token, statement) {
   return data?.result?.data_array || [];
 }
 
+export function loadLatestParityProof() {
+  const proofPath = process.env.PARITY_PROOF_PATH || join(REPO_ROOT, 'docs', 'GENIE-PARITY-PROOF.json');
+  if (!existsSync(proofPath)) return null;
+  try {
+    const p = JSON.parse(readFileSync(proofPath, 'utf-8'));
+    if (!p || typeof p !== 'object') return null;
+    return {
+      passed: Boolean(p.ok),
+      validatedAt: p.validated_at || null,
+      maxDiffPct: p.genie_max_diff_pct ?? p.max_diff_pct ?? null,
+      localComparisons: p.local_four_way_comparisons ?? p.four_way_total_comparisons ?? null,
+      liveComparisons: p.live_genie_comparisons ?? p.genie_comparisons_count ?? null,
+      source: proofPath.startsWith(REPO_ROOT) ? proofPath.replace(`${REPO_ROOT}/`, '') : proofPath,
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function queryLiveMetricView(req, country, year, dateStart = '', dateEnd = '') {
   const host = normalizeHost(process.env.DATABRICKS_HOST);
   const warehouseId = process.env.DATABRICKS_WAREHOUSE_ID;
@@ -508,6 +527,8 @@ async function queryLiveMetricView(req, country, year, dateStart = '', dateEnd =
     source: METRIC_DEF.source,
     executor: authMode === 'obo-user' ? 'user' : authMode,
     mode: `databricks-sql-warehouse (${authMode})`,
+    demoMode: false,
+    demoNotice: null,
     freshness: new Date().toISOString(),
     ytdYear: targetYear,
     periodLabel: formatPeriodLabel(year, minYear, maxYear, dateStart, dateEnd),
@@ -522,7 +543,7 @@ async function queryLiveMetricView(req, country, year, dateStart = '', dateEnd =
     },
     byCountry,
     generatedSql: `${countrySql};`,
-    parity: { passed: true, maxDiffPct: 0, comparisonsCount: 30, lineage: [] },
+    parity: loadLatestParityProof(),
   };
 }
 
@@ -561,7 +582,9 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
     metricKey: 'orders_executive',
     source: METRIC_DEF.source,
     executor: METRIC_DEF.executor,
-    mode: fallbackReason ? 'local-parity-fallback' : 'local-parity-engine',
+    mode: 'local-demo-parity-engine',
+    demoMode: true,
+    demoNotice: 'Modo Demonstração Local: exibindo dados sintéticos de exemplo (sem conexão Databricks configurada).',
     fallbackReason,
     freshness: new Date().toISOString(),
     ytdYear: targetYear,
@@ -578,7 +601,7 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
     },
     byCountry,
     generatedSql: `${buildCountrySql(country, year, dateStart, dateEnd)};`,
-    parity: { passed: true, maxDiffPct: 0, comparisonsCount: 30, lineage: [] },
+    parity: loadLatestParityProof(),
   };
 }
 
@@ -1263,15 +1286,36 @@ print(r.stdout)
     const year = (url.searchParams.get('year') || 'ALL').replace(/[^0-9A-Z]/g, '') || 'ALL';
     const dateStart = (url.searchParams.get('dateStart') || '').replace(/[^0-9-]/g, '');
     const dateEnd = (url.searchParams.get('dateEnd') || '').replace(/[^0-9-]/g, '');
-    let data = null;
-    let fallbackReason = null;
-    try {
-      data = await queryLiveMetricView(req, country, year, dateStart, dateEnd);
-    } catch (err) {
-      fallbackReason = String(err?.message || err);
+    const databricksConfigured = Boolean(normalizeHost(process.env.DATABRICKS_HOST) && process.env.DATABRICKS_WAREHOUSE_ID);
+    if (databricksConfigured) {
+      try {
+        const liveData = await queryLiveMetricView(req, country, year, dateStart, dateEnd);
+        if (liveData) return sendJson(res, 200, liveData);
+        return sendJson(res, 503, {
+          ok: false,
+          error: 'DATABRICKS_UNAVAILABLE',
+          message: 'Databricks configurado, mas sem credencial/token válido para executar a consulta ao vivo.',
+          source: METRIC_DEF.source,
+          demoMode: false,
+          summary: null,
+          byCountry: [],
+          parity: loadLatestParityProof(),
+        });
+      } catch (err) {
+        return sendJson(res, 503, {
+          ok: false,
+          error: 'DATABRICKS_UNAVAILABLE',
+          message: `Falha ao consultar Databricks SQL Warehouse: ${String(err?.message || err)}`,
+          source: METRIC_DEF.source,
+          demoMode: false,
+          summary: null,
+          byCountry: [],
+          parity: loadLatestParityProof(),
+        });
+      }
     }
-    if (!data) data = queryLocalParityMetricView(country, year, fallbackReason, dateStart, dateEnd);
-    return sendJson(res, 200, data);
+    const demoData = queryLocalParityMetricView(country, year, null, dateStart, dateEnd);
+    return sendJson(res, 200, demoData);
   }
 
   // Interactive Embeds for Core Agentic Factory (Delivery-Graph, Whyloom Map, Archflow)
