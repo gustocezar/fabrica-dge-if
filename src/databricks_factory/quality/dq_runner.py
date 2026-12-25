@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import sys
 from collections.abc import Callable
@@ -11,11 +12,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
-from databricks_factory.transformations.orders_medallion import (
-    aggregate_silver_to_gold,
-    transform_bronze_to_silver,
-)
 
 SAMPLE_BRONZE_BATCH: list[dict[str, Any]] = [
     {
@@ -92,8 +88,37 @@ def _spark_table_loader(fqn: str) -> dict[str, Any]:
     }
 
 
+def _script_path() -> Path:
+    raw_file = (
+        globals().get("__file__")
+        or inspect.getsourcefile(_script_path)
+        or (sys.argv[0] if sys.argv else ".")
+    )
+    return Path(str(raw_file)).resolve()
+
+
+def _resolve_contract_path(raw: str) -> Path:
+    p = Path(raw)
+    if p.exists():
+        return p
+    script = _script_path()
+    for parent in script.parents:
+        candidate = parent / raw
+        if candidate.exists():
+            return candidate
+    return p
+
+
 def evaluate_contract(contract_path: Path) -> dict[str, Any]:
     """Validação determinística local/CI sobre a amostra fixa SAMPLE_BRONZE_BATCH."""
+    src_dir = str(_script_path().parents[2])
+    if src_dir not in sys.path:
+        sys.path.insert(0, src_dir)
+    from databricks_factory.transformations.orders_medallion import (
+        aggregate_silver_to_gold,
+        transform_bronze_to_silver,
+    )
+
     contract = yaml.safe_load(contract_path.read_text(encoding="utf-8"))
     split = transform_bronze_to_silver(SAMPLE_BRONZE_BATCH)
     gold = aggregate_silver_to_gold(split.valid_records)
@@ -242,10 +267,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", default="", help="Optional path to write JSON proof")
     args = parser.parse_args(argv)
 
+    contract_path = _resolve_contract_path(args.contract)
     if args.mode == "tables":
-        result = evaluate_tables_contract(Path(args.contract), catalog=args.catalog, schema=args.schema)
+        result = evaluate_tables_contract(contract_path, catalog=args.catalog, schema=args.schema)
     else:
-        result = evaluate_contract(Path(args.contract))
+        result = evaluate_contract(contract_path)
 
     payload = json.dumps(result, indent=2)
     if args.output:
@@ -257,4 +283,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    _rc = main(sys.argv[1:])
+    if _rc != 0:
+        raise SystemExit(_rc)

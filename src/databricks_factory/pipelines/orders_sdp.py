@@ -162,6 +162,7 @@ if dp is not None and F is not None:
             spark.readStream.format("cloudFiles")  # noqa: F821
             .option("cloudFiles.format", "json")
             .option("cloudFiles.inferColumnTypes", "true")
+            .option("pathGlobFilter", "*.json")
             .load(source_volume)
             .withColumn("_ingested_at", F.current_timestamp())
         )
@@ -172,6 +173,19 @@ if dp is not None and F is not None:
     )
     def silver_orders_validated():
         df = spark.readStream.table("bronze_orders_raw")  # noqa: F821
+        for opt_col in (
+            "order_id",
+            "customer_id",
+            "customer_email",
+            "order_date",
+            "updated_at",
+            "currency",
+            "status",
+            "gross_amount",
+            "discount_amount",
+        ):
+            if opt_col not in df.columns:
+                df = df.withColumn(opt_col, F.lit(None).cast("string"))
 
         gross_num = F.expr("try_cast(gross_amount AS DOUBLE)")
         disc_num = F.expr("try_cast(discount_amount AS DOUBLE)")
