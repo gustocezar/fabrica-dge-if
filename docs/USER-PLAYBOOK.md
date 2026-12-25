@@ -75,7 +75,7 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 ---
 
 ## 3. Estúdio Power BI Universal (`.pbix`, `.pbit`, Layout Lock & 4 Modelos Web)
-- **Envio de `.pbix` ou `.pbit` sem saber exportar TMDL:** no Passo 1 do Estúdio Power BI, basta enviar o arquivo — a fábrica extrai automaticamente páginas/coordenadas, Power Query (M) e TMDL (`powerbi_tmdl_pbip_extraido.zip`) em memória (**Zero-Git**).
+- **Envio de `.pbix` ou `.pbit` sem saber exportar TMDL (com `pbixray 0.15+` de fábrica):** no Passo 1 do Estúdio Power BI, basta enviar o arquivo — a fábrica extrai automaticamente tabelas, colunas/tabelas calculadas DAX, medidas DAX, relacionamentos, Power Query (M), regras RLS (`roles/*.tmdl`), páginas/coordenadas (`X,Y,W,H`), tema e janela de datas em memória (**Zero-Git**). Você pode auditar todas as capacidades ativas a qualquer momento via `GET /api/pbi-universal/capabilities` ou `python scripts/pbi-universal-engine.py capabilities`.
 - **Trava de Layout Original (`Layout Lock`):** ao alterar indicadores no Passo 2, a fábrica comprova que **0 visuais originais foram deslocados ou apagados**.
 - **Criar do Zero & 4 Modelos Sugeridos (HTML/React):** crie um Power BI do zero (`.pbit` / `.pbip.zip` validado `--strict`) ou escolha entre os 4 modelos modernos em HTML/React (*Espelho Original*, *Executivo Clean*, *Operacional Drill-Down*, *Dark Databricks App*), todos com `0,00%` de divergência.
 
