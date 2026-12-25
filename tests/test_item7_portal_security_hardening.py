@@ -11,6 +11,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +44,7 @@ def _start_portal(tmp_path: Path):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2) as r:
                 if r.status == 200:
                     return proc, port
-        except Exception:
+        except (OSError, urllib.error.URLError):
             time.sleep(0.1)
     proc.kill()
     raise AssertionError("Portal failed to start")

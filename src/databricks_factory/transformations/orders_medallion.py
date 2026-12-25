@@ -7,10 +7,10 @@ before executing L3 runs on Databricks Serverless compute.
 
 from __future__ import annotations
 
+import hashlib
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
-import hashlib
 from typing import Any
 
 ALLOWED_STATUSES = {"COMPLETED", "REFUNDED", "CANCELLED"}

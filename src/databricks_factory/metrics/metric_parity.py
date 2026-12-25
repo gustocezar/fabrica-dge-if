@@ -18,6 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
 import yaml
 
 REFERENCE_GOLD_ROWS = [
@@ -49,7 +50,7 @@ def _resolve_script(repo_root: Path, filename: str) -> Path:
 
 def parse_metric_view_yaml(sql_path: Path) -> dict[str, Any]:
     raw = sql_path.read_text(encoding="utf-8")
-    m = re.search(r"AS\s+\$\$(.*?)\$\$", raw, re.S)
+    m = re.search(r"AS\s+\$\$(.*?)\$\$", raw, re.DOTALL)
     if not m:
         raise ValueError(f"Bloco YAML 'AS $$ ... $$' não encontrado em {sql_path}")
     parsed = yaml.safe_load(m.group(1))

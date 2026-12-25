@@ -29,14 +29,17 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install CI dependencies (incl. pinned gitleaks v8.30.1)
+      - name: Install CI dependencies (pinned Python + gitleaks v8.30.1)
         run: |
-          pip install pytest pyyaml pbixray
+          pip install pytest==9.1.1 pyyaml==6.0.3 pbixray==0.15.6 ruff==0.17.8
           npm ci --no-audit --no-fund
           GITLEAKS_VERSION=8.30.1
           curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
           tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
           gitleaks version
+
+      - name: L1 — Ruff Lint Check (src & tests)
+        run: ruff check src tests
 
       - name: L1 — Validate Delivery Graph
         run: npx dge validate
@@ -88,3 +91,29 @@ jobs:
 
       - name: Security — Gitleaks Full History Secrets Gate (v8.30.1)
         run: gitleaks git --redact --verbose --exit-code 1 .
+
+      - name: L1 — Target Config Resolution & Databricks Bundle Validate
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+        run: |
+          python scripts/resolve-target-config.py --repo-root . --target dev >/dev/null
+          if [ -n "${DATABRICKS_HOST:-}" ]; then
+            curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+            databricks bundle validate --strict --target dev
+          else
+            echo "DATABRICKS_HOST secret not configured; offline target parametrization verified."
+          fi
+
+  docker-qa:
+    name: Linux Docker QA Suite (12/12 Gates)
+    runs-on: ubuntu-latest
+    needs: validate-factory
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Build and run Docker Linux QA container
+        run: |
+          docker compose build qa
+          docker compose run --rm qa

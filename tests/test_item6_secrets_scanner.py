@@ -45,7 +45,7 @@ def test_local_scan_secrets_detects_github_aws_and_password_without_pipe_truncat
     subprocess.run(["git", "add", "leaked_untracked_mod.py"], cwd=repo, check=True)
 
     env = {**os.environ, "SECRETS_SCAN_BASE_REF": "HEAD~1", "SECRETS_SCAN_QUIET": "0"}
-    proc = subprocess.run(["bash", str(SCAN_SCRIPT)], cwd=repo, env=env, capture_output=True, text=True)
+    proc = subprocess.run(["bash", str(SCAN_SCRIPT)], cwd=repo, env=env, capture_output=True, text=True, check=False)
     # Hook local continua informativo por padrão (exit 0)
     assert proc.returncode == 0
     stderr = proc.stderr
@@ -75,5 +75,6 @@ def test_ci_workflows_use_pinned_gitleaks_with_full_history_and_gitleaks_blocks_
         [gitleaks_bin, "detect", "--source", str(repo), "--redact", "--exit-code", "1"],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode != 0, f"gitleaks não bloqueou segredos falsos!\nSTDOUT: {proc.stdout}\nSTDERR: {proc.stderr}"

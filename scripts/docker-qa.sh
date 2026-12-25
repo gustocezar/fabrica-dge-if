@@ -6,7 +6,8 @@ echo "  Fábrica Agêntica DGE-IF — Linux Docker QA Suite"
 echo "  OS: $(uname -s) $(uname -m) | Python: $(python3 --version) | Node: $(node --version)"
 echo "================================================================"
 
-echo "[1/12] Pytest completo (Medallion, FinOps, Power BI-as-Code, Regressão R1–R6, Genie 5-Way, Portal E2E)..."
+echo "[1/12] Ruff lint + Pytest completo (Medallion, FinOps, Power BI-as-Code, Regressão R1–R6, Genie 5-Way, Portal E2E, Audit Gates)..."
+ruff check src tests
 python3 -m pytest -v
 
 echo "[2/12] Factory Spec Validator..."

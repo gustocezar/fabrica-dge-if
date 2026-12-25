@@ -6,7 +6,7 @@ import json
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +38,7 @@ def _clone_repo_for_genie(tmp_path: Path) -> Path:
 
 def _run_validator(repo_dir: Path, extra_args: list[str] | None = None) -> tuple[int, dict]:
     cmd = [sys.executable, str(VALIDATOR), "--repo-root", str(repo_dir), *(extra_args or [])]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     assert proc.stdout.strip(), f"Empty stdout (rc={proc.returncode}), stderr:\n{proc.stderr}"
     return proc.returncode, json.loads(proc.stdout)
 
@@ -65,7 +65,7 @@ def test_expired_live_proof_fails_by_default_7d_and_respects_max_age_days(tmp_pa
     p = repo / "docs" / "GENIE-PARITY-PROOF.json"
     data = json.loads(p.read_text(encoding="utf-8"))
     data["ok"] = True
-    data["validated_at"] = (datetime.now(timezone.utc) - timedelta(days=10)).isoformat()
+    data["validated_at"] = (datetime.now(UTC) - timedelta(days=10)).isoformat()
     p.write_text(json.dumps(data), encoding="utf-8")
 
     code_default, out_default = _run_validator(repo)
@@ -81,7 +81,7 @@ def test_recent_valid_proof_passes_and_separates_local_vs_live_comparisons(tmp_p
     p = repo / "docs" / "GENIE-PARITY-PROOF.json"
     data = json.loads(p.read_text(encoding="utf-8"))
     data["ok"] = True
-    data["validated_at"] = datetime.now(timezone.utc).isoformat()
+    data["validated_at"] = datetime.now(UTC).isoformat()
     p.write_text(json.dumps(data), encoding="utf-8")
 
     code, out = _run_validator(repo)

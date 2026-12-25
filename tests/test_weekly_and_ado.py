@@ -2,8 +2,8 @@
 
 import importlib.util
 import json
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 
 def _load_script(name: str, path: Path):
