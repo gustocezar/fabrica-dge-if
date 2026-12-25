@@ -128,14 +128,43 @@ def _eval_uc_measure(name: str, uc_measures: dict[str, dict[str, Any]], rows: li
     if mdef.get("window"):
         if not rows:
             return 0.0
-        max_year = max(int(r["order_year"]) for r in rows)
-        ytd_rows = [r for r in rows if int(r["order_year"]) == max_year]
-        # Avalia expressão base na janela YTD
+        windows = mdef["window"]
+        if not isinstance(windows, list) or not windows:
+            raise ValueError(f"Definição de janela inválida em '{name}': {windows}")
+        win_rows = list(rows)
+        for w in windows:
+            if not isinstance(w, dict):
+                raise ValueError(f"Entrada de janela inválida em '{name}': {w}")
+            w_order = str(w.get("order") or "").strip().lower()
+            w_range = str(w.get("range") or "").strip().lower()
+            w_semi = str(w.get("semiadditive") or "last").strip().lower()
+            if w_order not in ("order date", "order_date"):
+                raise ValueError(f"Ordenação de janela não suportada em '{name}': {w}")
+            if w_range == "cumulative" and w_semi == "last":
+                max_year = max(int(r["order_year"]) for r in win_rows)
+                win_rows = [r for r in win_rows if int(r["order_year"]) == max_year]
+            else:
+                m_trail = re.fullmatch(r"trailing\s+(\d+)\s+day(?:s)?", w_range)
+                if m_trail and w_semi in ("last", "first", ""):
+                    from datetime import date, timedelta
+
+                    days = int(m_trail.group(1))
+                    if days < 1:
+                        raise ValueError(f"Janela trailing inválida em '{name}': {w}")
+                    max_dt = max(date.fromisoformat(str(r["order_date"])[:10]) for r in win_rows)
+                    cutoff = max_dt - timedelta(days=days - 1)
+                    win_rows = [
+                        r for r in win_rows
+                        if cutoff <= date.fromisoformat(str(r["order_date"])[:10]) <= max_dt
+                    ]
+                else:
+                    raise ValueError(f"Janela UC Metric View não suportada em '{name}': {w}")
+        # Avalia expressão base na janela resolvida
         base_m = dict(mdef)
         base_m.pop("window", None)
         tmp = dict(uc_measures)
         tmp[name] = base_m
-        return _eval_uc_measure(name, tmp, ytd_rows, stack - {name})
+        return _eval_uc_measure(name, tmp, win_rows, stack - {name})
 
     def _rep_sum(match: re.Match[str]) -> str:
         col = match.group(1)

@@ -3,18 +3,21 @@
 
 1. Extrai o bloco YAML 1.1 real de `orders_executive.metric_view.sql` e valida sintaxe/medidas obrigatórias.
 2. Verifica 100% de cobertura das 6 medidas DAX definidas em `bi/orders_executive/`.
-3. Executa avaliação determinística em múltiplas fatias (Total, por País e por Ano) comprovando
-   divergência <= 0.01% entre Power BI DAX e Unity Catalog Metric View.
+3. Avalia as expressões REAIS extraídas do TMDL (via `_eval_dax_measure`) e da Metric View YAML
+   (via `_eval_uc_measure`, incluindo validação da especificação `window`) em múltiplas fatias,
+   comprovando divergência <= 0.01% e detectando qualquer mutação em DAX, SQL ou janela.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 import yaml
 
 REFERENCE_GOLD_ROWS = [
@@ -28,7 +31,23 @@ REFERENCE_GOLD_ROWS = [
 ]
 
 
-def parse_metric_view_yaml(sql_path: Path) -> dict:
+def _load_script_module(script_path: Path, mod_name: str):
+    spec = importlib.util.spec_from_file_location(mod_name, script_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Não foi possível carregar módulo auxiliar: {script_path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _resolve_script(repo_root: Path, filename: str) -> Path:
+    cand = repo_root / "scripts" / filename
+    if cand.exists():
+        return cand
+    return Path(__file__).resolve().parents[3] / "scripts" / filename
+
+
+def parse_metric_view_yaml(sql_path: Path) -> dict[str, Any]:
     raw = sql_path.read_text(encoding="utf-8")
     m = re.search(r"AS\s+\$\$(.*?)\$\$", raw, re.S)
     if not m:
@@ -39,72 +58,47 @@ def parse_metric_view_yaml(sql_path: Path) -> dict:
     return parsed
 
 
-def evaluate_dax_reference(rows: list[dict], ytd_year: int | None = None) -> dict[str, float]:
-    gross = sum(r["gross_revenue"] for r in rows)
-    net = sum(r["net_revenue"] for r in rows)
-    orders = sum(r["completed_orders"] for r in rows)
-    avg_ticket = (net / orders) if orders else 0.0
-    margin = (net / gross) if gross else 0.0
-    target_year = ytd_year or max((r["order_year"] for r in rows), default=2026)
-    ytd = sum(r["net_revenue"] for r in rows if r["order_year"] == target_year)
-    return {
-        "Gross Revenue": round(gross, 6),
-        "Net Revenue": round(net, 6),
-        "Completed Orders": float(orders),
-        "Average Ticket": round(avg_ticket, 6),
-        "Net Margin %": round(margin, 6),
-        "Net Revenue YTD": round(ytd, 6),
-    }
-
-
-def evaluate_uc_metric_view(rows: list[dict], ytd_year: int | None = None) -> dict[str, float]:
-    # Avalia conforme as expressões declaradas em orders_executive.metric_view.sql (MEASURE() composável)
-    gross = float(sum(r["gross_revenue"] for r in rows)) if rows else 0.0
-    net = float(sum(r["net_revenue"] for r in rows)) if rows else 0.0
-    orders = float(sum(r["completed_orders"] for r in rows)) if rows else 0.0
-    avg_ticket = (net / orders) if orders != 0 else 0.0
-    margin = (net / gross) if gross != 0 else 0.0
-    target_year = ytd_year or max((r["order_year"] for r in rows), default=2026)
-    ytd = float(sum(r["net_revenue"] for r in rows if r["order_year"] == target_year)) if rows else 0.0
-    return {
-        "Gross Revenue": round(gross, 6),
-        "Net Revenue": round(net, 6),
-        "Completed Orders": orders,
-        "Average Ticket": round(avg_ticket, 6),
-        "Net Margin %": round(margin, 6),
-        "Net Revenue YTD": round(ytd, 6),
-    }
-
-
-def run_parity_check(repo_root: Path, tolerance_pct: float = 0.01) -> dict:
+def run_parity_check(repo_root: Path, tolerance_pct: float = 0.01) -> dict[str, Any]:
     sql_path = repo_root / "src" / "databricks_factory" / "metrics" / "orders_executive.metric_view.sql"
     mv = parse_metric_view_yaml(sql_path)
-    mv_measures = {m["name"]: m["expr"] for m in mv.get("measures", [])}
+    uc_measure_defs: dict[str, dict[str, Any]] = {m["name"]: m for m in mv.get("measures", [])}
+    mv_measures = {k: str(v.get("expr", "")) for k, v in uc_measure_defs.items()}
 
-    # Extract actual DAX measures from PBIP reference
+    # Extrai medidas DAX reais do PBIP de referência
     tmdl_dir = repo_root / "bi" / "orders_executive" / "OrdersExecutive.SemanticModel" / "definition"
     extractor = repo_root / ".agents" / "skills" / "powerbi-reverse-engineer" / "scripts" / "extract_model_semantics.py"
     proc = subprocess.run([sys.executable, str(extractor), str(tmdl_dir)], capture_output=True, text=True, check=True)
-    pbi_measures = {m["name"]: m["expression"] for m in json.loads(proc.stdout).get("measures", [])}
+    raw_pbi = json.loads(proc.stdout).get("measures", [])
+    pbi_measures = {m["name"]: str(m["expression"]) for m in raw_pbi}
+    pbi_measure_defs = {m["name"]: {"name": m["name"], "expression": str(m["expression"])} for m in raw_pbi}
 
     missing_in_uc = sorted(set(pbi_measures.keys()) - set(mv_measures.keys()))
 
+    pbi_reg = _load_script_module(_resolve_script(repo_root, "pbi-regression.py"), "pbi_regression_parity")
+    bi_rec = _load_script_module(_resolve_script(repo_root, "bi-e2e-reconciliation.py"), "bi_e2e_rec_parity")
+
     slices = [
-        ("ALL", REFERENCE_GOLD_ROWS, 2026),
-        ("COUNTRY=BR", [r for r in REFERENCE_GOLD_ROWS if r["country_code"] == "BR"], 2026),
-        ("COUNTRY=US", [r for r in REFERENCE_GOLD_ROWS if r["country_code"] == "US"], 2026),
-        ("YEAR=2026", [r for r in REFERENCE_GOLD_ROWS if r["order_year"] == 2026], 2026),
-        ("YEAR=2025", [r for r in REFERENCE_GOLD_ROWS if r["order_year"] == 2025], 2025),
+        ("ALL", REFERENCE_GOLD_ROWS),
+        ("COUNTRY=BR", [r for r in REFERENCE_GOLD_ROWS if r["country_code"] == "BR"]),
+        ("COUNTRY=US", [r for r in REFERENCE_GOLD_ROWS if r["country_code"] == "US"]),
+        ("YEAR=2026", [r for r in REFERENCE_GOLD_ROWS if r["order_year"] == 2026]),
+        ("YEAR=2025", [r for r in REFERENCE_GOLD_ROWS if r["order_year"] == 2025]),
     ]
 
     comparisons = []
+    eval_errors: list[str] = []
     max_diff_pct = 0.0
-    for label, subset, yr in slices:
-        dax_vals = evaluate_dax_reference(subset, yr)
-        uc_vals = evaluate_uc_metric_view(subset, yr)
+
+    for label, subset in slices:
         for mname in sorted(pbi_measures.keys()):
-            dv = dax_vals[mname]
-            uv = uc_vals[mname]
+            if mname not in uc_measure_defs:
+                continue
+            try:
+                dv = float(pbi_reg._eval_dax_measure(mname, pbi_measure_defs, subset))
+                uv = float(bi_rec._eval_uc_measure(mname, uc_measure_defs, subset))
+            except Exception as exc:  # noqa: BLE001
+                eval_errors.append(f"{label}::{mname}: {exc}")
+                continue
             denom = abs(dv) if abs(dv) > 1e-9 else 1.0
             diff_pct = abs(dv - uv) / denom * 100.0
             max_diff_pct = max(max_diff_pct, diff_pct)
@@ -117,13 +111,14 @@ def run_parity_check(repo_root: Path, tolerance_pct: float = 0.01) -> dict:
                 "within_tolerance": diff_pct <= tolerance_pct,
             })
 
-    passed = (len(missing_in_uc) == 0) and (max_diff_pct <= tolerance_pct)
+    passed = (len(missing_in_uc) == 0) and (len(eval_errors) == 0) and (max_diff_pct <= tolerance_pct)
     return {
         "passed": passed,
         "metric_view_version": mv.get("version"),
         "pbi_measures_count": len(pbi_measures),
         "uc_measures_count": len(mv_measures),
         "missing_in_uc": missing_in_uc,
+        "eval_errors": eval_errors,
         "slices_tested": len(slices),
         "comparisons_count": len(comparisons),
         "max_diff_pct": round(max_diff_pct, 6),
