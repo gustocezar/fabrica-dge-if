@@ -229,10 +229,15 @@ def run_assessment(
             "benefit": "Habilita comparativo mensal (MoM) no Power BI, UC Metric View, Genie e React.",
         })
 
+    rel_project_dir = (
+        project_dir.relative_to(repo_root).as_posix()
+        if project_dir.is_relative_to(repo_root)
+        else project_dir.name
+    )
     plan = {
         "ok": True,
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "project_dir": str(project_dir),
+        "project_dir": rel_project_dir,
         "ontology_domain": ont.get("domain", "unknown"),
         "ontology_entities_count": len(ont_entities),
         "summary": {

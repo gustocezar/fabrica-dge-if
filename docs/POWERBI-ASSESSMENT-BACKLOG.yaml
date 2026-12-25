@@ -1,6 +1,6 @@
 ok: true
 generated_at: '2026-12-23T13:40:12.947904+00:00'
-project_dir: /Users/developer/fabrica_agentica_edd/fabrica-dge-if/bi/orders_executive_rebuilt
+project_dir: bi/orders_executive_rebuilt
 ontology_domain: commercial-orders
 ontology_entities_count: 5
 summary:

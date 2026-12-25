@@ -35,7 +35,13 @@ if [ -d "$REPO_ROOT/apps/orders_bi_app/dist" ]; then
   cp -R "$REPO_ROOT/apps/orders_bi_app/config" "$STAGE_DIR/apps/orders_bi_app/config"
 fi
 
-# Valida target (exige warehouse_id em hml/prod, bloqueia vazamento de dev) e renderiza configs do target no stage
+# Em dev, permite autodescoberta do SQL Warehouse do profile se DATABRICKS_WAREHOUSE_ID não foi exportado
+if [ -z "${DATABRICKS_WAREHOUSE_ID:-}" ] && [ "$TARGET" = "dev" ]; then
+  DATABRICKS_WAREHOUSE_ID="$(databricks warehouses list --profile "$PROFILE" -o json 2>/dev/null | python3 -c "import json,sys; ws=json.load(sys.stdin); print(ws[0]['id'] if ws else '')" || true)"
+  export DATABRICKS_WAREHOUSE_ID
+fi
+
+# Valida target (exige warehouse_id em dev/hml/prod, bloqueia vazamento de dev) e renderiza configs do target no stage
 PY_BIN="${REPO_ROOT}/.venv/bin/python"
 [ -x "$PY_BIN" ] || PY_BIN="python3"
 "$PY_BIN" "$REPO_ROOT/scripts/resolve-target-config.py" \

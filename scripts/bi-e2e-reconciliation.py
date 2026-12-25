@@ -435,7 +435,7 @@ def generate_governance_catalog(
     repo_root: Path,
     live_databricks: bool = False,
     profile: str = "dbx-workshop",
-    warehouse_id: str = "<DATABRICKS_WAREHOUSE_ID>",
+    warehouse_id: str = "",
     schema_name: str = "orders_medallion_dev",
 ) -> dict[str, Any]:
     reg = _load_mod(SCRIPTS_DIR / "pbi-regression.py", "pbi_regression")
@@ -664,7 +664,7 @@ def main() -> int:
     p_cat.add_argument("--repo-root", default=".")
     p_cat.add_argument("--live-databricks", action="store_true")
     p_cat.add_argument("--profile", default="dbx-workshop")
-    p_cat.add_argument("--warehouse-id", default="<DATABRICKS_WAREHOUSE_ID>")
+    p_cat.add_argument("--warehouse-id", default=os.environ.get("DATABRICKS_WAREHOUSE_ID", ""))
 
     args = parser.parse_args()
     root = Path(args.repo_root).resolve()

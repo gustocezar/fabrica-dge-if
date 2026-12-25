@@ -5,8 +5,8 @@ bundle:
 
 variables:
   warehouse_id:
-    description: Serverless SQL Warehouse ID
-    default: <DATABRICKS_WAREHOUSE_ID>
+    description: Serverless SQL Warehouse ID (forneça via --var warehouse_id=<ID>)
+    default: ""
 
 resources:
   apps:
