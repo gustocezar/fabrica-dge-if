@@ -28,6 +28,6 @@ COPY . /workspace
 RUN rm -rf /workspace/.venv && ln -s /opt/venv /workspace/.venv \
     && chmod +x /workspace/scripts/docker-qa.sh
 
-EXPOSE 4175 4180
+EXPOSE 4175 4180 4185
 
 CMD ["/workspace/scripts/docker-qa.sh"]

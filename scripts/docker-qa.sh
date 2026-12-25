@@ -6,22 +6,22 @@ echo "  Fábrica Agêntica DGE-IF — Linux Docker QA Suite"
 echo "  OS: $(uname -s) $(uname -m) | Python: $(python3 --version) | Node: $(node --version)"
 echo "================================================================"
 
-echo "[1/8] Pytest completo (Medallion, FinOps, Power BI-as-Code, Regressão PBI R1–R6, DEM-002, Smoke Apps)..."
+echo "[1/12] Pytest completo (Medallion, FinOps, Power BI-as-Code, Regressão R1–R6, Genie 5-Way, Portal E2E)..."
 python3 -m pytest -v
 
-echo "[2/8] Factory Spec Validator..."
+echo "[2/12] Factory Spec Validator..."
 python3 scripts/validate-factory-spec.py
 
-echo "[3/8] FinOps Policy Gate..."
+echo "[3/12] FinOps Policy Gate..."
 python3 src/databricks_factory/finops/finops_gate.py
 
-echo "[4/8] Power BI-as-Code Gate (PBIP + TMDL + PBIR 2.15.0 --strict)..."
+echo "[4/12] Power BI-as-Code Gate (PBIP + TMDL + PBIR 2.15.0 --strict)..."
 python3 scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive --strict
 
-echo "[5/8] Power BI DAX ↔ Unity Catalog Metric View Parity (30/30 slices)..."
+echo "[5/12] Power BI DAX ↔ Unity Catalog Metric View Parity (30/30 slices)..."
 python3 src/databricks_factory/metrics/metric_parity.py --repo-root .
 
-echo "[6/8] Power BI-as-Code E2E em Linux (add-measure PBIR 2.15 → gate --strict → package-pbip → pbi-to-html)..."
+echo "[6/12] Power BI-as-Code E2E em Linux (add-measure PBIR 2.15 → gate --strict → package-pbip → pbi-to-html)..."
 TMP_PBI="/tmp/pbi-docker-e2e"
 rm -rf "$TMP_PBI" && mkdir -p "$TMP_PBI"
 cp -R bi/orders_executive "$TMP_PBI/orders_copy"
@@ -37,19 +37,22 @@ python3 scripts/pbi-pbit-studio.py package-pbip \
 python3 scripts/pbi-to-html.py --repo-root . --project-dir bi/orders_executive >/dev/null
 echo "  ✓ PBIP/TMDL/PBIR 2.15.0 modificado via código, revalidado --strict, empacotado (.zip) e migrado para Web!"
 
-echo "[7/9] Power BI Regression & Dashboard Recreation Suite (R1–R6: Mutação, Layout, Drift, Fault Injection, .pbit/.pbip Rebuild)..."
+echo "[7/12] Power BI Regression & Dashboard Recreation Suite (R1–R6: Mutação, Layout, Drift, Fault Injection, .pbit/.pbip Rebuild)..."
 python3 scripts/pbi-regression.py run-suite --project-dir bi/orders_executive
 
-echo "[8/10] Autonomous 4-Way BI Reconciliation (Power BI DAX ↔ UC Metric View ↔ React API ↔ HTML)..."
+echo "[8/12] Autonomous 4-Way BI Reconciliation (Power BI DAX ↔ UC Metric View ↔ React API ↔ HTML)..."
 python3 scripts/bi-e2e-reconciliation.py reconcile --repo-root .
 
-echo "[9/11] Ontology Layer & Databricks Genie Readiness Gate (100/100)..."
+echo "[9/12] Ontology Layer & Databricks Genie Readiness Gate (100/100)..."
 python3 scripts/ontology-engine.py validate --repo-root .
 
-echo "[10/11] Ontology-Guided Power BI Assessment & Approved Auto-Fix Closed-Loop Gate..."
+echo "[10/12] Ontology-Guided Power BI Assessment & Approved Auto-Fix Closed-Loop Gate..."
 python3 scripts/pbi-assessment.py demo-closed-loop --repo-root .
 
-echo "[11/11] Live HTTP Verification dentro do Container (Cockpit :4175 + BI App :4180 + Portal Unificado :4185)..."
+echo "[11/12] Autonomous 5-Way Genie Parity Validator (Power BI ↔ UC Metric View ↔ Genie ↔ React ↔ HTML)..."
+python3 scripts/genie-parity-validator.py --repo-root .
+
+echo "[12/12] Live HTTP Verification dentro do Container (Cockpit :4175 + BI App :4180 + Portal Unificado :4185)..."
 HOST=127.0.0.1 PORT=4175 node apps/cockpit/server/index.mjs >/tmp/cockpit.log 2>&1 &
 PID_COCKPIT=$!
 HOST=127.0.0.1 PORT=4180 node apps/orders_bi_app/server/index.mjs >/tmp/biapp.log 2>&1 &
@@ -71,5 +74,5 @@ curl -fsS -X POST http://127.0.0.1:4185/api/portal/action -H "Content-Type: appl
 echo "  ✓ Cockpit (:4175), Orders BI App (:4180) e Portal Unificado (:4185) responderam HTTP 200 com payloads validados!"
 
 echo "================================================================"
-echo "  ✅ ALL 11 LINUX DOCKER QA GATES PASSED (100%)"
+echo "  ✅ ALL 12 LINUX DOCKER QA GATES PASSED (100%)"
 echo "================================================================"
