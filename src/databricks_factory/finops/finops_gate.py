@@ -25,6 +25,19 @@ def evaluate_finops(repo_root: Path, budget_path: Path) -> dict[str, Any]:
     findings: list[str] = []
     checked_resources: list[str] = []
 
+    required_tags = [str(t) for t in (budget.get("required_tags") or [])]
+    tag_findings: list[str] = []
+
+    def _check_resource_tags(kind: str, name: str, resource_def: dict[str, Any]) -> None:
+        tags = resource_def.get("tags") or {}
+        if not isinstance(tags, dict):
+            tags = {}
+        missing = [t for t in required_tags if not str(tags.get(t) or "").strip()]
+        if missing:
+            msg = f"{kind}:{name} missing required FinOps tags: {', '.join(missing)}"
+            findings.append(msg)
+            tag_findings.append(msg)
+
     resources_dir = repo_root / "resources"
     for yml_file in sorted(resources_dir.glob("*.yml")):
         doc = yaml.safe_load(yml_file.read_text(encoding="utf-8")) or {}
@@ -36,6 +49,7 @@ def evaluate_finops(repo_root: Path, budget_path: Path) -> dict[str, Any]:
                 findings.append(f"pipeline:{name} must set serverless: true for FinOps efficiency")
             if guardrails.get("disallow_continuous_in_dev") and pipe.get("continuous", False):
                 findings.append(f"pipeline:{name} has continuous: true (disallowed by dev FinOps policy)")
+            _check_resource_tags("pipeline", name, pipe)
 
         for name, job in (res.get("jobs") or {}).items():
             checked_resources.append(f"job:{name}")
@@ -45,6 +59,7 @@ def evaluate_finops(repo_root: Path, budget_path: Path) -> dict[str, Any]:
             )
             if guardrails.get("require_serverless_default") and has_classic_cluster and not has_serverless_env:
                 findings.append(f"job:{name} uses classic cluster without serverless environment")
+            _check_resource_tags("job", name, job)
 
     has_cost_center = bool(budget.get("cost_center"))
     has_required_tags = len(budget.get("required_tags") or []) >= 3
@@ -60,7 +75,10 @@ def evaluate_finops(repo_root: Path, budget_path: Path) -> dict[str, Any]:
         findings.append("finops_budget.yaml must declare positive DBU, USD, and per-demand token caps")
 
     checks = {
-        "serverless_and_non_continuous_enforced": len([f for f in findings if f.startswith(("pipeline:", "job:"))]) == 0,
+        "serverless_and_non_continuous_enforced": len(
+            [f for f in findings if f.startswith(("pipeline:", "job:")) and "missing required FinOps tags" not in f]
+        ) == 0,
+        "resource_required_tags_enforced": len(tag_findings) == 0 and len(checked_resources) > 0,
         "cost_center_and_tags_defined": has_cost_center and has_required_tags,
         "dbu_and_usd_caps_configured": dbu_cap_ok and usd_cap_ok,
         "agentic_token_budget_configured": token_cap_ok,
