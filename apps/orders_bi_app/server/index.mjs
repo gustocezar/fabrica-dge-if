@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = resolve(__dirname, '..');
@@ -17,7 +17,7 @@ const DEFINITIONS = JSON.parse(
 const METRIC_DEF = DEFINITIONS.metricViews.orders_executive;
 
 // Dataset de referência alinhado 1:1 com src/databricks_factory/metrics/metric_parity.py
-const GOLD_ROWS = [
+export const GOLD_ROWS = [
   { order_date: '2026-01-15', order_year: 2026, country_code: 'BR', completed_orders: 640, gross_revenue: 248000, net_revenue: 223200 },
   { order_date: '2026-02-18', order_year: 2026, country_code: 'BR', completed_orders: 780, gross_revenue: 292000, net_revenue: 262800 },
   { order_date: '2026-01-20', order_year: 2026, country_code: 'US', completed_orders: 470, gross_revenue: 202000, net_revenue: 183820 },
@@ -57,10 +57,12 @@ function getParityReport() {
   return cachedParity;
 }
 
-function buildCountrySql(country, year) {
+export function buildCountrySql(country, year, dateStart = '', dateEnd = '') {
   const where = [];
   if (country && country !== 'ALL') where.push(`\`Country Code\` = '${country}'`);
   if (year && year !== 'ALL') where.push(`\`Order Year\` = ${Number(year)}`);
+  if (dateStart) where.push(`\`Order Date\` >= DATE '${dateStart}'`);
+  if (dateEnd) where.push(`\`Order Date\` <= DATE '${dateEnd}'`);
   const whereSql = where.length ? `\nWHERE ${where.join(' AND ')}` : '';
   return `SELECT
   \`Country Code\`,
@@ -74,10 +76,24 @@ GROUP BY ALL
 ORDER BY net_revenue DESC`;
 }
 
-function buildYtdSql(country, year) {
-  const targetYear = year === 'ALL' ? 2026 : Number(year);
-  const where = [`\`Order Year\` = ${targetYear}`];
+export function buildYearBoundsSql(country, dateStart = '', dateEnd = '') {
+  const where = [];
   if (country && country !== 'ALL') where.push(`\`Country Code\` = '${country}'`);
+  if (dateStart) where.push(`\`Order Date\` >= DATE '${dateStart}'`);
+  if (dateEnd) where.push(`\`Order Date\` <= DATE '${dateEnd}'`);
+  const whereSql = where.length ? `\nWHERE ${where.join(' AND ')}` : '';
+  return `SELECT
+  MIN(\`Order Year\`) AS min_year,
+  MAX(\`Order Year\`) AS max_year
+FROM ${METRIC_DEF.source}${whereSql}`;
+}
+
+export function buildYtdSql(country, targetYear, dateStart = '', dateEnd = '') {
+  const yr = Number(targetYear);
+  const where = [`\`Order Year\` = ${yr}`];
+  if (country && country !== 'ALL') where.push(`\`Country Code\` = '${country}'`);
+  if (dateStart) where.push(`\`Order Date\` >= DATE '${dateStart}'`);
+  if (dateEnd) where.push(`\`Order Date\` <= DATE '${dateEnd}'`);
   return `SELECT
   \`Order Date\`,
   MEASURE(\`Net Revenue YTD\`) AS net_revenue_ytd
@@ -86,6 +102,17 @@ WHERE ${where.join(' AND ')}
 GROUP BY ALL
 ORDER BY \`Order Date\` DESC
 LIMIT 1`;
+}
+
+export function formatPeriodLabel(year, minYear, maxYear, dateStart = '', dateEnd = '') {
+  if (dateStart || dateEnd) {
+    const ytdSuffix = maxYear ? ` • YTD ${maxYear}` : '';
+    return `Período ${dateStart || '...'} a ${dateEnd || '...'}${ytdSuffix}`;
+  }
+  if (year !== 'ALL') return `Ano ${year}`;
+  if (minYear && maxYear && minYear !== maxYear) return `${minYear}–${maxYear} (Todos os Anos • YTD ${maxYear})`;
+  if (maxYear) return `Ano ${maxYear} (Todos os Anos • YTD ${maxYear})`;
+  return 'Todos os Anos';
 }
 
 function normalizeHost(rawHost) {
@@ -159,7 +186,7 @@ async function runDatabricksSql(host, warehouseId, token, statement) {
   return data?.result?.data_array || [];
 }
 
-async function queryLiveDatabricksMetricView(req, country, year) {
+async function queryLiveDatabricksMetricView(req, country, year, dateStart = '', dateEnd = '') {
   const host = normalizeHost(process.env.DATABRICKS_HOST);
   const warehouseId = process.env.DATABRICKS_WAREHOUSE_ID;
   if (!host || !warehouseId) return null;
@@ -167,12 +194,34 @@ async function queryLiveDatabricksMetricView(req, country, year) {
   const { token, authMode } = await resolveDatabricksToken(req);
   if (!token) return null;
 
-  const countrySql = buildCountrySql(country, year);
-  const ytdSql = buildYtdSql(country, year);
-  const [countryRows, ytdRows] = await Promise.all([
-    runDatabricksSql(host, warehouseId, token, countrySql),
-    runDatabricksSql(host, warehouseId, token, ytdSql),
-  ]);
+  const countrySql = buildCountrySql(country, year, dateStart, dateEnd);
+  let countryRows;
+  let ytdRows = [];
+  let minYear = null;
+  let maxYear = null;
+  let targetYear = year === 'ALL' ? null : Number(year);
+
+  if (year === 'ALL') {
+    const boundsSql = buildYearBoundsSql(country, dateStart, dateEnd);
+    const [cRows, bRows] = await Promise.all([
+      runDatabricksSql(host, warehouseId, token, countrySql),
+      runDatabricksSql(host, warehouseId, token, boundsSql),
+    ]);
+    countryRows = cRows;
+    if (bRows.length && bRows[0][1] != null && bRows[0][1] !== '') {
+      minYear = bRows[0][0] != null && bRows[0][0] !== '' ? Number(bRows[0][0]) : null;
+      maxYear = Number(bRows[0][1]);
+      targetYear = maxYear;
+      ytdRows = await runDatabricksSql(host, warehouseId, token, buildYtdSql(country, targetYear, dateStart, dateEnd));
+    }
+  } else {
+    minYear = targetYear;
+    maxYear = targetYear;
+    [countryRows, ytdRows] = await Promise.all([
+      runDatabricksSql(host, warehouseId, token, countrySql),
+      runDatabricksSql(host, warehouseId, token, buildYtdSql(country, targetYear, dateStart, dateEnd)),
+    ]);
+  }
 
   const byCountry = countryRows.map((row) => ({
     country: String(row[0]),
@@ -195,7 +244,8 @@ async function queryLiveDatabricksMetricView(req, country, year) {
     executor: authMode === 'obo-user' ? 'user' : authMode,
     mode: `databricks-sql-warehouse (${authMode})`,
     freshness: new Date().toISOString(),
-    periodLabel: year === 'ALL' ? '2025–2026 (Todos os Anos)' : `Ano ${year}`,
+    ytdYear: targetYear,
+    periodLabel: formatPeriodLabel(year, minYear, maxYear, dateStart, dateEnd),
     rowCount: byCountry.length,
     summary: {
       grossRevenue: gross,
@@ -216,17 +266,26 @@ async function queryLiveDatabricksMetricView(req, country, year) {
   };
 }
 
-function queryLocalParityMetricView(country, year, fallbackReason = null) {
-  const filtered = GOLD_ROWS.filter(
-    (r) => (country === 'ALL' || r.country_code === country) && (year === 'ALL' || String(r.order_year) === String(year))
+export function queryLocalParityMetricView(country, year, fallbackReason = null, dateStart = '', dateEnd = '', sourceRows = GOLD_ROWS) {
+  const filtered = sourceRows.filter(
+    (r) =>
+      (country === 'ALL' || r.country_code === country) &&
+      (year === 'ALL' || String(r.order_year) === String(year)) &&
+      (!dateStart || r.order_date >= dateStart) &&
+      (!dateEnd || r.order_date <= dateEnd)
   );
   const gross = filtered.reduce((s, r) => s + r.gross_revenue, 0);
   const net = filtered.reduce((s, r) => s + r.net_revenue, 0);
   const orders = filtered.reduce((s, r) => s + r.completed_orders, 0);
   const avgTicket = orders ? net / orders : 0;
   const marginPct = gross ? net / gross : 0;
-  const targetYear = year === 'ALL' ? 2026 : Number(year);
-  const ytd = filtered.filter((r) => r.order_year === targetYear).reduce((s, r) => s + r.net_revenue, 0);
+  const yearsPresent = filtered.map((r) => Number(r.order_year)).filter(Number.isFinite);
+  const minYear = yearsPresent.length ? Math.min(...yearsPresent) : null;
+  const maxYear = yearsPresent.length ? Math.max(...yearsPresent) : null;
+  const targetYear = year === 'ALL' ? maxYear : Number(year);
+  const ytd = targetYear != null
+    ? filtered.filter((r) => Number(r.order_year) === targetYear).reduce((s, r) => s + r.net_revenue, 0)
+    : 0;
 
   const byCountryMap = new Map();
   for (const r of filtered) {
@@ -253,7 +312,8 @@ function queryLocalParityMetricView(country, year, fallbackReason = null) {
     mode: fallbackReason ? `local-parity-fallback` : 'local-parity-engine',
     fallbackReason,
     freshness: new Date().toISOString(),
-    periodLabel: year === 'ALL' ? '2025–2026 (Todos os Anos)' : `Ano ${year}`,
+    ytdYear: targetYear,
+    periodLabel: formatPeriodLabel(year, minYear, maxYear, dateStart, dateEnd),
     rowCount: filtered.length,
     summary: {
       grossRevenue: gross,
@@ -264,7 +324,7 @@ function queryLocalParityMetricView(country, year, fallbackReason = null) {
       netRevenueYtd: ytd,
     },
     byCountry,
-    generatedSql: `${buildCountrySql(country, year)};`,
+    generatedSql: `${buildCountrySql(country, year, dateStart, dateEnd)};`,
     parity: {
       passed: parity.passed,
       maxDiffPct: parity.max_diff_pct,
@@ -300,15 +360,17 @@ const server = createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/metric-view/orders_executive') {
     const country = (url.searchParams.get('country') || 'ALL').replace(/[^A-Z]/g, '') || 'ALL';
     const year = (url.searchParams.get('year') || 'ALL').replace(/[^0-9A-Z]/g, '') || 'ALL';
+    const dateStart = (url.searchParams.get('dateStart') || '').replace(/[^0-9-]/g, '');
+    const dateEnd = (url.searchParams.get('dateEnd') || '').replace(/[^0-9-]/g, '');
     let data = null;
     let fallbackReason = null;
     try {
-      data = await queryLiveDatabricksMetricView(req, country, year);
+      data = await queryLiveDatabricksMetricView(req, country, year, dateStart, dateEnd);
     } catch (err) {
       fallbackReason = String(err?.message || err);
     }
     if (!data) {
-      data = queryLocalParityMetricView(country, year, fallbackReason);
+      data = queryLocalParityMetricView(country, year, fallbackReason, dateStart, dateEnd);
     }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(data));
@@ -335,7 +397,9 @@ const server = createServer(async (req, res) => {
   res.end(JSON.stringify({ error: 'Not found' }));
 });
 
-if (process.argv.includes('--smoke')) {
+const IS_MAIN = Boolean(process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href);
+
+if (IS_MAIN && process.argv.includes('--smoke')) {
   console.log(JSON.stringify({
     ok: true,
     metricSource: METRIC_DEF.source,
@@ -346,6 +410,8 @@ if (process.argv.includes('--smoke')) {
   process.exit(0);
 }
 
-server.listen(PORT, HOST, () => {
-  console.log(`Orders Executive Databricks App em http://${HOST}:${PORT} (metric view: ${METRIC_DEF.source})`);
-});
+if (IS_MAIN) {
+  server.listen(PORT, HOST, () => {
+    console.log(`Orders Executive Databricks App em http://${HOST}:${PORT} (metric view: ${METRIC_DEF.source})`);
+  });
+}
