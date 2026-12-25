@@ -128,3 +128,48 @@ def test_docker_compose_publishes_all_ports_only_on_127_0_0_1():
             found_ports.append((svc_name, str(p)))
             assert str(p).startswith("127.0.0.1:"), f"Serviço {svc_name} expõe porta fora de 127.0.0.1: {p}"
     assert len(found_ports) >= 2
+
+
+def test_portal_rbac_enforces_executor_and_approver_groups_when_enabled(tmp_path: Path):
+    port = _free_port()
+    env = {
+        **os.environ,
+        "HOST": "127.0.0.1",
+        "PORT": str(port),
+        "FACTORY_STATE_DIR": str(tmp_path / "rbac_state"),
+        "PORTAL_ENFORCE_RBAC": "1",
+    }
+    proc = subprocess.Popen(
+        ["node", str(PORTAL_SERVER)],
+        cwd=str(REPO_ROOT),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    try:
+        for _ in range(30):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2) as r:
+                    if r.status == 200:
+                        break
+            except (OSError, urllib.error.URLError):
+                time.sleep(0.1)
+
+        # Sem grupo aprovador -> 403 RBAC_FORBIDDEN
+        st_deny, body_deny = _post(
+            f"http://127.0.0.1:{port}/api/assessment/decisions",
+            {"portfolioDecisions": [], "improvementDecisions": []},
+            extra_headers={"x-forwarded-groups": "viewers-readonly"},
+        )
+        assert st_deny == 403 and body_deny.get("error") == "RBAC_FORBIDDEN"
+
+        # Com grupo aprovador -> 200 OK
+        st_ok, body_ok = _post(
+            f"http://127.0.0.1:{port}/api/assessment/decisions",
+            {"portfolioDecisions": [], "improvementDecisions": []},
+            extra_headers={"x-forwarded-groups": "data-stewards", "x-forwarded-email": "steward@example.com"},
+        )
+        assert st_ok == 200 and body_ok.get("ok") is True
+    finally:
+        proc.terminate()
+        proc.wait(timeout=5)

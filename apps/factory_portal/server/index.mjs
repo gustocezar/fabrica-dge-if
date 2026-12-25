@@ -760,6 +760,45 @@ function isOriginAllowed(req) {
   }
 }
 
+function parseGroupList(raw) {
+  return String(raw || '')
+    .split(/[\s,;]+/)
+    .map((g) => g.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+const PORTAL_ENFORCE_RBAC =
+  process.env.PORTAL_ENFORCE_RBAC === '1' ||
+  process.env.PORTAL_ENFORCE_RBAC === 'true';
+
+const PORTAL_EXECUTOR_GROUPS = new Set(
+  parseGroupList(process.env.PORTAL_EXECUTOR_GROUPS || 'data-platform-engineers,data-platform-leads')
+);
+const PORTAL_APPROVER_GROUPS = new Set(
+  parseGroupList(process.env.PORTAL_APPROVER_GROUPS || 'data-platform-leads,data-stewards')
+);
+
+function checkRbac(req, pathname) {
+  if (!PORTAL_ENFORCE_RBAC) return { allowed: true };
+  let required = null;
+  if (pathname === '/api/assessment/decisions') {
+    required = PORTAL_APPROVER_GROUPS;
+  } else if (
+    pathname === '/api/portal/action' ||
+    pathname === '/api/factory/ado-link' ||
+    pathname === '/api/factory/raw-note' ||
+    pathname === '/api/factory/propose-pr'
+  ) {
+    required = PORTAL_EXECUTOR_GROUPS;
+  }
+  if (!required) return { allowed: true };
+  const callerGroups = parseGroupList(
+    req.headers['x-forwarded-groups'] || req.headers['x-portal-groups'] || req.headers['x-portal-role'] || ''
+  );
+  const allowed = callerGroups.some((g) => required.has(g));
+  return { allowed, requiredGroups: [...required], callerGroups };
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
   const p = url.pathname;
@@ -771,6 +810,18 @@ const server = createServer(async (req, res) => {
       message: 'Origem HTTP não autorizada para requisições POST no Portal.',
       origin: req.headers.origin || null,
     });
+  }
+
+  if (req.method === 'POST') {
+    const rbac = checkRbac(req, p);
+    if (!rbac.allowed) {
+      return sendJson(res, 403, {
+        ok: false,
+        error: 'RBAC_FORBIDDEN',
+        message: 'Grupo/papel sem permissão para executar ou aprovar esta operação no Portal.',
+        requiredGroups: rbac.requiredGroups,
+      });
+    }
   }
 
   if (req.method === 'GET' && p === '/api/health') {

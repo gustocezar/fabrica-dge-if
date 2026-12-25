@@ -14,6 +14,24 @@
       ],
       "exit_code": 0,
       "created_at": "2026-12-23T03:53:22.872Z"
+    },
+    {
+      "id": "EVD-002",
+      "kind": "command",
+      "summary": "npx tsc --noEmit && npm run build passed (0 TS errors, Vite bundle built in 290ms)",
+      "satisfies": "tsc --noEmit && vite build",
+      "artifact": "artifacts/EVD-002-command.json",
+      "command": [
+        "npx",
+        "tsc",
+        "--noEmit",
+        "&&",
+        "npm",
+        "run",
+        "build"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-25T22:36:00.000Z"
     }
   ]
 }

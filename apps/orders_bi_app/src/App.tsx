@@ -165,7 +165,7 @@ export default function App() {
         </div>
       )}
 
-      {!loading && !error && data && data.rowCount > 0 && (
+      {!loading && !error && data && data.summary && data.rowCount > 0 && (
         <>
           <section className="kpi-grid">
             <article className="kpi-card highlight">
@@ -245,7 +245,9 @@ export default function App() {
             <div className="panel-head">
               <h2>Linhagem Auditável: Power BI DAX → Unity Catalog Metric View (YAML 1.1)</h2>
               <span className="badge ok">
-                {data.parity.comparisonsCount} comparações multi-fatia • divergência {data.parity.maxDiffPct.toFixed(2)}%
+                {data.parity
+                  ? `${data.parity.comparisonsCount ?? 0} comparações • divergência ${typeof data.parity.maxDiffPct === 'number' ? `${data.parity.maxDiffPct.toFixed(2)}%` : 'N/A'}`
+                  : 'Sem prova de paridade recente'}
               </span>
             </div>
             <div className="table-wrap">
@@ -258,7 +260,7 @@ export default function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.parity.lineage.map((l) => (
+                  {(data.parity?.lineage ?? []).map((l) => (
                     <tr key={l.measure}>
                       <td><strong>{l.measure}</strong></td>
                       <td><code>{l.pbi_dax}</code></td>
