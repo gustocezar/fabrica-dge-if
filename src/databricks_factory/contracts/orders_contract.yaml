@@ -7,6 +7,7 @@ dataset:
   medallion_layers:
     bronze: bronze_orders_raw
     silver: silver_orders_clean
+    quarantine: silver_orders_quarantine
     gold: gold_daily_orders_revenue
 sla:
   freshness_hours: 24
