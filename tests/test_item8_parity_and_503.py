@@ -42,7 +42,7 @@ def _start_server(server_path: Path, extra_env: dict[str, str]):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2) as r:
                 if r.status == 200:
                     return proc, port
-        except Exception:
+        except (OSError, urllib.error.URLError):
             time.sleep(0.1)
     proc.kill()
     raise AssertionError(f"Server {server_path} failed to start")

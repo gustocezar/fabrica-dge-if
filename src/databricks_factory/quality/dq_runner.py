@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import sys
-from typing import Any, Callable
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
 import yaml
 
 from databricks_factory.transformations.orders_medallion import (
@@ -67,13 +69,13 @@ def _parse_ts_utc(value: Any) -> datetime | None:
     if value is None:
         return None
     if isinstance(value, datetime):
-        return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+        return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
     raw = str(value).strip()
     if not raw:
         return None
     try:
-        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+        dt = datetime.fromisoformat(raw)
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
     except ValueError:
         return None
 
@@ -183,7 +185,7 @@ def evaluate_tables_contract(
     ) or any(bool(set(r.keys()) & pii_cols) for r in gold_rows)
 
     freshness_sla_hours = float(contract.get("sla", {}).get("freshness_hours", 24))
-    ref_now = now_utc or datetime.now(timezone.utc)
+    ref_now = now_utc or datetime.now(UTC)
     timestamps = [
         ts
         for ts in (

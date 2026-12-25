@@ -29,6 +29,7 @@ def _run_node_eval(script: str) -> dict:
         cwd=str(REPO_ROOT),
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc.returncode == 0, f"Node eval failed:\nSTDOUT: {proc.stdout}\nSTDERR: {proc.stderr}"
     return json.loads(proc.stdout)
@@ -121,7 +122,7 @@ def test_live_metric_view_discovers_latest_year_2027_with_filters():
                         with urllib.request.urlopen(f"http://127.0.0.1:{app_port}/api/health", timeout=2) as r:
                             if r.status == 200:
                                 break
-                    except Exception:
+                    except (OSError, urllib.error.URLError):
                         time.sleep(0.1)
                 with urllib.request.urlopen(
                     f"http://127.0.0.1:{app_port}/api/metric-view/orders_executive?{extra_qs}",

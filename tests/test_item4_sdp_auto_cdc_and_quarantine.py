@@ -27,7 +27,7 @@ def test_orders_sdp_declares_auto_cdc_dedup_and_quarantine_table():
                 if kw.arg:
                     try:
                         kwargs[kw.arg] = ast.literal_eval(kw.value)
-                    except Exception:
+                    except (ValueError, SyntaxError):
                         kwargs[kw.arg] = ast.unparse(kw.value)
             calls.append((fname, kwargs))
 

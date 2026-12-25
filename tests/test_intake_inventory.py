@@ -47,7 +47,7 @@ def test_incremental_intake_tracks_subfolders_and_saves_tokens(tmp_path: Path):
     assert r3["counts"]["new"] == 1
     assert r3["counts"]["modified"] == 1
     assert r3["counts"]["unchanged"] == 1
-    mod_item = [x for x in r3["delta_files"] if x["status"] == "MODIFIED"][0]
+    mod_item = next(x for x in r3["delta_files"] if x["status"] == "MODIFIED")
     assert "IW-001" in mod_item["affected_contracts"]
 
     # 4. Remover arquivo antigo -> DELETED rastreado

@@ -14,9 +14,9 @@ Uses modern `pyspark.pipelines` (`dp`) declarative APIs:
 
 from __future__ import annotations
 
+import hashlib
 from collections import defaultdict
 from datetime import datetime
-import hashlib
 from typing import Any
 
 try:

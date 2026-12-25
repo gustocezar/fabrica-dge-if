@@ -18,7 +18,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir --upgrade pip pytest pyyaml pbixray
+    && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/venv/bin/pip install --no-cache-dir \
+      pytest==9.1.1 \
+      pyyaml==6.0.3 \
+      pbixray==0.15.6 \
+      ruff==0.17.8
+
+RUN GITLEAKS_VERSION=8.30.1 \
+    && ARCH="$(dpkg --print-architecture)" \
+    && case "$ARCH" in amd64) GARCH=x64 ;; arm64) GARCH=arm64 ;; *) echo "Unsupported arch: $ARCH" >&2; exit 1 ;; esac \
+    && curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${GARCH}.tar.gz" -o /tmp/gitleaks.tgz \
+    && tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks \
+    && rm -f /tmp/gitleaks.tgz \
+    && gitleaks version
 
 WORKDIR /workspace
 

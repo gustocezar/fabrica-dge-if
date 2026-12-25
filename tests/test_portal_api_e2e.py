@@ -44,7 +44,7 @@ def test_portal_http_e2e_full_journey(tmp_path: Path):
                 st, _ = _req(f"{base}/api/health")
                 if st == 200:
                     break
-            except Exception:
+            except (OSError, urllib.error.URLError):
                 time.sleep(0.15)
         else:
             raise AssertionError("Portal server failed to start in time")

@@ -39,9 +39,13 @@ stages:
               versionSpec: "$(NODE_VERSION)"
 
           - script: |
-              pip install pytest pyyaml
+              pip install pytest==9.1.1 pyyaml==6.0.3 pbixray==0.15.6 ruff==0.17.8
               npm ci --no-audit --no-fund
-            displayName: "Install CI test dependencies"
+            displayName: "Install pinned CI test dependencies"
+
+          - script: |
+              ruff check src tests
+            displayName: "L1 — Ruff Lint Check (src & tests)"
 
           - script: |
               npx dge validate
@@ -74,6 +78,10 @@ stages:
           - script: |
               python scripts/bi-e2e-reconciliation.py reconcile --repo-root .
             displayName: "L2 — Autonomous 4-Way BI Reconciliation (Power BI ↔ UC Metric View ↔ React ↔ HTML)"
+
+          - script: |
+              python scripts/genie-parity-validator.py --repo-root .
+            displayName: "L2 — Autonomous 5-Way Genie Parity Validator (Power BI ↔ UC Metric View ↔ Genie ↔ React ↔ HTML)"
 
           - script: |
               python scripts/ontology-engine.py validate --repo-root .
@@ -114,6 +122,16 @@ stages:
                 --iteration "$(ADO_ITERATION)" || true
             displayName: "Azure Boards — Generate Reviewable Dry-Run Sync Payload"
             condition: and(succeeded(), ne(variables['ADO_ORG'], ''))
+
+      - job: DockerLinuxQA
+        displayName: "Linux Docker QA Suite (12/12 Gates)"
+        dependsOn: QualityAndGovernanceGate
+        steps:
+          - checkout: self
+          - script: |
+              docker compose build qa
+              docker compose run --rm qa
+            displayName: "Run Linux Docker QA Suite"
 
   - stage: Databricks_Bundle_Validate
     displayName: "Stage 2 — Databricks DABs Strict Validate (Dev)"

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
 import yaml
 
 from databricks_factory.quality import dq_runner
@@ -20,7 +21,7 @@ def _make_fake_tables(
     silver_has_pii: bool = False,
     hours_old: float = 1.0,
 ):
-    ingested_ts = (datetime.now(timezone.utc) - timedelta(hours=hours_old)).isoformat()
+    ingested_ts = (datetime.now(UTC) - timedelta(hours=hours_old)).isoformat()
     bronze = [
         {"order_id": f"ORD-{i}", "_ingested_at": ingested_ts}
         for i in range(1, 21)

@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +53,7 @@ def test_resolve_target_config_fails_without_warehouse_id_in_prod_and_has_zero_d
         [sys.executable, str(RESOLVER_SCRIPT), "--repo-root", str(REPO_ROOT), "--target", "prod"],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc_fail.returncode != 0, "prod sem warehouse_id deveria falhar!"
     assert "warehouse_id" in (proc_fail.stderr + proc_fail.stdout).lower()
@@ -68,6 +70,7 @@ def test_resolve_target_config_fails_without_warehouse_id_in_prod_and_has_zero_d
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert proc_ok.returncode == 0, f"Falhou ao resolver prod: {proc_ok.stderr}\n{proc_ok.stdout}"
     resolved = json.loads(proc_ok.stdout)
