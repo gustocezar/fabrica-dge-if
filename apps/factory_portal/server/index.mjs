@@ -741,9 +741,37 @@ function getPortalStatus(req) {
   };
 }
 
+function shellQuote(val) {
+  return `'${String(val).replace(/'/g, `'\\''`)}'`;
+}
+
+function isOriginAllowed(req) {
+  const origin = req?.headers?.origin;
+  if (!origin || typeof origin !== 'string') return true;
+  try {
+    const parsed = new URL(origin);
+    const reqHost = String(req?.headers?.host || '').toLowerCase();
+    if (reqHost && parsed.host.toLowerCase() === reqHost) return true;
+    const localHosts = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
+    if (!IS_DATABRICKS_APP && localHosts.has(parsed.host.toLowerCase())) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
   const p = url.pathname;
+
+  if (req.method === 'POST' && !isOriginAllowed(req)) {
+    return sendJson(res, 403, {
+      ok: false,
+      error: 'ORIGIN_FORBIDDEN',
+      message: 'Origem HTTP não autorizada para requisições POST no Portal.',
+      origin: req.headers.origin || null,
+    });
+  }
 
   if (req.method === 'GET' && p === '/api/health') {
     return sendJson(res, 200, {
@@ -885,11 +913,23 @@ const server = createServer(async (req, res) => {
       const raw = (await readBodyBuffer(req, 100_000)).toString('utf-8');
       const payload = raw ? JSON.parse(raw) : {};
       const py = resolvePythonBin();
-      const planPath = join(REPO_ROOT, 'docs', 'POWERBI-ASSESSMENT-BACKLOG.yaml');
+      const repoPlanPath = join(REPO_ROOT, 'docs', 'POWERBI-ASSESSMENT-BACKLOG.yaml');
+      const statePlanPath = join(STATE_DIR, 'docs', 'POWERBI-ASSESSMENT-BACKLOG.yaml');
+      if (STATE_DIR !== REPO_ROOT) {
+        mkdirSync(dirname(statePlanPath), { recursive: true });
+        if (!existsSync(statePlanPath) && existsSync(repoPlanPath)) {
+          writeFileSync(statePlanPath, readFileSync(repoPlanPath, 'utf-8'), 'utf-8');
+        }
+      }
+      const planPath = STATE_DIR !== REPO_ROOT ? statePlanPath : repoPlanPath;
+      const approvedBy = String(req.headers['x-forwarded-email'] || (IS_DATABRICKS_APP ? 'databricks-sso-user' : 'local-developer')).slice(0, 160);
+      const approvedAt = new Date().toISOString();
       const pyCode = `
 import json, sys, yaml
 plan_path = sys.argv[1]
 payload = json.loads(sys.argv[2])
+approved_by = sys.argv[3]
+approved_at = sys.argv[4]
 data = yaml.safe_load(open(plan_path, encoding="utf-8"))
 port_map = {x["measure"]: x["decision"] for x in payload.get("portfolioDecisions", [])}
 imp_map = {x["id"]: x["decision"] for x in payload.get("improvementDecisions", [])}
@@ -903,14 +943,20 @@ for row in data.get("kpi_portfolio", []):
             row["decision"] = "keep"
         elif dec in ("keep", "optimize", "retire"):
             row["decision"] = dec
+        row["approved_by"] = approved_by
+        row["approved_at"] = approved_at
 for imp in data.get("improvements", []):
     iid = imp.get("id")
     if iid in imp_map and imp_map[iid] in ("approved", "rejected", "pending"):
         imp["decision"] = imp_map[iid]
+        imp["approved_by"] = approved_by
+        imp["approved_at"] = approved_at
+audit = {"approved_by": approved_by, "approved_at": approved_at}
+data["last_decision_audit"] = audit
 open(plan_path, "w", encoding="utf-8").write(yaml.safe_dump(data, sort_keys=False, allow_unicode=True))
-print(json.dumps({"ok": True, "warnings": warnings, "backlog": data}, ensure_ascii=False))
+print(json.dumps({"ok": True, "warnings": warnings, "audit": audit, "backlog": data}, ensure_ascii=False))
 `;
-      const out = execFileSync(py, ['-c', pyCode, planPath, JSON.stringify(payload)], { cwd: REPO_ROOT, encoding: 'utf-8' });
+      const out = execFileSync(py, ['-c', pyCode, planPath, JSON.stringify(payload), approvedBy, approvedAt], { cwd: REPO_ROOT, encoding: 'utf-8' });
       const parsedOut = JSON.parse(out);
       const ucSync = await ucVolumePutFile(req, 'docs/POWERBI-ASSESSMENT-BACKLOG.yaml', readFileSync(planPath, 'utf-8'));
       return sendJson(res, 200, { ...parsedOut, ucVolumeSync: ucSync });
@@ -1083,6 +1129,9 @@ print(r.stdout)
         const st = execFileSync('git', ['-C', REPO_ROOT, 'status', '--short'], { encoding: 'utf-8' });
         changedFiles = st.trim().split('\n').filter(Boolean);
       } catch {}
+      const qBranch = shellQuote(branch);
+      const qTitle = shellQuote(title);
+      const qBody = shellQuote('Gerado via Portal da Fábrica Agêntica (v4.4.0)');
       return sendJson(res, 200, {
         ok: true,
         mode: 'safe-pr-proposal',
@@ -1090,7 +1139,7 @@ print(r.stdout)
         title,
         changedFilesCount: changedFiles.length,
         changedFiles,
-        ghPrCommand: `git checkout -b ${branch} && git add docs/ apps/ ontology/ && git commit -m "${title}" && git push -u origin ${branch} && gh pr create --title "${title}" --body "Gerado via Portal da Fábrica Agêntica (v4.4.0)"`,
+        ghPrCommand: `git checkout -b ${qBranch} && git add docs/ apps/ ontology/ && git commit -m ${qTitle} && git push -u origin ${qBranch} && gh pr create --title ${qTitle} --body ${qBody}`,
         azureReposHint: 'No Azure DevOps Repos, abra PR da branch acima para main exigindo Build Validation (azure-pipelines.yml).',
       });
     } catch (err) {
