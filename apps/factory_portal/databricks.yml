@@ -1,13 +1,22 @@
 # Manifesto DABs dedicado — Portal Unificado da Fábrica (1 único slot de Databricks App)
 # Reúne: Cockpit + Orders BI App (UC Metric View OBO) + Apresentações/Demo PBI + .pbit Studio privado (em memória, zero Git)
-# Uso: cd apps/factory_portal && databricks bundle deploy -c databricks.app.yml && databricks bundle run factory_portal -c databricks.app.yml
+# Uso: bash apps/factory_portal/deploy-databricks-app.sh [dev|hml|prod] <profile>
 bundle:
   name: fabrica-dge-if-portal
 
 variables:
+  catalog:
+    description: Unity Catalog target catalog
+    default: main
+  schema:
+    description: Unity Catalog target schema
+    default: orders_medallion_dev
+  portal_state_volume:
+    description: Dedicated Unity Catalog volume for Factory Portal state (separate from Auto Loader raw_landing)
+    default: portal_state
   warehouse_id:
-    description: Serverless SQL Warehouse ID
-    default: 5f010b8396e591fb
+    description: Serverless SQL Warehouse ID (obrigatório em hml/prod via --var warehouse_id=<ID>)
+    default: ""
 
 resources:
   apps:
@@ -24,10 +33,16 @@ resources:
             value_from: sql-warehouse
           - name: FACTORY_RUNTIME
             value: databricks-apps
+          - name: FACTORY_CATALOG
+            value: ${var.catalog}
+          - name: FACTORY_SCHEMA
+            value: ${var.schema}
           - name: METRIC_VIEW_KEY
             value: orders_executive
+          - name: METRIC_VIEW_SOURCE
+            value: ${var.catalog}.${var.schema}.orders_executive_metrics
           - name: FACTORY_STATE_DIR
-            value: /Volumes/main/orders_medallion_dev/raw_landing/factory_state
+            value: /Volumes/${var.catalog}/${var.schema}/${var.portal_state_volume}
       user_api_scopes:
         - sql
       resources:
@@ -37,10 +52,10 @@ resources:
             id: ${var.warehouse_id}
             permission: CAN_USE
         - name: factory-state-volume
-          description: "Unity Catalog Volume para persistência durável de notas e decisões do Portal"
+          description: "Unity Catalog Volume exclusivo para persistência durável de notas e decisões do Portal"
           uc_securable:
             securable_type: VOLUME
-            securable_full_name: main.orders_medallion_dev.raw_landing
+            securable_full_name: ${var.catalog}.${var.schema}.${var.portal_state_volume}
             permission: WRITE_VOLUME
 
 targets:
@@ -49,7 +64,20 @@ targets:
     mode: development
     workspace:
       profile: dbx-workshop
+    variables:
+      catalog: main
+      schema: orders_medallion_dev
+      portal_state_volume: portal_state
+      warehouse_id: 5f010b8396e591fb
   hml:
     mode: development
+    variables:
+      catalog: hml_analytics
+      schema: orders_medallion_hml
+      portal_state_volume: portal_state
   prod:
     mode: production
+    variables:
+      catalog: prod_analytics
+      schema: orders_medallion
+      portal_state_volume: portal_state

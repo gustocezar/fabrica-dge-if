@@ -35,18 +35,33 @@ if [ -d "$REPO_ROOT/apps/orders_bi_app/dist" ]; then
   cp -R "$REPO_ROOT/apps/orders_bi_app/config" "$STAGE_DIR/apps/orders_bi_app/config"
 fi
 
+# Valida target (exige warehouse_id em hml/prod, bloqueia vazamento de dev) e renderiza configs do target no stage
+PY_BIN="${REPO_ROOT}/.venv/bin/python"
+[ -x "$PY_BIN" ] || PY_BIN="python3"
+"$PY_BIN" "$REPO_ROOT/scripts/resolve-target-config.py" \
+  --repo-root "$REPO_ROOT" \
+  --target "$TARGET" \
+  --warehouse-id "${DATABRICKS_WAREHOUSE_ID:-}" \
+  --render-dir "$STAGE_DIR" >/dev/null
+cp "$STAGE_DIR/apps/factory_portal/config/metric-views/definitions.json" "$STAGE_DIR/config/metric-views/definitions.json"
+
 # Smoke test local do bundle staged antes de subir
 node "$STAGE_DIR/server/index.mjs" --smoke >/dev/null
-echo "  ✓ Bundle staged validado localmente (--smoke OK)"
+echo "  ✓ Bundle staged validado localmente (--smoke OK, target=${TARGET})"
+
+WH_VAR_ARGS=()
+if [ -n "${DATABRICKS_WAREHOUSE_ID:-}" ]; then
+  WH_VAR_ARGS+=(--var "warehouse_id=${DATABRICKS_WAREHOUSE_ID}")
+fi
 
 echo "=== [2/4] Validando DABs --strict (target=${TARGET}, profile=${PROFILE}) ==="
-(cd "$STAGE_DIR" && databricks bundle validate --strict --target "$TARGET" --profile "$PROFILE")
+(cd "$STAGE_DIR" && databricks bundle validate --strict --target "$TARGET" --profile "$PROFILE" "${WH_VAR_ARGS[@]}")
 
 echo "=== [3/4] Fazendo deploy do Databricks App (fabrica-dge-portal-${TARGET}) ==="
-(cd "$STAGE_DIR" && databricks bundle deploy --target "$TARGET" --profile "$PROFILE")
+(cd "$STAGE_DIR" && databricks bundle deploy --target "$TARGET" --profile "$PROFILE" "${WH_VAR_ARGS[@]}")
 
 echo "=== [4/4] Iniciando e implantando código no Databricks App ==="
-(cd "$STAGE_DIR" && databricks bundle run factory_portal --target "$TARGET" --profile "$PROFILE")
+(cd "$STAGE_DIR" && databricks bundle run factory_portal --target "$TARGET" --profile "$PROFILE" "${WH_VAR_ARGS[@]}")
 
 echo "=== Status final do App ==="
 APP_NAME=$(grep -E "^\s+name:\s+fabrica-" "$STAGE_DIR/databricks.yml" | tail -n1 | awk '{print $2}' | sed "s/\${bundle.target}/${TARGET}/g")
