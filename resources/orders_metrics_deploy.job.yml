@@ -6,7 +6,9 @@ resources:
       name: "[${bundle.target}] orders_executive_metrics_deploy"
       tags:
         cost_center: CC-DATA-ANALYTICS
+        project: fabrica-dge-if-databricks
         owner: data-engineering
+        environment: "${bundle.target}"
         layer: semantic-metric-view
         demand: DEM-002
       parameters:

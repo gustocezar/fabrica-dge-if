@@ -8,6 +8,11 @@ resources:
       photon: true
       continuous: false
       channel: current
+      tags:
+        cost_center: CC-DATA-ANALYTICS
+        project: fabrica-dge-if-databricks
+        owner: data-engineering
+        environment: "${bundle.target}"
       root_path: ../src/databricks_factory/pipelines
       libraries:
         - glob:

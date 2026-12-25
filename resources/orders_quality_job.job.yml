@@ -2,6 +2,11 @@ resources:
   jobs:
     orders_medallion_orchestrator:
       name: "[${bundle.target}] Orders Medallion + DQ Gate"
+      tags:
+        cost_center: CC-DATA-ANALYTICS
+        project: fabrica-dge-if-databricks
+        owner: data-engineering
+        environment: "${bundle.target}"
       environments:
         - environment_key: default_serverless
           spec:
