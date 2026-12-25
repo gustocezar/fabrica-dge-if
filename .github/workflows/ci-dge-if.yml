@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v7
@@ -27,10 +29,14 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install CI dependencies
+      - name: Install CI dependencies (incl. pinned gitleaks v8.30.1)
         run: |
           pip install pytest pyyaml pbixray
           npm ci --no-audit --no-fund
+          GITLEAKS_VERSION=8.30.1
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
+          tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
+          gitleaks version
 
       - name: L1 — Validate Delivery Graph
         run: npx dge validate
@@ -80,5 +86,5 @@ jobs:
             --repo-root . \
             --budget src/databricks_factory/contracts/finops_budget.yaml
 
-      - name: Security — Hardcoded Secrets Scanner
-        run: bash .github/hooks/secrets-scanner/scan-secrets.sh
+      - name: Security — Gitleaks Full History Secrets Gate (v8.30.1)
+        run: gitleaks git --redact --verbose --exit-code 1 .
