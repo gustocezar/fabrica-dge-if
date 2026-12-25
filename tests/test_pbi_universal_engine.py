@@ -217,3 +217,70 @@ def test_dax_homologator_probe_and_filter_context_mismatch_guard():
         target={"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Net Revenue": 1000, "Net Margin %": 0.899}},
     )
     assert matched["ok"] is True and matched["max_diff_pct"] == 0.0 and matched["filter_context_matched"] is True
+
+
+def test_pbixray_full_extraction_capabilities_rls_and_dax_columns_tables(tmp_path: Path, monkeypatch):
+    eng = _load_engine()
+    caps = eng.get_engine_capabilities()
+    assert caps["ok"] is True
+    assert caps["pbixray_installed"] is True
+    assert caps["supported_inputs"]["pbix_binary"]["full_vertipaq_dax"] is True
+    assert caps["supported_inputs"]["pbit_template"]["lossless"] is True
+
+    # Valida a extração completa via PBIXRay (dax_measures, dax_columns, dax_tables, power_query, rls, relationships)
+    import pandas as pd
+
+    class _FakePBIXRay:
+        def __init__(self, _path: str):
+            self.closed = False
+            self.schema = pd.DataFrame([
+                {"TableName": "Vendas", "ColumnName": "Valor", "PandasDataType": "float64"},
+                {"TableName": "Vendas", "ColumnName": "Pais", "PandasDataType": "string"},
+            ])
+            self.dax_measures = pd.DataFrame([
+                {"TableName": "Vendas", "Name": "Receita Total", "Expression": "SUM(Vendas[Valor])", "DisplayFolder": "Financeiro", "Description": "Receita"},
+            ])
+            self.dax_columns = pd.DataFrame([
+                {"TableName": "Vendas", "ColumnName": "Faixa Valor", "Expression": 'IF(Vendas[Valor] > 100, "Alto", "Baixo")'},
+            ])
+            self.dax_tables = pd.DataFrame([
+                {"TableName": "Calendario", "Expression": "CALENDARAUTO()"},
+            ])
+            self.relationships = pd.DataFrame([
+                {"FromTableName": "Vendas", "FromColumnName": "Data", "ToTableName": "Calendario", "ToColumnName": "Date", "IsActive": True},
+            ])
+            self.power_query = pd.DataFrame([
+                {"TableName": "Vendas", "Expression": 'let Source = Databricks.Catalogs("host") in Source'},
+            ])
+            self.rls = pd.DataFrame([
+                {"TableName": "Vendas", "RoleName": "RegionalBR", "RoleDescription": "Somente BR", "FilterExpression": '[Pais] = "BR"', "State": "Ready"},
+            ])
+
+        def close(self):
+            self.closed = True
+
+    import pbixray as _pbixray_mod
+    monkeypatch.setattr(_pbixray_mod, "PBIXRay", _FakePBIXRay)
+
+    pbix = tmp_path / "full_vertipaq_mock.pbix"
+    out_zip = tmp_path / "full_vertipaq_pbip.zip"
+    _make_synthetic_pbix(pbix)
+
+    ex = eng.extract_universal_to_tmdl(pbix, out_zip=out_zip, anonymize=False)
+    assert ex["ok"] is True
+    assert ex["extraction_mode"] == "pbix-pbixray-full-tmdl"
+    assert ex["counts"]["measures"] == 1
+    assert ex["counts"]["calculated_columns"] == 1
+    assert ex["counts"]["calculated_tables"] == 1
+    assert ex["counts"]["rls_roles"] == 1
+    assert ex["counts"]["relationships"] == 1
+    with zipfile.ZipFile(out_zip, "r") as zf:
+        names = set(zf.namelist())
+        assert any(n.endswith("roles/RegionalBR.tmdl") for n in names)
+        vendas_tmdl = next(zf.read(n).decode("utf-8") for n in names if n.endswith("tables/Vendas.tmdl"))
+        cal_tmdl = next(zf.read(n).decode("utf-8") for n in names if n.endswith("tables/Calendario.tmdl"))
+        assert "measure 'Receita Total' = SUM(Vendas[Valor])" in vendas_tmdl
+        assert "displayFolder: Financeiro" in vendas_tmdl
+        assert "column 'Faixa Valor' = IF(Vendas[Valor] > 100" in vendas_tmdl
+        assert "partition Calendario = calculated" in cal_tmdl
+        assert "CALENDARAUTO()" in cal_tmdl

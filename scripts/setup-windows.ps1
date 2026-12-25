@@ -10,7 +10,7 @@
 
 $ErrorActionPreference = "Stop"
 Write-Host "================================================================" -ForegroundColor Cyan
-Write-Host "  Fábrica Agêntica + Estúdio Power BI — Setup Windows (v4.2.0)" -ForegroundColor Cyan
+Write-Host "  Fábrica Agêntica + Estúdio Power BI — Setup Windows (v4.4.1)" -ForegroundColor Cyan
 Write-Host "================================================================" -ForegroundColor Cyan
 
 # 1. Verificar Python & Node.js
@@ -48,8 +48,9 @@ try {
 }
 
 # 4. Doctor Headless (Zero GUI / Zero Editor DAX)
-Write-Host "[5/5] Executando Doctor Headless da Fábrica..." -ForegroundColor Yellow
+Write-Host "[5/5] Executando Doctor Headless da Fábrica + Matriz de Capacidades Power BI..." -ForegroundColor Yellow
 & $venvPy scripts\validate-factory-spec.py | Out-Null
+& $venvPy scripts\pbi-universal-engine.py capabilities
 & $venvPy scripts\bi-e2e-reconciliation.py reconcile --repo-root . --date-start 2026-01-01 --date-end 2026-11-11 | Out-Null
 
 Write-Host ""

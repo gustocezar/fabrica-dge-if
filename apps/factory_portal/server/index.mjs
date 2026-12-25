@@ -880,6 +880,16 @@ print(json.dumps({"ok": True, "warnings": warnings, "backlog": data}, ensure_asc
   }
 
   // Universal Power BI Engine (.pbix/.pbit -> TMDL, Create From Scratch, Layout-Lock, 4 Web Templates)
+  if (req.method === 'GET' && p === '/api/pbi-universal/capabilities') {
+    try {
+      const py = resolvePythonBin();
+      const out = execFileSync(py, ['scripts/pbi-universal-engine.py', 'capabilities'], { cwd: REPO_ROOT, encoding: 'utf-8' });
+      return sendJson(res, 200, JSON.parse(out));
+    } catch (err) {
+      return sendJson(res, 500, { ok: false, error: String(err?.message || err) });
+    }
+  }
+
   if (req.method === 'POST' && p === '/api/pbi-universal/extract-tmdl') {
     const workDir = mkdtempSync(join(tmpdir(), 'pbi-univ-extract-'));
     try {

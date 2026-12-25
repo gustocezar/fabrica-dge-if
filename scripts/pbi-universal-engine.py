@@ -272,16 +272,19 @@ def _extract_pbir_layout(z: zipfile.ZipFile) -> dict[str, Any]:
 
 
 def _try_pbixray_extract(pbix_path: Path) -> dict[str, Any] | None:
-    """Tenta extrair modelo semântico completo (tabelas, colunas, relações, DAX) de um .pbix usando pbixray."""
+    """Extrai modelo semântico completo de um .pbix binário (VertiPaq) via pbixray:
+    tabelas, colunas, colunas calculadas DAX, tabelas calculadas DAX, medidas DAX,
+    relacionamentos, Power Query (M) e regras de segurança RLS."""
     if importlib.util.find_spec("pbixray") is None:
         return None
+    model = None
     try:
         from pbixray import PBIXRay  # type: ignore
 
         model = PBIXRay(str(pbix_path))
         tables_dict: dict[str, dict[str, Any]] = {}
 
-        # Schema (colunas por tabela)
+        # 1. Schema (colunas físicas por tabela)
         schema_df = getattr(model, "schema", None)
         if schema_df is not None and len(schema_df) > 0:
             for row in schema_df.to_dict("records"):
@@ -289,22 +292,62 @@ def _try_pbixray_extract(pbix_path: Path) -> dict[str, Any] | None:
                 cname = str(row.get("ColumnName") or row.get("Column") or "")
                 dtype = str(row.get("PandasDataType") or row.get("DataType") or "string")
                 t_entry = tables_dict.setdefault(tname, {"name": tname, "columns": [], "measures": []})
-                if cname:
+                if cname and not any(c["name"] == cname for c in t_entry["columns"]):
                     t_entry["columns"].append({"name": cname, "dataType": dtype})
 
-        # Medidas DAX
+        # 2. Colunas Calculadas DAX (dax_columns)
+        calc_cols_df = getattr(model, "dax_columns", None)
+        calc_cols_count = 0
+        if calc_cols_df is not None and len(calc_cols_df) > 0:
+            for row in calc_cols_df.to_dict("records"):
+                tname = str(row.get("TableName") or "Model")
+                cname = str(row.get("ColumnName") or "")
+                expr = str(row.get("Expression") or "")
+                if not cname:
+                    continue
+                calc_cols_count += 1
+                t_entry = tables_dict.setdefault(tname, {"name": tname, "columns": [], "measures": []})
+                existing = next((c for c in t_entry["columns"] if c["name"] == cname), None)
+                if existing:
+                    existing["expression"] = expr
+                    existing["isCalculated"] = True
+                else:
+                    t_entry["columns"].append({"name": cname, "dataType": "string", "expression": expr, "isCalculated": True})
+
+        # 3. Tabelas Calculadas DAX (dax_tables)
+        calc_tbls_df = getattr(model, "dax_tables", None)
+        calc_tbls_count = 0
+        if calc_tbls_df is not None and len(calc_tbls_df) > 0:
+            for row in calc_tbls_df.to_dict("records"):
+                tname = str(row.get("TableName") or "")
+                expr = str(row.get("Expression") or "")
+                if not tname:
+                    continue
+                calc_tbls_count += 1
+                t_entry = tables_dict.setdefault(tname, {"name": tname, "columns": [], "measures": []})
+                t_entry["calculatedExpression"] = expr
+
+        # 4. Medidas DAX (dax_measures)
         measures_df = getattr(model, "dax_measures", None)
         if measures_df is not None and len(measures_df) > 0:
             for row in measures_df.to_dict("records"):
                 tname = str(row.get("TableName") or "Measures")
                 mname = str(row.get("Name") or "")
                 expr = str(row.get("Expression") or "0")
-                fmt = str(row.get("DisplayFolder") or "")
+                display_folder = str(row.get("DisplayFolder") or "").strip()
+                description = str(row.get("Description") or "").strip()
+                fmt = str(row.get("FormatString") or "").strip()
                 t_entry = tables_dict.setdefault(tname, {"name": tname, "columns": [], "measures": []})
                 if mname:
-                    t_entry["measures"].append({"name": mname, "expression": expr, "formatString": row.get("FormatString") or ""})
+                    t_entry["measures"].append({
+                        "name": mname,
+                        "expression": expr,
+                        "formatString": fmt,
+                        "displayFolder": display_folder,
+                        "description": description,
+                    })
 
-        # Relacionamentos
+        # 5. Relacionamentos
         rels: list[dict[str, Any]] = []
         rel_df = getattr(model, "relationships", None)
         if rel_df is not None and len(rel_df) > 0:
@@ -318,12 +361,88 @@ def _try_pbixray_extract(pbix_path: Path) -> dict[str, Any] | None:
                     "isActive": bool(row.get("IsActive", True)),
                 })
 
+        # 6. Power Query (M) diretamente do SQLite interno
+        pq_queries: list[dict[str, str]] = []
+        pq_df = getattr(model, "power_query", None)
+        if pq_df is not None and len(pq_df) > 0:
+            for row in pq_df.to_dict("records"):
+                tname = str(row.get("TableName") or "")
+                expr = str(row.get("Expression") or "")
+                if tname and expr:
+                    pq_queries.append({"name": tname, "m_expression": expr[:4000]})
+
+        # 7. Row-Level Security (RLS)
+        rls_roles: list[dict[str, Any]] = []
+        rls_df = getattr(model, "rls", None)
+        if rls_df is not None and len(rls_df) > 0:
+            by_role: dict[str, dict[str, Any]] = {}
+            for row in rls_df.to_dict("records"):
+                rname = str(row.get("RoleName") or "")
+                if not rname:
+                    continue
+                role_entry = by_role.setdefault(rname, {
+                    "name": rname,
+                    "description": str(row.get("RoleDescription") or ""),
+                    "tablePermissions": [],
+                })
+                role_entry["tablePermissions"].append({
+                    "table": str(row.get("TableName") or ""),
+                    "filterExpression": str(row.get("FilterExpression") or ""),
+                })
+            rls_roles = list(by_role.values())
+
         return {
             "tables": list(tables_dict.values()),
             "relationships": rels,
+            "power_query": pq_queries,
+            "roles": rls_roles,
+            "calculated_columns_count": calc_cols_count,
+            "calculated_tables_count": calc_tbls_count,
         }
     except Exception:
         return None
+    finally:
+        if model is not None and hasattr(model, "close"):
+            try:
+                model.close()
+            except Exception:
+                pass
+
+
+def get_engine_capabilities() -> dict[str, Any]:
+    """Retorna matriz completa de capacidades de extração e validação Power BI ativas no ambiente."""
+    pbixray_installed = importlib.util.find_spec("pbixray") is not None
+    pbixray_version = None
+    if pbixray_installed:
+        try:
+            import importlib.metadata as _im
+            pbixray_version = _im.version("pbixray")
+        except Exception:
+            pbixray_version = "installed"
+    return {
+        "ok": True,
+        "pbixray_installed": pbixray_installed,
+        "pbixray_version": pbixray_version,
+        "supported_inputs": {
+            "pbip_tmdl_pbir": {"enabled": True, "lossless": True, "edit_in_place": True},
+            "pbit_template": {"enabled": True, "lossless": True, "edit_in_place": True, "extracts": ["tables", "columns", "dax_measures", "relationships", "power_query_m", "rls", "theme", "filter_context", "layout_xywh"]},
+            "pbix_binary": {
+                "enabled": True,
+                "full_vertipaq_dax": pbixray_installed,
+                "extracts": ["tables", "columns", "dax_measures", "dax_columns", "dax_tables", "relationships", "power_query_m", "rls", "theme", "filter_context", "layout_xywh"]
+                if pbixray_installed
+                else ["layout_xywh", "power_query_m", "theme", "filter_context", "referenced_measures_stub"],
+                "output_formats": ["pbip_tmdl_zip", "pbit", "html_4_templates", "react_4_templates"],
+            },
+        },
+        "validation_engines": {
+            "tmdl_pbir_strict_gate": True,
+            "regression_suite_r1_r6": True,
+            "layout_lock_zero_drift": True,
+            "dax_homologator_ssas_xmla_readonly": True,
+            "reconciliation_5way_with_genie": True,
+        },
+    }
 
 
 def _write_pbip_from_ir(
@@ -333,6 +452,7 @@ def _write_pbip_from_ir(
     relationships: list[dict[str, Any]],
     pages: list[dict[str, Any]],
     m_queries: list[dict[str, str]] | None = None,
+    roles: list[dict[str, Any]] | None = None,
 ) -> Path:
     """Materializa uma pasta PBIP oficial completa (TMDL + PBIR 2.15.0) a partir da IR normalizada."""
     if out_dir.exists():
@@ -380,14 +500,22 @@ def _write_pbip_from_ir(
         for col in tbl.get("columns", []):
             cname = col["name"]
             dtype = col.get("dataType", "string")
-            lines += [
-                "",
-                f"\tcolumn {_tmdl_quote(cname)}",
-                f"\t\tdataType: {dtype}",
-                f"\t\tlineageTag: {uuid.uuid4()}",
-                "\t\tsummarizeBy: none",
-                f"\t\tsourceColumn: {cname}",
-            ]
+            if col.get("isCalculated") and col.get("expression"):
+                expr_lines = _format_dax(col["expression"]).splitlines() or ["BLANK()"]
+                if len(expr_lines) == 1:
+                    lines += ["", f"\tcolumn {_tmdl_quote(cname)} = {expr_lines[0]}"]
+                else:
+                    lines += ["", f"\tcolumn {_tmdl_quote(cname)} =", *[f"\t\t{ln}" for ln in expr_lines]]
+                lines += [f"\t\tdataType: {dtype}", f"\t\tlineageTag: {uuid.uuid4()}", "\t\tsummarizeBy: none"]
+            else:
+                lines += [
+                    "",
+                    f"\tcolumn {_tmdl_quote(cname)}",
+                    f"\t\tdataType: {dtype}",
+                    f"\t\tlineageTag: {uuid.uuid4()}",
+                    "\t\tsummarizeBy: none",
+                    f"\t\tsourceColumn: {cname}",
+                ]
         for meas in tbl.get("measures", []):
             mname = meas["name"]
             expr_lines = _format_dax(meas.get("expression", "0")).splitlines() or ["0"]
@@ -400,18 +528,43 @@ def _write_pbip_from_ir(
                 lines.extend(f"\t\t{ln}" for ln in expr_lines)
             if meas.get("formatString"):
                 lines.append(f"\t\tformatString: {meas['formatString']}")
+            if meas.get("displayFolder"):
+                lines.append(f"\t\tdisplayFolder: {meas['displayFolder']}")
             lines.append(f"\t\tlineageTag: {uuid.uuid4()}")
 
-        # Partition (Power Query M real ou stub limpo)
-        m_expr = m_map.get(tname) or f"let\n\t\t\tSource = #table({{}}, {{}})\n\t\tin\n\t\t\tSource"
-        lines += [
-            "",
-            f"\tpartition {_tmdl_quote(tname)} = m",
-            "\t\tmode: import",
-            "\t\tsource =",
-            *[f"\t\t\t{ln}" for ln in m_expr.splitlines()],
-        ]
+        # Partition (Tabela Calculada DAX, Power Query M real ou stub limpo)
+        if tbl.get("calculatedExpression"):
+            calc_lines = _format_dax(tbl["calculatedExpression"]).splitlines() or ["DATATABLE()"]
+            lines += [
+                "",
+                f"\tpartition {_tmdl_quote(tname)} = calculated",
+                "\t\tmode: import",
+                "\t\tsource =",
+                *[f"\t\t\t{ln}" for ln in calc_lines],
+            ]
+        else:
+            m_expr = m_map.get(tname) or f"let\n\t\t\tSource = #table({{}}, {{}})\n\t\tin\n\t\t\tSource"
+            lines += [
+                "",
+                f"\tpartition {_tmdl_quote(tname)} = m",
+                "\t\tmode: import",
+                "\t\tsource =",
+                *[f"\t\t\t{ln}" for ln in m_expr.splitlines()],
+            ]
         (tbl_dir / f"{_safe_filename(tname)}.tmdl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    if roles:
+        roles_dir = def_dir / "roles"
+        roles_dir.mkdir(parents=True, exist_ok=True)
+        for role in roles:
+            rname = role.get("name") or "Role"
+            rlines = [f"role {_tmdl_quote(rname)}", "\tmodelPermission: read", ""]
+            for tp in role.get("tablePermissions", []):
+                tbl_n = tp.get("table") or ""
+                flt = tp.get("filterExpression") or ""
+                if tbl_n and flt:
+                    rlines.append(f"\ttablePermission {_tmdl_quote(tbl_n)} = {flt}")
+            (roles_dir / f"{_safe_filename(rname)}.tmdl").write_text("\n".join(rlines) + "\n", encoding="utf-8")
 
     if relationships:
         rel_lines: list[str] = []
@@ -529,6 +682,9 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
     extraction_mode = "unknown"
     tables: list[dict[str, Any]] = []
     relationships: list[dict[str, Any]] = []
+    roles: list[dict[str, Any]] = []
+    calculated_columns_count = 0
+    calculated_tables_count = 0
     pages: list[dict[str, Any]] = []
     m_queries: list[dict[str, str]] = []
     notes: list[str] = []
@@ -552,28 +708,58 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
             for t in model.get("tables", []):
                 if t.get("name", "").startswith(("LocalDateTable_", "DateTableTemplate_")):
                     continue
-                tables.append({
+                cols_out = []
+                for c in t.get("columns", []):
+                    c_entry: dict[str, Any] = {"name": c["name"], "dataType": c.get("dataType", "string")}
+                    if c.get("type") == "calculated" and c.get("expression"):
+                        c_entry["isCalculated"] = True
+                        c_entry["expression"] = _format_dax(c.get("expression"))
+                        calculated_columns_count += 1
+                    cols_out.append(c_entry)
+                t_out: dict[str, Any] = {
                     "name": t["name"],
-                    "columns": [{"name": c["name"], "dataType": c.get("dataType", "string")} for c in t.get("columns", [])],
+                    "columns": cols_out,
                     "measures": [
                         {
                             "name": m["name"],
                             "expression": _format_dax(m.get("expression", "0")),
                             "formatString": m.get("formatString", ""),
+                            "displayFolder": m.get("displayFolder", ""),
                         }
                         for m in t.get("measures", [])
                     ],
-                })
+                }
+                for part in t.get("partitions", []):
+                    src = part.get("source", {})
+                    if src.get("type") == "calculated" and src.get("expression"):
+                        t_out["calculatedExpression"] = _format_dax(src.get("expression"))
+                        calculated_tables_count += 1
+                tables.append(t_out)
             relationships = model.get("relationships", [])
+            for r in model.get("roles", []):
+                roles.append({
+                    "name": r.get("name", "Role"),
+                    "tablePermissions": [
+                        {"table": tp.get("name", ""), "filterExpression": _format_dax(tp.get("filterExpression", ""))}
+                        for tp in r.get("tablePermissions", [])
+                    ],
+                })
             notes.append("TMDL extraído com 100% de fidelidade a partir do DataModelSchema do .pbit.")
         elif "DataModel" in names or ext == ".pbix":
-            # .pbix: tenta pbixray para DAX/TMDL completo; fallback honesto para Layout + DataMashup
+            # .pbix: tenta pbixray para DAX/TMDL/RLS/M completo; fallback honesto para Layout + DataMashup
             pbix_ir = _try_pbixray_extract(input_path)
             if pbix_ir and pbix_ir.get("tables"):
                 extraction_mode = "pbix-pbixray-full-tmdl"
                 tables = pbix_ir["tables"]
                 relationships = pbix_ir.get("relationships", [])
-                notes.append("TMDL extraído diretamente do DataModel VertiPaq do .pbix via pbixray (tabelas, colunas, relacionamentos e fórmulas DAX).")
+                roles = pbix_ir.get("roles", [])
+                calculated_columns_count = int(pbix_ir.get("calculated_columns_count", 0))
+                calculated_tables_count = int(pbix_ir.get("calculated_tables_count", 0))
+                existing_m = {q["name"] for q in m_queries}
+                for pq in pbix_ir.get("power_query", []):
+                    if pq["name"] not in existing_m:
+                        m_queries.append(pq)
+                notes.append("TMDL completo extraído diretamente do DataModel VertiPaq do .pbix via pbixray (tabelas, colunas, colunas/tabelas calculadas, fórmulas DAX, relacionamentos, Power Query M e RLS).")
             else:
                 extraction_mode = "pbix-layout-and-mashup-tmdl"
                 # Reconstrói tabelas, colunas e medidas referenciadas no Layout + queries M
@@ -628,6 +814,7 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
                 relationships,
                 pages,
                 m_queries=m_queries,
+                roles=roles,
             )
             tmdl_files_generated = sorted(p.relative_to(pbip_dir).as_posix() for p in pbip_dir.rglob("*.tmdl"))
             _zip_directory(pbip_dir, out_zip)
@@ -641,8 +828,11 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
         "counts": {
             "tables": len(tables),
             "columns": sum(len(t.get("columns", [])) for t in tables),
+            "calculated_columns": calculated_columns_count,
+            "calculated_tables": calculated_tables_count,
             "measures": sum(len(t.get("measures", [])) for t in tables),
             "relationships": len(relationships),
+            "rls_roles": len(roles),
             "pages": len(pages),
             "visuals": sum(len(p.get("visuals", [])) for p in pages),
             "power_query_m": len(m_queries),
@@ -1522,8 +1712,12 @@ def main() -> int:
     p_tpl.add_argument("--ground-truth-json", default=None, help="Opcional: JSON real exportado do SSAS/XMLA/Databricks")
     p_tpl.add_argument("--out", default=None)
 
+    sub.add_parser("capabilities", help="Lista todas as capacidades ativas de extração (.pbix/.pbit/.pbip) e validação")
+
     args = parser.parse_args()
-    if args.cmd == "extract-tmdl":
+    if args.cmd == "capabilities":
+        out = get_engine_capabilities()
+    elif args.cmd == "extract-tmdl":
         out = extract_universal_to_tmdl(Path(args.input), Path(args.out_zip) if args.out_zip else None, anonymize=args.anonymize)
     elif args.cmd == "create-from-scratch":
         spec = json.loads(args.spec_json)
