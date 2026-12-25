@@ -22,7 +22,7 @@ docker compose up portal
 ```bash
 # Deploy / redeploy self-contained em 1 comando (targets: dev, hml, prod)
 bash apps/factory_portal/deploy-databricks-app.sh dev dbx-workshop
-# Ambiente ao vivo (dbx-workshop): https://fabrica-dge-portal-dev-7474645927052439.aws.databricksapps.com
+# Ambiente ao vivo (dbx-workshop): https://fabrica-dge-portal-dev-<workspace-id>.aws.databricksapps.com
 ```
 
 ### Opção D — Windows Corporativo (1-clique sem permissão de Admin)

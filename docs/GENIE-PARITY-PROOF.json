@@ -6,13 +6,13 @@
   "endpoints_verified": [
     "1. Power BI PBIP/TMDL (bi/orders_executive_rebuilt)",
     "2. Databricks Unity Catalog Metric View (main.orders_medallion_dev.orders_executive_metrics)",
-    "3. Databricks Genie Space Ao Vivo (01f1fedb17aa127bbec913882df6b7d7)",
+    "3. Databricks Genie Space Ao Vivo (<GENIE_SPACE_ID>)",
     "4. React Databricks App & Portal API (apps/orders_bi_app + apps/factory_portal)",
     "5. HTML Dashboard & Positioned Canvas Mirror"
   ],
   "genie_space": {
-    "space_id": "01f1fedb17aa127bbec913882df6b7d7",
-    "space_url": "https://dbc-15c48c79-7aa2.cloud.databricks.com/genie/rooms/01f1fedb17aa127bbec913882df6b7d7",
+    "space_id": "<GENIE_SPACE_ID>",
+    "space_url": "https://<workspace-host>.cloud.databricks.com/genie/rooms/<GENIE_SPACE_ID>",
     "conversation_id": "01f200a5dc921ec6a63866ed285ae706",
     "message_id": "01f200a5dca81010a5ef4ea0dafb15da",
     "statement_id": "01f200a5-ddad-1d05-b33d-970ae920d790"

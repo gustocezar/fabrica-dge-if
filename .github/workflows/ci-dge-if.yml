@@ -97,11 +97,12 @@ jobs:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+          DATABRICKS_WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
         run: |
-          python scripts/resolve-target-config.py --repo-root . --target dev >/dev/null
+          python scripts/resolve-target-config.py --repo-root . --target dev --warehouse-id "${DATABRICKS_WAREHOUSE_ID:-ci-dev-placeholder}" >/dev/null
           if [ -n "${DATABRICKS_HOST:-}" ]; then
             curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
-            databricks bundle validate --strict --target dev
+            databricks bundle validate --strict --target dev --var "warehouse_id=${DATABRICKS_WAREHOUSE_ID:-ci-dev-placeholder}"
           else
             echo "DATABRICKS_HOST secret not configured; offline target parametrization verified."
           fi

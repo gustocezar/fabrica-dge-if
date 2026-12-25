@@ -111,7 +111,7 @@ Observed evidence: L1
 
 Result: PASS
 
-Evidence: `databricks bundle validate --strict --target dev` retornou `Validation OK!` no workspace `dbx-workshop` (`gustocezar@gmail.com`) com 0 erros e 0 warnings após remoção da propriedade depreciada `development: true`.
+Evidence: `databricks bundle validate --strict --target dev` retornou `Validation OK!` no workspace `dbx-workshop` (`owner@example.com`) com 0 erros e 0 warnings após remoção da propriedade depreciada `development: true`.
 
 ### AC02 — Deduplicação idempotente, quarentena e hash SHA-256 de PII na Silver
 

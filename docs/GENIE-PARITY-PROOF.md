@@ -2,7 +2,7 @@
 
 - **Status:** `✅ 5-WAY PARITY PASS`
 - **Validado em:** `2026-12-25T20:58:09.125136+00:00`
-- **Genie Space ID:** `01f1fedb17aa127bbec913882df6b7d7` ([Abrir no Databricks](https://dbc-15c48c79-7aa2.cloud.databricks.com/genie/rooms/01f1fedb17aa127bbec913882df6b7d7))
+- **Genie Space ID:** `<GENIE_SPACE_ID>` ([Abrir no Databricks](https://<workspace-host>.cloud.databricks.com/genie/rooms/<GENIE_SPACE_ID>))
 - **Conversation ID:** `01f200a5dc921ec6a63866ed285ae706` · **Statement ID:** `01f200a5-ddad-1d05-b33d-970ae920d790`
 - **Total de comparações 5 Pontas:** `112` (`103` 4-way + `9` Genie ao vivo) · **Diferença máxima Genie:** `0.003878%`
 

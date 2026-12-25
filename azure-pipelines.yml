@@ -143,7 +143,7 @@ stages:
         steps:
           - script: |
               curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
-              databricks bundle validate --strict --target dev
+              databricks bundle validate --strict --target dev --var "warehouse_id=$(DATABRICKS_WAREHOUSE_ID)"
             displayName: "L1 — Databricks Bundle Validate (--strict)"
             env:
               DATABRICKS_HOST: $(DATABRICKS_HOST)

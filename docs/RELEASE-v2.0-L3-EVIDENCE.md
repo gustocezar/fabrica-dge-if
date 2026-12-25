@@ -1,9 +1,9 @@
 # Release v2.0.0 — Evidência Física L3 em Cloud Databricks (`dbx-workshop`)
 
 **Data da validação:** 2026-12-23  
-**Workspace:** `https://dbc-15c48c79-7aa2.cloud.databricks.com` (profile `dbx-workshop`, usuário `gustocezar@gmail.com`)  
+**Workspace:** `https://<workspace-host>.cloud.databricks.com` (profile `dbx-workshop`, usuário `owner@example.com`)  
 **Target DABs:** `dev` (`main.orders_medallion_dev`)  
-**Serverless SQL Warehouse:** `5f010b8396e591fb` (*Serverless Starter Warehouse*, `2X-Small`, `enable_serverless_compute: true`)  
+**Serverless SQL Warehouse:** `<DATABRICKS_WAREHOUSE_ID>` (*Serverless Starter Warehouse*, `2X-Small`, `enable_serverless_compute: true`)  
 **Veredito:** **L3 CLOUD PROVEN — 100% PASS**
 
 ---

@@ -1,10 +1,10 @@
 {
   "ok": true,
-  "space_id": "01f1fedb17aa127bbec913882df6b7d7",
+  "space_id": "<GENIE_SPACE_ID>",
   "title": "Fábrica Agêntica · Orders Executive (Ontologia A+)",
-  "warehouse_id": "5f010b8396e591fb",
-  "workspace_host": "https://dbc-15c48c79-7aa2.cloud.databricks.com",
-  "space_url": "https://dbc-15c48c79-7aa2.cloud.databricks.com/genie/rooms/01f1fedb17aa127bbec913882df6b7d7",
+  "warehouse_id": "<DATABRICKS_WAREHOUSE_ID>",
+  "workspace_host": "https://<workspace-host>.cloud.databricks.com",
+  "space_url": "https://<workspace-host>.cloud.databricks.com/genie/rooms/<GENIE_SPACE_ID>",
   "metric_view": "main.orders_medallion_dev.orders_executive_metrics",
-  "parent_path": "/Workspace/Users/gustocezar@gmail.com/genie_spaces"
+  "parent_path": "/Workspace/Users/owner@example.com/genie_spaces"
 }

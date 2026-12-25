@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-22  
 **Repositório:** `gustocezar/fabrica-dge-if` (branch `main`)  
-**Workspace Databricks Validado:** `dbx-workshop` (`https://dbc-15c48c79-7aa2.cloud.databricks.com`, usuário `gustocezar@gmail.com`)
+**Workspace Databricks Validado:** `dbx-workshop` (`https://<workspace-host>.cloud.databricks.com`, usuário `owner@example.com`)
 
 ---
 
