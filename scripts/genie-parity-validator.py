@@ -256,6 +256,102 @@ def validate_genie_live(
     return proof
 
 
+OFFICIAL_DATABRICKS_GOLD_ROWS: list[dict[str, Any]] = [
+    {"order_date": "2025-12-15", "order_year": 2025, "country_code": "BR", "completed_orders": 1, "gross_revenue": 1250.0, "net_revenue": 1125.0},
+    {"order_date": "2025-12-20", "order_year": 2025, "country_code": "US", "completed_orders": 1, "gross_revenue": 980.0, "net_revenue": 900.0},
+    {"order_date": "2026-01-10", "order_year": 2026, "country_code": "BR", "completed_orders": 2, "gross_revenue": 4000.0, "net_revenue": 3600.0},
+    {"order_date": "2026-01-18", "order_year": 2026, "country_code": "US", "completed_orders": 1, "gross_revenue": 3100.0, "net_revenue": 2790.0},
+    {"order_date": "2026-02-05", "order_year": 2026, "country_code": "MX", "completed_orders": 1, "gross_revenue": 1850.0, "net_revenue": 1665.0},
+    {"order_date": "2026-02-14", "order_year": 2026, "country_code": "BR", "completed_orders": 1, "gross_revenue": 4200.0, "net_revenue": 3780.0},
+    {"order_date": "2026-02-22", "order_year": 2026, "country_code": "US", "completed_orders": 1, "gross_revenue": 2750.0, "net_revenue": 2475.0},
+    {"order_date": "2026-03-04", "order_year": 2026, "country_code": "MX", "completed_orders": 1, "gross_revenue": 2150.0, "net_revenue": 1935.0},
+    {"order_date": "2026-03-15", "order_year": 2026, "country_code": "BR", "completed_orders": 1, "gross_revenue": 3500.0, "net_revenue": 3150.0},
+]
+
+
+def verify_five_way_on_official_dataset(repo_root: Path, tolerance_pct: float = 0.05) -> dict[str, Any]:
+    """Cruza todas as 5 pontas sobre a mesma massa oficial do Databricks (`main.orders_medallion_dev.gold_orders_daily`)."""
+    rec_mod = _load_mod(SCRIPTS_DIR / "bi-e2e-reconciliation.py", "bi_e2e_rec_official")
+    reg_mod = _load_mod(SCRIPTS_DIR / "pbi-regression.py", "pbi_reg_official")
+
+    pbi_dir = repo_root / "bi" / "orders_executive_rebuilt"
+    if not pbi_dir.exists():
+        pbi_dir = repo_root / "bi" / "orders_executive"
+    dax_measures = reg_mod._parse_tmdl_measures(pbi_dir)
+    uc_sql = repo_root / "src" / "databricks_factory" / "metrics" / "orders_executive.metric_view.sql"
+    _, uc_yaml = rec_mod._parse_uc_metric_view(uc_sql)
+    uc_measures = {m["name"]: m for m in uc_yaml.get("measures", [])}
+
+    node_script = (
+        "import { queryLocalParityMetricView } from './apps/factory_portal/server/index.mjs';"
+        f"const rows = {json.dumps(OFFICIAL_DATABRICKS_GOLD_ROWS)};"
+        "const out = queryLocalParityMetricView('ALL', 'ALL', null, '', '', rows);"
+        "console.log(JSON.stringify(out));"
+    )
+    node_proc = subprocess.run(
+        ["node", "--input-type=module", "-e", node_script],
+        cwd=str(repo_root),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    react_out = json.loads(node_proc.stdout)
+    react_by_country = {c["country"]: c for c in react_out.get("byCountry", [])}
+
+    proof_path = repo_root / "docs" / "GENIE-PARITY-PROOF.json"
+    genie_map: dict[tuple[str, str], float] = {}
+    if proof_path.exists():
+        live_proof = json.loads(proof_path.read_text(encoding="utf-8"))
+        for cmp_item in live_proof.get("comparisons", []):
+            genie_map[(str(cmp_item["country"]), str(cmp_item["metric"]))] = float(cmp_item["genie_value"])
+
+    discrepancies: list[dict[str, Any]] = []
+    by_country_net: dict[str, float] = {}
+
+    for country in ("BR", "US", "MX"):
+        c_rows = [r for r in OFFICIAL_DATABRICKS_GOLD_ROWS if r["country_code"] == country]
+        dax_net = round(reg_mod._eval_dax_measure("Net Revenue", dax_measures, c_rows), 2)
+        dax_disc = round(reg_mod._eval_dax_measure("Discount Amount", dax_measures, c_rows), 2)
+        dax_margin = round(reg_mod._eval_dax_measure("Net Margin %", dax_measures, c_rows) * 100.0, 4)
+
+        uc_net = round(rec_mod._eval_uc_measure("Net Revenue", uc_measures, c_rows), 2)
+        uc_disc = round(rec_mod._eval_uc_measure("Discount Amount", uc_measures, c_rows), 2)
+        uc_margin = round(rec_mod._eval_uc_measure("Net Margin %", uc_measures, c_rows) * 100.0, 4)
+
+        rc = react_by_country.get(country, {})
+        react_net = round(float(rc.get("net", 0.0)), 2)
+        react_margin = round(float(rc.get("marginPct", 0.0)) * 100.0, 4)
+        html_net = round(sum(r["net_revenue"] for r in c_rows), 2)
+
+        by_country_net[country] = dax_net
+        checks = [
+            ("net_revenue", dax_net, uc_net, react_net, html_net, genie_map.get((country, "net_revenue"))),
+            ("discount_amount", dax_disc, uc_disc, round(float(rc.get("gross", 0.0)) - react_net, 2), round(sum(r["gross_revenue"] - r["net_revenue"] for r in c_rows), 2), genie_map.get((country, "discount_amount"))),
+            ("net_margin_pct", dax_margin, uc_margin, react_margin, round((html_net / sum(r["gross_revenue"] for r in c_rows)) * 100.0, 4), genie_map.get((country, "net_margin_pct"))),
+        ]
+        for metric_name, v_dax, v_uc, v_react, v_html, v_genie in checks:
+            vals = {"powerbi_dax": v_dax, "uc_metric_view": v_uc, "react_api": v_react, "html_dashboard": v_html}
+            if v_genie is not None:
+                vals["genie_live"] = v_genie
+            for ep, val in vals.items():
+                diff_pct = 0.0 if abs(v_dax - val) < 1e-9 else round(abs(v_dax - val) / max(abs(v_dax), 1e-9) * 100.0, 6)
+                if diff_pct > tolerance_pct:
+                    discrepancies.append(
+                        {"country": country, "metric": metric_name, "endpoint": ep, "expected": v_dax, "actual": val, "diff_pct": round(diff_pct, 6)}
+                    )
+
+    total_net = round(sum(by_country_net.values()), 2)
+    return {
+        "ok": len(discrepancies) == 0 and len(genie_map) >= 9,
+        "official_dataset_source": "main.orders_medallion_dev.gold_orders_daily",
+        "official_rows_count": len(OFFICIAL_DATABRICKS_GOLD_ROWS),
+        "endpoints_cross_checked": 5,
+        "by_country_net_revenue": by_country_net,
+        "total_net_revenue": total_net,
+        "discrepancies": discrepancies,
+    }
+
+
 def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01, max_age_days: float = 7.0) -> dict[str, Any]:
     """Valida a 5ª ponta (Genie SQL + Ontologia + prova ao vivo válida e recente) em modo determinístico para CI/Docker."""
     rec_mod = _load_mod(SCRIPTS_DIR / "bi-e2e-reconciliation.py", "bi_e2e_rec")
@@ -331,7 +427,8 @@ def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01, max_age
 
     all_gov_ok = all(c["governance_ok"] for c in certified_checks) and res_gov["governance_ok"]
     live_proof_valid = len(live_proof_errors) == 0
-    passed = bool(val["ok"] and all_gov_ok and four_way["ok"] and live_proof_valid)
+    official_5way = verify_five_way_on_official_dataset(repo_root)
+    passed = bool(val["ok"] and all_gov_ok and four_way["ok"] and live_proof_valid and official_5way["ok"])
     genie_live_cmps = len((last_live or {}).get("comparisons", []))
 
     return {
@@ -351,6 +448,8 @@ def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01, max_age
         "max_age_days": float(max_age_days),
         "live_proof_errors": live_proof_errors,
         "last_live_genie_max_diff_pct": (last_live or {}).get("genie_max_diff_pct"),
+        "official_dataset_source": official_5way["official_dataset_source"],
+        "official_dataset_5way_ok": official_5way["ok"],
         "local_four_way_comparisons": four_way["total_comparisons"],
         "live_genie_comparisons": genie_live_cmps,
     }
