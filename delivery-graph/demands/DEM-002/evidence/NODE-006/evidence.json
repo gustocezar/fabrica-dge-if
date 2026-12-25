@@ -15,6 +15,23 @@
       ],
       "exit_code": 0,
       "created_at": "2026-12-23T03:53:22.269Z"
+    },
+    {
+      "id": "EVD-002",
+      "kind": "command",
+      "summary": "pytest tests/test_dem002_metric_view_and_app.py tests/test_item2_metric_parity_mutations.py passed (5 passed)",
+      "satisfies": "metric_parity.py + pytest",
+      "artifact": "artifacts/EVD-002-command.json",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_dem002_metric_view_and_app.py",
+        "tests/test_item2_metric_parity_mutations.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-25T22:36:00.000Z"
     }
   ]
 }
