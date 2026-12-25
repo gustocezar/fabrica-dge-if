@@ -25,6 +25,9 @@ stages:
       - job: QualityAndGovernanceGate
         displayName: "DGE, Spec, Archflow, Power BI, Pytest, DQ, FinOps & Secrets"
         steps:
+          - checkout: self
+            fetchDepth: 0
+
           - task: UsePythonVersion@0
             displayName: "Setup Python $(PYTHON_VERSION)"
             inputs:
@@ -97,8 +100,11 @@ stages:
             displayName: "FinOps — Validate Serverless & Cost Guardrails"
 
           - script: |
-              bash .github/hooks/secrets-scanner/scan-secrets.sh
-            displayName: "Security — Scan for Hardcoded Secrets"
+              GITLEAKS_VERSION=8.30.1
+              curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
+              sudo tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
+              gitleaks git --redact --verbose --exit-code 1 .
+            displayName: "Security — Gitleaks Full History Secrets Gate (v8.30.1)"
 
           - script: |
               npx dge sync ado \
