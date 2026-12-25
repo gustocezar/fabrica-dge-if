@@ -248,16 +248,16 @@ def validate_genie_live(
         "tolerance_pct": tolerance_pct,
         "comparisons": comparisons,
         "discrepancies": discrepancies,
-        "four_way_total_comparisons": four_way["total_comparisons"],
-        "five_way_total_comparisons": four_way["total_comparisons"] + len(comparisons),
+        "local_four_way_comparisons": four_way["total_comparisons"],
+        "live_genie_comparisons": len(comparisons),
     }
 
     _write_proof_artifacts(repo_root, proof)
     return proof
 
 
-def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01) -> dict[str, Any]:
-    """Valida a 5ª ponta (Genie SQL + Ontologia + Paridade 5 Pontas) em modo determinístico para CI/Docker."""
+def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01, max_age_days: float = 7.0) -> dict[str, Any]:
+    """Valida a 5ª ponta (Genie SQL + Ontologia + prova ao vivo válida e recente) em modo determinístico para CI/Docker."""
     rec_mod = _load_mod(SCRIPTS_DIR / "bi-e2e-reconciliation.py", "bi_e2e_rec")
 
     val_proc = subprocess.run(
@@ -287,13 +287,51 @@ def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01) -> dict
     resolved = json.loads(res_proc.stdout)
     res_gov = _check_genie_sql_governance(resolved["governed_sql"], metric_view)
 
-    # Executa 4 pontas + inclui evidência live mais recente se presente
+    # Executa 4 pontas locais + valida estritamente a evidência live (ausente, reprovada ou vencida -> REPROVA)
     four_way = rec_mod.run_four_way_reconciliation(repo_root)
     live_proof_path = repo_root / "docs" / "GENIE-PARITY-PROOF.json"
-    last_live = json.loads(live_proof_path.read_text(encoding="utf-8")) if live_proof_path.exists() else None
+    live_proof_errors: list[str] = []
+    last_live: dict[str, Any] | None = None
+    live_proof_age_days: float | None = None
+    live_proof_status = "VALID"
+
+    if not live_proof_path.exists():
+        live_proof_status = "MISSING"
+        live_proof_errors.append(f"Prova ao vivo ausente: {live_proof_path.name} não encontrado.")
+    else:
+        try:
+            last_live = json.loads(live_proof_path.read_text(encoding="utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            live_proof_status = "INVALID_JSON"
+            live_proof_errors.append(f"Erro ao ler {live_proof_path.name}: {exc}")
+
+    if last_live is not None:
+        if last_live.get("ok") is not True:
+            live_proof_status = "FAILED"
+            live_proof_errors.append("Prova ao vivo da Genie está reprovada (ok != true).")
+        validated_at_raw = last_live.get("validated_at")
+        if not validated_at_raw:
+            live_proof_status = "MISSING_TIMESTAMP"
+            live_proof_errors.append("Prova ao vivo sem campo validated_at.")
+        else:
+            try:
+                dt = datetime.fromisoformat(str(validated_at_raw).replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                age_sec = (datetime.now(timezone.utc) - dt).total_seconds()
+                live_proof_age_days = round(age_sec / 86400.0, 4)
+                if live_proof_age_days > float(max_age_days):
+                    live_proof_status = "EXPIRED"
+                    live_proof_errors.append(
+                        f"Prova ao vivo vencida ({live_proof_age_days:.2f} dias > limite de {max_age_days} dias)."
+                    )
+            except Exception as exc:  # noqa: BLE001
+                live_proof_status = "INVALID_TIMESTAMP"
+                live_proof_errors.append(f"Timestamp validated_at inválido ({validated_at_raw}): {exc}")
 
     all_gov_ok = all(c["governance_ok"] for c in certified_checks) and res_gov["governance_ok"]
-    passed = bool(val["ok"] and all_gov_ok and four_way["ok"])
+    live_proof_valid = len(live_proof_errors) == 0
+    passed = bool(val["ok"] and all_gov_ok and four_way["ok"] and live_proof_valid)
     genie_live_cmps = len((last_live or {}).get("comparisons", []))
 
     return {
@@ -307,10 +345,14 @@ def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01) -> dict
         "live_space_id": live_meta.get("space_id"),
         "live_space_url": live_meta.get("space_url"),
         "last_live_proof_ok": (last_live or {}).get("ok"),
-        "last_live_genie_comparisons": genie_live_cmps,
+        "live_proof_status": live_proof_status,
+        "live_proof_validated_at": (last_live or {}).get("validated_at"),
+        "live_proof_age_days": live_proof_age_days,
+        "max_age_days": float(max_age_days),
+        "live_proof_errors": live_proof_errors,
         "last_live_genie_max_diff_pct": (last_live or {}).get("genie_max_diff_pct"),
-        "four_way_total_comparisons": four_way["total_comparisons"],
-        "five_way_total_comparisons": four_way["total_comparisons"] + genie_live_cmps,
+        "local_four_way_comparisons": four_way["total_comparisons"],
+        "live_genie_comparisons": genie_live_cmps,
     }
 
 
@@ -329,7 +371,7 @@ def _write_proof_artifacts(repo_root: Path, proof: dict[str, Any]) -> None:
 - **Validado em:** `{proof['validated_at']}`
 - **Genie Space ID:** `{proof['genie_space']['space_id']}` ([Abrir no Databricks]({proof['genie_space']['space_url']}))
 - **Conversation ID:** `{proof['genie_space']['conversation_id']}` · **Statement ID:** `{proof['genie_space']['statement_id']}`
-- **Total de comparações 5 Pontas:** `{proof['five_way_total_comparisons']}` (`{proof['four_way_total_comparisons']}` 4-way + `{proof['genie_comparisons_count']}` Genie ao vivo) · **Diferença máxima Genie:** `{proof['genie_max_diff_pct']}%`
+- **Comparações (separadas, sem somar):** `{proof['local_four_way_comparisons']}` locais (4-way) | `{proof['live_genie_comparisons']}` ao vivo (Genie) · **Diferença máxima Genie:** `{proof['genie_max_diff_pct']}%`
 
 ## Pergunta em Português enviada à Genie
 > {proof['question_pt_br']}
@@ -354,6 +396,7 @@ def main() -> int:
     parser.add_argument("--live", action="store_true", help="Executa validação AO VIVO contra o Genie Space no Databricks")
     parser.add_argument("--profile", default="dbx-workshop")
     parser.add_argument("--tolerance-pct", type=float, default=0.05)
+    parser.add_argument("--max-age-days", type=float, default=7.0, help="Idade máxima (dias) aceita para docs/GENIE-PARITY-PROOF.json no modo offline (padrão: 7)")
     parser.add_argument("--question", default="Qual foi a receita líquida, desconto total e margem líquida por país?")
     args = parser.parse_args()
 
@@ -361,7 +404,7 @@ def main() -> int:
     if args.live:
         out = validate_genie_live(root, profile=args.profile, tolerance_pct=args.tolerance_pct, question=args.question)
     else:
-        out = validate_genie_offline(root, tolerance_pct=args.tolerance_pct)
+        out = validate_genie_offline(root, tolerance_pct=args.tolerance_pct, max_age_days=args.max_age_days)
     print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0 if out.get("ok") else 1
 
