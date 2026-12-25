@@ -1841,16 +1841,39 @@
         const qs = new URLSearchParams({ country, year, ...(dateStart ? { dateStart } : {}), ...(dateEnd ? { dateEnd } : {}) }).toString();
         const res = await fetch(`/api/metric-view/orders_executive?${qs}`);
         const d = await res.json();
-        const s = d.summary || {};
+        if (!res.ok || !d.summary) {
+          document.getElementById('liveKpis').innerHTML = `
+            <div style="grid-column:1/-1;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);border-radius:10px;padding:12px 14px;color:#fecaca;font-size:13px;">
+              <strong>⚠️ Databricks indisponível (HTTP ${res.status}):</strong> ${esc(d.message || 'Não foi possível consultar a Unity Catalog Metric View.')} Nenhum KPI de exemplo foi exibido como atual.
+            </div>
+          `;
+          document.getElementById('liveModeInfo').textContent = `Fonte: ${d.source || '—'} • Status: HTTP ${res.status} (${d.error || 'ERRO'})`;
+          return;
+        }
+        const s = d.summary;
+        const demoBanner = d.demoMode ? `
+          <div style="grid-column:1/-1;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);border-radius:10px;padding:10px 14px;color:#fde68a;font-size:12.5px;">
+            <strong>⚠️ MODO DEMONSTRAÇÃO LOCAL:</strong> ${esc(d.demoNotice || 'Exibindo dados sintéticos de exemplo sem conexão Databricks.')}
+          </div>
+        ` : '';
+        const parityInfo = d.parity
+          ? `Paridade: ${d.parity.passed ? 'PASS' : 'FAIL'} (${d.parity.validatedAt ? d.parity.validatedAt.slice(0, 19).replace('T', ' ') + 'Z' : 'sem data'})`
+          : 'Paridade: sem prova recente';
         document.getElementById('liveKpis').innerHTML = `
+          ${demoBanner}
           <div class="kpi-tile"><div class="lbl">Receita Líquida</div><div class="val">${fmtMoney(s.netRevenue)}</div><div class="sub">${esc(d.periodLabel || '')}</div></div>
           <div class="kpi-tile"><div class="lbl">Receita Bruta</div><div class="val">${fmtMoney(s.grossRevenue)}</div><div class="sub">Pedidos concluídos: ${s.completedOrders || 0}</div></div>
           <div class="kpi-tile"><div class="lbl">Ticket Médio</div><div class="val">${fmtMoney(s.averageTicket)}</div><div class="sub">Governado via MEASURE()</div></div>
-          <div class="kpi-tile"><div class="lbl">Margem Líquida</div><div class="val" style="color:var(--green)">${fmtPct(s.netMarginPct)}</div><div class="sub">YTD: ${fmtMoney(s.netRevenueYtd)}</div></div>
+          <div class="kpi-tile"><div class="lbl">Margem Líquida</div><div class="val" style="color:var(--green)">${fmtPct(s.netMarginPct)}</div><div class="sub">YTD (${esc(String(d.ytdYear || '—'))}): ${fmtMoney(s.netRevenueYtd)}</div></div>
         `;
-        document.getElementById('liveModeInfo').textContent = `Fonte: ${d.source} • Modo: ${d.mode}`;
+        document.getElementById('liveModeInfo').textContent = `Fonte: ${d.source} • Modo: ${d.mode} • ${parityInfo}`;
       } catch (e) {
         console.error(e);
+        document.getElementById('liveKpis').innerHTML = `
+          <div style="grid-column:1/-1;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);border-radius:10px;padding:12px 14px;color:#fecaca;font-size:13px;">
+            <strong>⚠️ Erro ao carregar métricas:</strong> ${esc(String(e))}
+          </div>
+        `;
       }
     }
 
