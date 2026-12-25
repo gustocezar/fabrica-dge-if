@@ -15,7 +15,7 @@ services:
       HOST: "0.0.0.0"
       PORT: "4175"
     ports:
-      - "4175:4175"
+      - "127.0.0.1:4175:4175"
     command: ["node", "apps/cockpit/server/index.mjs"]
 
   bi-app:
@@ -30,7 +30,7 @@ services:
       DATABRICKS_WAREHOUSE_ID: "${DATABRICKS_WAREHOUSE_ID:-}"
       DATABRICKS_TOKEN: "${DATABRICKS_TOKEN:-}"
     ports:
-      - "4180:4180"
+      - "127.0.0.1:4180:4180"
     command: ["node", "apps/orders_bi_app/server/index.mjs"]
 
   portal:
@@ -45,5 +45,5 @@ services:
       DATABRICKS_WAREHOUSE_ID: "${DATABRICKS_WAREHOUSE_ID:-}"
       DATABRICKS_TOKEN: "${DATABRICKS_TOKEN:-}"
     ports:
-      - "4185:4185"
+      - "127.0.0.1:4185:4185"
     command: ["node", "apps/factory_portal/server/index.mjs"]
