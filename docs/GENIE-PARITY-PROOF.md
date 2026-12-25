@@ -1,9 +1,9 @@
 # Prova Autônoma da 5ª Ponta — Databricks Genie ↔ UC Metric View ↔ Power BI
 
 - **Status:** `✅ 5-WAY PARITY PASS`
-- **Validado em:** `2026-12-24T11:56:39.404949+00:00`
+- **Validado em:** `2026-12-25T20:58:09.125136+00:00`
 - **Genie Space ID:** `<GENIE_SPACE_ID>` ([Abrir no Databricks](https://<workspace-host>.cloud.databricks.com/genie/rooms/<GENIE_SPACE_ID>))
-- **Conversation ID:** `01f1ff91069d13d9881c03db62b9f5d4` · **Statement ID:** `01f1ff91-097f-18f9-a5d6-fd7aae3ddfcf`
+- **Conversation ID:** `01f200a5dc921ec6a63866ed285ae706` · **Statement ID:** `01f200a5-ddad-1d05-b33d-970ae920d790`
 - **Total de comparações 5 Pontas:** `112` (`103` 4-way + `9` Genie ao vivo) · **Diferença máxima Genie:** `0.003878%`
 
 ## Pergunta em Português enviada à Genie

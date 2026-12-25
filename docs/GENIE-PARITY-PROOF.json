@@ -1,7 +1,7 @@
 {
   "ok": true,
   "suite": "5-way-autonomous-parity-with-live-genie",
-  "validated_at": "2026-12-24T11:56:39.404949+00:00",
+  "validated_at": "2026-12-25T20:58:09.125136+00:00",
   "mode": "live-databricks-genie",
   "endpoints_verified": [
     "1. Power BI PBIP/TMDL (bi/orders_executive_rebuilt)",
@@ -13,9 +13,9 @@
   "genie_space": {
     "space_id": "<GENIE_SPACE_ID>",
     "space_url": "https://<workspace-host>.cloud.databricks.com/genie/rooms/<GENIE_SPACE_ID>",
-    "conversation_id": "01f1ff91069d13d9881c03db62b9f5d4",
-    "message_id": "01f1ff9106c110fb8d0cee5e4edfbdea",
-    "statement_id": "01f1ff91-097f-18f9-a5d6-fd7aae3ddfcf"
+    "conversation_id": "01f200a5dc921ec6a63866ed285ae706",
+    "message_id": "01f200a5dca81010a5ef4ea0dafb15da",
+    "statement_id": "01f200a5-ddad-1d05-b33d-970ae920d790"
   },
   "question_pt_br": "Qual foi a receita líquida, desconto total e margem líquida por país?",
   "genie_generated_sql": "SELECT `Country Code`, MEASURE(`Net Revenue`) AS net_revenue, MEASURE(`Discount Amount`) AS discount_amount, ROUND(MEASURE(`Net Margin %`) * 100, 2) AS net_margin_pct FROM main.orders_medallion_dev.orders_executive_metrics GROUP BY ALL ORDER BY net_revenue DESC",
