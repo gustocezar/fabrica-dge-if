@@ -14,7 +14,14 @@ const HOST = process.env.HOST || (process.env.DATABRICKS_APP_PORT ? '0.0.0.0' : 
 const DEFINITIONS = JSON.parse(
   readFileSync(join(APP_ROOT, 'config', 'metric-views', 'definitions.json'), 'utf-8')
 );
-const METRIC_DEF = DEFINITIONS.metricViews.orders_executive;
+const METRIC_DEF = {
+  ...DEFINITIONS.metricViews.orders_executive,
+  source:
+    process.env.METRIC_VIEW_SOURCE ||
+    (process.env.FACTORY_CATALOG && process.env.FACTORY_SCHEMA
+      ? `${process.env.FACTORY_CATALOG}.${process.env.FACTORY_SCHEMA}.orders_executive_metrics`
+      : DEFINITIONS.metricViews.orders_executive.source),
+};
 
 // Dataset de referência alinhado 1:1 com src/databricks_factory/metrics/metric_parity.py
 export const GOLD_ROWS = [

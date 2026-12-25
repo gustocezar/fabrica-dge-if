@@ -7,7 +7,7 @@ WITH METRICS
 LANGUAGE YAML
 AS $$
   version: 1.1
-  source: main.orders_medallion_dev.gold_orders_daily
+  source: ${catalog}.${schema}.gold_orders_daily
   comment: "Camada semântica governada migrada do Power BI OrdersExecutive para Databricks Unity Catalog."
   dimensions:
     - name: Order Date

@@ -42,7 +42,14 @@ const DEFS_PATH = existsSync(join(REPO_ROOT, 'apps', 'orders_bi_app', 'config', 
   ? join(REPO_ROOT, 'apps', 'orders_bi_app', 'config', 'metric-views', 'definitions.json')
   : join(PORTAL_ROOT, 'config', 'metric-views', 'definitions.json');
 const DEFINITIONS = JSON.parse(readFileSync(DEFS_PATH, 'utf-8'));
-const METRIC_DEF = DEFINITIONS.metricViews.orders_executive;
+const METRIC_DEF = {
+  ...DEFINITIONS.metricViews.orders_executive,
+  source:
+    process.env.METRIC_VIEW_SOURCE ||
+    (process.env.FACTORY_CATALOG && process.env.FACTORY_SCHEMA
+      ? `${process.env.FACTORY_CATALOG}.${process.env.FACTORY_SCHEMA}.orders_executive_metrics`
+      : DEFINITIONS.metricViews.orders_executive.source),
+};
 
 export const GOLD_ROWS = [
   { order_date: '2026-01-15', order_year: 2026, country_code: 'BR', completed_orders: 640, gross_revenue: 248000, net_revenue: 223200 },

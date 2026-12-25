@@ -16,8 +16,11 @@ variables:
   source_volume:
     description: Unity Catalog volume containing raw landing files
     default: /Volumes/dev_analytics/raw_landing/orders
+  portal_state_volume:
+    description: Dedicated Unity Catalog volume for Factory Portal state (never raw_landing)
+    default: portal_state
   warehouse_id:
-    description: Serverless SQL Warehouse ID (configure per workspace)
+    description: Serverless SQL Warehouse ID (required per workspace; never invent IDs)
     default: ""
 
 targets:
