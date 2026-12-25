@@ -15,15 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -55,6 +55,9 @@ jobs:
 
       - name: L2 — Autonomous 4-Way BI Reconciliation (Power BI ↔ UC Metric View ↔ React ↔ HTML)
         run: python scripts/bi-e2e-reconciliation.py reconcile --repo-root .
+
+      - name: L2 — Autonomous 5-Way Genie Parity Validator (Power BI ↔ UC Metric View ↔ Genie ↔ React ↔ HTML)
+        run: python scripts/genie-parity-validator.py --repo-root .
 
       - name: L2 — Ontology Layer & Databricks Genie Readiness (100/100)
         run: python scripts/ontology-engine.py validate --repo-root .

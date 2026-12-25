@@ -10,11 +10,11 @@ jobs:
   weekly-governance-and-alerts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 30
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -31,6 +31,10 @@ jobs:
       - name: Autonomous 4-Way BI Drift Check (0.00% tolerance)
         id: drift
         run: python scripts/bi-e2e-reconciliation.py reconcile --repo-root .
+
+      - name: Autonomous 5-Way Genie Parity Drift Check
+        id: genie_drift
+        run: python scripts/genie-parity-validator.py --repo-root .
 
       - name: Ontology & Genie Readiness Gate (100/100)
         run: python scripts/ontology-engine.py validate --repo-root .
@@ -53,7 +57,7 @@ jobs:
           PY
 
       - name: Upload Weekly Reports Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-status-and-governance
           path: |
