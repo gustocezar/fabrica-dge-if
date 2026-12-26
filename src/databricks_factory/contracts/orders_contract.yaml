@@ -23,6 +23,8 @@ schema:
     not_null: [order_id, customer_id, order_date, currency, net_amount]
     allowed_statuses: [COMPLETED, REFUNDED, CANCELLED]
     allowed_currencies: [BRL, USD, MXN]
+    min_gross_amount: 0.0
+    min_discount_amount: 0.0
     min_net_amount: 0.0
     allowed_columns:
       - order_id

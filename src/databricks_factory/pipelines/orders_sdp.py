@@ -53,12 +53,16 @@ SILVER_VALIDATION_RULES: dict[str, str] = {
         "upper(trim(cast(currency AS STRING))) NOT IN ('BRL', 'USD', 'MXN')"
     ),
     "invalid_status": "upper(trim(coalesce(cast(status AS STRING), ''))) NOT IN ('COMPLETED', 'REFUNDED', 'CANCELLED')",
+    "negative_gross_amount": "round(try_cast(gross_amount AS DOUBLE), 2) < 0",
+    "negative_discount_amount": "round(coalesce(try_cast(discount_amount AS DOUBLE), 0.0), 2) < 0",
     "negative_net_amount": (
         "round(try_cast(gross_amount AS DOUBLE) - "
         "coalesce(try_cast(discount_amount AS DOUBLE), 0.0), 2) < 0"
     ),
     "invalid_order_date": (
-        "order_date IS NULL OR try_cast(substring(trim(cast(order_date AS STRING)), 1, 10) AS DATE) IS NULL"
+        "order_date IS NULL OR "
+        "NOT (trim(cast(order_date AS STRING)) RLIKE '^[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\\\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$') OR "
+        "try_cast(substring(trim(cast(order_date AS STRING)), 1, 10) AS DATE) IS NULL"
     ),
     "invalid_updated_at": (
         "try_cast(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) AS TIMESTAMP) IS NULL"
@@ -133,6 +137,8 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
                 F.expr(SILVER_VALIDATION_RULES["invalid_status"]),
                 F.concat(F.lit("invalid_status:"), norm_status),
             ),
+            F.when(F.expr(SILVER_VALIDATION_RULES["negative_gross_amount"]), F.lit("negative_gross_amount")),
+            F.when(F.expr(SILVER_VALIDATION_RULES["negative_discount_amount"]), F.lit("negative_discount_amount")),
             F.when(F.expr(SILVER_VALIDATION_RULES["negative_net_amount"]), F.lit("negative_net_amount")),
             F.when(F.expr(SILVER_VALIDATION_RULES["invalid_order_date"]), F.lit("invalid_order_date")),
             F.when(F.expr(SILVER_VALIDATION_RULES["invalid_updated_at"]), F.lit("invalid_updated_at")),

@@ -156,6 +156,10 @@ def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitR
             reasons.append(f"unsupported_currency:{currency}")
         if status not in ALLOWED_STATUSES:
             reasons.append(f"invalid_status:{status}")
+        if gross_amount < 0:
+            reasons.append("negative_gross_amount")
+        if discount_amount < 0:
+            reasons.append("negative_discount_amount")
         if net_amount < 0:
             reasons.append("negative_net_amount")
         try:
