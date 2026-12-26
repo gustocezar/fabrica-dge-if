@@ -20,5 +20,8 @@ resources:
         - task_key: deploy_orders_executive_metric_view
           sql_task:
             warehouse_id: ${var.warehouse_id}
+            parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
             file:
-              path: ../src/databricks_factory/metrics/orders_executive.metric_view.sql
+              path: ../src/databricks_factory/metrics/targets/${bundle.target}/orders_executive.metric_view.sql
