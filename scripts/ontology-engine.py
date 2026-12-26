@@ -113,13 +113,37 @@ def validate_ontology_readiness(repo_root: Path) -> dict[str, Any]:
         findings.append("Perguntas certificadas para Databricks Genie ausentes ou sem MEASURE() sobre a Metric View.")
 
     score = sum(c["weight"] for c in checks.values() if c["passed"])
+    grade = "A+ (Production Ready)" if score >= 95 else ("B (Needs Tuning)" if score >= 75 else "C (Incomplete)")
+
+    # Check 6 (obrigatório para ok=True): artefatos exportados em disco devem estar 100% sincronizados com export
+    expected_files = _build_expected_exports(ont, score, grade)
+    drifted_files: list[str] = []
+    for rel_path, expected_content in expected_files.items():
+        disk_path = repo_root / rel_path
+        if not disk_path.exists() or disk_path.read_text(encoding="utf-8") != expected_content:
+            drifted_files.append(rel_path)
+
+    sync_ok = len(drifted_files) == 0
+    checks["exported_artifacts_in_sync"] = {
+        "passed": sync_ok,
+        "weight": 0,
+        "drifted_files": drifted_files,
+    }
+    if not sync_ok:
+        score = max(0, score - 20)
+        grade = "B (Needs Tuning)" if score >= 75 else "C (Incomplete)"
+        findings.append(
+            f"Artefatos exportados da ontologia/Genie estão desatualizados ({', '.join(drifted_files)}). "
+            "Execute `python3 scripts/ontology-engine.py export --repo-root .`."
+        )
+
     return {
-        "ok": score == 100 and len(findings) == 0,
+        "ok": score == 100 and len(findings) == 0 and sync_ok,
         "ontology_version": ont.get("ontology_version"),
         "domain": ont.get("domain"),
         "metric_view_source": ont.get("metric_view_source"),
         "genie_readiness_score": score,
-        "readiness_grade": "A+ (Production Ready)" if score >= 95 else ("B (Needs Tuning)" if score >= 75 else "C (Incomplete)"),
+        "readiness_grade": grade,
         "checks": checks,
         "findings": findings,
     }
@@ -188,10 +212,7 @@ def resolve_natural_language_query(repo_root: Path, query: str) -> dict[str, Any
     }
 
 
-def export_ontology_artifacts(repo_root: Path) -> dict[str, Any]:
-    ont = _load_ontology(repo_root)
-    val = validate_ontology_readiness(repo_root)
-
+def _build_expected_exports(ont: dict[str, Any], score: int, grade: str) -> dict[str, str]:
     # 1. W3C JSON-LD Knowledge Graph
     jsonld = {
         "@context": {
@@ -206,13 +227,11 @@ def export_ontology_artifacts(repo_root: Path) -> dict[str, Any]:
         "name": f"Enterprise Data Ontology — {ont['domain']}",
         "dbx:ontologyVersion": ont["ontology_version"],
         "dbx:metricViewSource": ont["metric_view_source"],
-        "dbx:genieReadinessScore": val["genie_readiness_score"],
+        "dbx:genieReadinessScore": score,
         "dbx:entities": ont["entities"],
         "dbx:relationships": ont["relationships"],
         "dbx:businessGlossary": ont["business_glossary"],
     }
-    jsonld_path = repo_root / "ontology" / "orders_ontology.jsonld"
-    jsonld_path.write_text(json.dumps(jsonld, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # 2. Databricks Genie Agent Curated Bundle
     genie_bundle = {
@@ -221,14 +240,13 @@ def export_ontology_artifacts(repo_root: Path) -> dict[str, Any]:
         "tables_and_metric_views": [ont["metric_view_source"]],
         "general_instructions": [
             f"Use exclusivamente a Unity Catalog Metric View `{ont['metric_view_source']}` com `MEASURE(...)` para responder perguntas de receita, descontos, margem e pedidos.",
+            "Nunca some medidas monetárias em moedas nativas distintas (BRL, USD, MXN) sem filtro ou agrupamento por `Country Code` / `Currency Code`; para consolidado multi-país, utilize exclusivamente as medidas em BRL (`Gross Revenue (BRL)`, `Net Revenue (BRL)`, `Discount Amount (BRL)`, `Average Ticket (BRL)`) convertidas pela taxa histórica da data do pedido — BCB PTAX (USD) e Frankfurter/BCE (MXN).",
             "Nunca recalcule razões médias com AVG(); utilize sempre `MEASURE(\\`Average Ticket\\`)`, `MEASURE(\\`Gross Ticket\\`)`, `MEASURE(\\`Net Margin %\\`)` e `MEASURE(\\`Discount Rate %\\`)`.",
             "Pedidos cancelados ou estornados (CANCELLED/REFUNDED) já foram excluídos na Gold; PII de clientes está pseudonimizado em SHA-256.",
         ],
         "synonym_dictionary": {g["metric"]: g["synonyms"] for g in ont["business_glossary"]},
         "certified_questions": ont["genie_certified_questions"],
     }
-    genie_path = repo_root / "ontology" / "genie_space_bundle.json"
-    genie_path.write_text(json.dumps(genie_bundle, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # 3. Markdown Documentation with ER Diagram & Glossary
     er_lines = "\n".join(
@@ -251,8 +269,8 @@ def export_ontology_artifacts(repo_root: Path) -> dict[str, Any]:
     md_doc = f"""# Camada de Ontologia de Negócio & Prontidão Databricks Genie
 
 **Domínio:** `{ont['domain']}` · **Versão da Ontologia:** `{ont['ontology_version']}` · **Owner:** `{ont['owner']}`  
-**Genie & Ontology Readiness Score:** **`{val['genie_readiness_score']}/100 — {val['readiness_grade']}`**  
-**Artefatos exportados:** [`ontology/orders_ontology.yaml`](../ontology/orders_ontology.yaml) · [`ontology/orders_ontology.jsonld`](../ontology/orders_ontology.jsonld) · [`ontology/genie_space_bundle.json`](../ontology/genie_space_bundle.json)
+**Genie & Ontology Readiness Score:** **`{score}/100 — {grade}`**  
+**Artefatos exportados:** [`ontology/orders_ontology.jsonld`](../ontology/orders_ontology.jsonld) · [`ontology/genie_space_bundle.json`](../ontology/genie_space_bundle.json) · [`ontology/orders_ontology.yaml`](../ontology/orders_ontology.yaml)
 
 ---
 
@@ -286,24 +304,39 @@ erDiagram
 ## 4. Como Validar & Consultar via Ontologia
 
 ```bash
-# 1. Validar Score de Prontidão (exige 100/100)
+# 1. Validar Score de Prontidão e sincronia dos artefatos exportados (exige 100/100)
 python3 scripts/ontology-engine.py validate --repo-root .
 
 # 2. Resolver uma pergunta em português diretamente para SQL MEASURE() governado
 python3 scripts/ontology-engine.py resolve --repo-root . --query "qual o faturamento líquido, desconto e margem no Brasil em 2026?"
 ```
 """
-    md_path = repo_root / "docs" / "ONTOLOGY-AND-GENIE-READINESS.md"
-    md_path.write_text(md_doc, encoding="utf-8")
 
     return {
-        "ok": val["ok"],
-        "genie_readiness_score": val["genie_readiness_score"],
-        "outputs": [
-            jsonld_path.relative_to(repo_root).as_posix(),
-            genie_path.relative_to(repo_root).as_posix(),
-            md_path.relative_to(repo_root).as_posix(),
-        ],
+        "ontology/orders_ontology.jsonld": json.dumps(jsonld, indent=2, ensure_ascii=False) + "\n",
+        "ontology/genie_space_bundle.json": json.dumps(genie_bundle, indent=2, ensure_ascii=False) + "\n",
+        "docs/ONTOLOGY-AND-GENIE-READINESS.md": md_doc,
+    }
+
+
+def export_ontology_artifacts(repo_root: Path) -> dict[str, Any]:
+    ont = _load_ontology(repo_root)
+    # Primeiro calcula o score base (sem penalidade de drift) para gravar o score real nos artefatos
+    pre = validate_ontology_readiness(repo_root)
+    base_score = sum(c["weight"] for k, c in pre["checks"].items() if k != "exported_artifacts_in_sync" and c["passed"])
+    base_grade = "A+ (Production Ready)" if base_score >= 95 else ("B (Needs Tuning)" if base_score >= 75 else "C (Incomplete)")
+
+    expected_files = _build_expected_exports(ont, base_score, base_grade)
+    for rel_path, content in expected_files.items():
+        out_path = repo_root / rel_path
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(content, encoding="utf-8")
+
+    post = validate_ontology_readiness(repo_root)
+    return {
+        "ok": post["ok"],
+        "genie_readiness_score": post["genie_readiness_score"],
+        "outputs": list(expected_files.keys()),
     }
 
 
