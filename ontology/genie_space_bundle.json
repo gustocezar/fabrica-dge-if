@@ -6,6 +6,7 @@
   ],
   "general_instructions": [
     "Use exclusivamente a Unity Catalog Metric View `main.orders_medallion_dev.orders_executive_metrics` com `MEASURE(...)` para responder perguntas de receita, descontos, margem e pedidos.",
+    "Nunca some medidas monetárias em moedas nativas distintas (BRL, USD, MXN) sem filtro ou agrupamento por `Country Code` / `Currency Code`; para consolidado multi-país, utilize exclusivamente as medidas em BRL (`Gross Revenue (BRL)`, `Net Revenue (BRL)`, `Discount Amount (BRL)`, `Average Ticket (BRL)`) convertidas pela taxa histórica da data do pedido — BCB PTAX (USD) e Frankfurter/BCE (MXN).",
     "Nunca recalcule razões médias com AVG(); utilize sempre `MEASURE(\\`Average Ticket\\`)`, `MEASURE(\\`Gross Ticket\\`)`, `MEASURE(\\`Net Margin %\\`)` e `MEASURE(\\`Discount Rate %\\`)`.",
     "Pedidos cancelados ou estornados (CANCELLED/REFUNDED) já foram excluídos na Gold; PII de clientes está pseudonimizado em SHA-256."
   ],
@@ -70,6 +71,27 @@
       "ticket bruto",
       "ticket médio bruto",
       "gross ticket"
+    ],
+    "Gross Revenue (BRL)": [
+      "receita bruta brl",
+      "faturamento bruto em reais",
+      "gross revenue brl"
+    ],
+    "Net Revenue (BRL)": [
+      "receita líquida brl",
+      "receita consolidada em reais",
+      "faturamento líquido brl",
+      "net revenue brl"
+    ],
+    "Discount Amount (BRL)": [
+      "desconto brl",
+      "descontos em reais",
+      "discount amount brl"
+    ],
+    "Average Ticket (BRL)": [
+      "ticket médio brl",
+      "ticket médio em reais",
+      "average ticket brl"
     ]
   },
   "certified_questions": [

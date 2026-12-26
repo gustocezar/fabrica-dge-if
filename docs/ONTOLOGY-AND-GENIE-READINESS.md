@@ -2,7 +2,7 @@
 
 **Domínio:** `commercial-orders` · **Versão da Ontologia:** `1.0.0` · **Owner:** `data-engineering`  
 **Genie & Ontology Readiness Score:** **`100/100 — A+ (Production Ready)`**  
-**Artefatos exportados:** [`ontology/orders_ontology.yaml`](../ontology/orders_ontology.yaml) · [`ontology/orders_ontology.jsonld`](../ontology/orders_ontology.jsonld) · [`ontology/genie_space_bundle.json`](../ontology/genie_space_bundle.json)
+**Artefatos exportados:** [`ontology/orders_ontology.jsonld`](../ontology/orders_ontology.jsonld) · [`ontology/genie_space_bundle.json`](../ontology/genie_space_bundle.json) · [`ontology/orders_ontology.yaml`](../ontology/orders_ontology.yaml)
 
 ---
 
@@ -38,6 +38,10 @@ erDiagram
 | **Discount Amount** | Total de Descontos | `pricing-governance` | `desconto`, `descontos`, `total de descontos`, `abatimento` | Diferença composável entre Receita Bruta e Receita Líquida. |
 | **Discount Rate %** | Taxa de Desconto % | `pricing-governance` | `taxa de desconto`, `percentual de desconto`, `discount rate`, `% desconto` | Percentual médio de desconto concedido sobre a Receita Bruta. |
 | **Gross Ticket** | Ticket Médio Bruto | `pricing-governance` | `ticket bruto`, `ticket médio bruto`, `gross ticket` | Razão composável entre Receita Bruta e Pedidos Concluídos antes de descontos. |
+| **Gross Revenue (BRL)** | Receita Bruta Consolidada (BRL) | `finance-analytics` | `receita bruta brl`, `faturamento bruto em reais`, `gross revenue brl` | Receita bruta consolidada em Real (BRL) pela taxa histórica da data do pedido via reference_fx.bcb_ptax_daily_rates — BCB PTAX (USD) e Frankfurter/BCE (MXN). |
+| **Net Revenue (BRL)** | Receita Líquida Consolidada (BRL) | `finance-analytics` | `receita líquida brl`, `receita consolidada em reais`, `faturamento líquido brl`, `net revenue brl` | Receita líquida consolidada em Real (BRL) pela taxa histórica da data do pedido via reference_fx.bcb_ptax_daily_rates — BCB PTAX (USD) e Frankfurter/BCE (MXN). |
+| **Discount Amount (BRL)** | Total de Descontos Consolidado (BRL) | `pricing-governance` | `desconto brl`, `descontos em reais`, `discount amount brl` | Total de descontos consolidado em Real (BRL) — BCB PTAX (USD) e Frankfurter/BCE (MXN). |
+| **Average Ticket (BRL)** | Ticket Médio Consolidado (BRL) | `finance-analytics` | `ticket médio brl`, `ticket médio em reais`, `average ticket brl` | Ticket médio consolidado em Real (BRL) — BCB PTAX (USD) e Frankfurter/BCE (MXN). |
 
 ---
 
@@ -61,7 +65,7 @@ erDiagram
 ## 4. Como Validar & Consultar via Ontologia
 
 ```bash
-# 1. Validar Score de Prontidão (exige 100/100)
+# 1. Validar Score de Prontidão e sincronia dos artefatos exportados (exige 100/100)
 python3 scripts/ontology-engine.py validate --repo-root .
 
 # 2. Resolver uma pergunta em português diretamente para SQL MEASURE() governado
