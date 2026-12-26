@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -769,7 +770,8 @@ function parseGroupList(raw) {
 
 const PORTAL_ENFORCE_RBAC =
   process.env.PORTAL_ENFORCE_RBAC === '1' ||
-  process.env.PORTAL_ENFORCE_RBAC === 'true';
+  process.env.PORTAL_ENFORCE_RBAC === 'true' ||
+  (IS_DATABRICKS_APP && process.env.PORTAL_ENFORCE_RBAC !== '0');
 
 const PORTAL_EXECUTOR_GROUPS = new Set(
   parseGroupList(process.env.PORTAL_EXECUTOR_GROUPS || 'data-platform-engineers,data-platform-leads')
@@ -778,25 +780,101 @@ const PORTAL_APPROVER_GROUPS = new Set(
   parseGroupList(process.env.PORTAL_APPROVER_GROUPS || 'data-platform-leads,data-stewards')
 );
 
-function checkRbac(req, pathname) {
-  if (!PORTAL_ENFORCE_RBAC) return { allowed: true };
-  let required = null;
-  if (pathname === '/api/assessment/decisions') {
-    required = PORTAL_APPROVER_GROUPS;
-  } else if (
-    pathname === '/api/portal/action' ||
-    pathname === '/api/factory/ado-link' ||
-    pathname === '/api/factory/raw-note' ||
-    pathname === '/api/factory/propose-pr'
-  ) {
-    required = PORTAL_EXECUTOR_GROUPS;
+// Política explícita default-deny para TODAS as rotas POST: qualquer rota nova sem regra é negada (403).
+const POST_ROUTE_POLICY = Object.freeze({
+  '/api/assessment/decisions': 'approver',
+  '/api/assessment/apply': 'approver',
+  '/api/portal/action': 'executor',
+  '/api/factory/ado-link': 'executor',
+  '/api/factory/raw-note': 'executor',
+  '/api/factory/propose-pr': 'executor',
+  '/api/pbi-universal/create': 'executor',
+  '/api/pbi-universal/edit-preserve': 'executor',
+  '/api/pbit-studio/add-kpi': 'executor',
+  '/api/ontology/resolve': 'readonly',
+  '/api/pbi-universal/extract-tmdl': 'readonly',
+  '/api/pbi-universal/compare-ground-truth': 'readonly',
+  '/api/pbi-universal/mirror-upload': 'readonly',
+  '/api/pbi-universal/dax-probe': 'readonly',
+  '/api/pbit-studio/inspect': 'readonly',
+});
+
+const scimIdentityCache = new Map();
+
+async function resolveAuthenticatedIdentity(req) {
+  // Nunca confiar em cabeçalhos de papel/grupo enviados pelo cliente (x-portal-role, x-portal-groups, x-forwarded-groups).
+  const host = normalizeHost(process.env.DATABRICKS_HOST);
+  const oboToken = typeof req?.headers?.['x-forwarded-access-token'] === 'string'
+    ? req.headers['x-forwarded-access-token'].trim()
+    : '';
+  if (!host || !oboToken) {
+    return { authenticated: false, email: null, groups: [] };
   }
-  if (!required) return { allowed: true };
-  const callerGroups = parseGroupList(
-    req.headers['x-forwarded-groups'] || req.headers['x-portal-groups'] || req.headers['x-portal-role'] || ''
-  );
-  const allowed = callerGroups.some((g) => required.has(g));
-  return { allowed, requiredGroups: [...required], callerGroups };
+
+  const cacheKey = createHash('sha256').update(`${host}|${oboToken}`).digest('hex');
+  const cached = scimIdentityCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
+  try {
+    const resp = await fetch(`${host}/api/2.0/preview/scim/v2/Me`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${oboToken}`, Accept: 'application/json' },
+    });
+    if (!resp.ok) {
+      return { authenticated: false, email: null, groups: [] };
+    }
+    const me = await resp.json();
+    const groups = Array.isArray(me?.groups)
+      ? me.groups
+          .map((g) => String(g?.display || g?.value || '').trim().toLowerCase())
+          .filter(Boolean)
+      : [];
+    const email = String(me?.userName || me?.emails?.[0]?.value || '').trim() || null;
+    const value = { authenticated: true, email, groups };
+    scimIdentityCache.set(cacheKey, { value, expiresAt: Date.now() + 60_000 });
+    return value;
+  } catch {
+    return { authenticated: false, email: null, groups: [] };
+  }
+}
+
+async function checkRbac(req, pathname) {
+  if (!PORTAL_ENFORCE_RBAC) return { allowed: true, email: null };
+  const tier = POST_ROUTE_POLICY[pathname];
+  if (!tier) {
+    return {
+      allowed: false,
+      error: 'RBAC_ROUTE_UNMAPPED',
+      message: `Rota POST '${pathname}' sem política RBAC explícita (default-deny).`,
+      requiredGroups: [],
+      email: null,
+    };
+  }
+  const identity = await resolveAuthenticatedIdentity(req);
+  if (!identity.authenticated) {
+    return {
+      allowed: false,
+      error: 'RBAC_FORBIDDEN',
+      message: 'Identidade autenticada via SCIM/OBO obrigatória para requisições POST no Portal.',
+      requiredGroups: tier === 'approver' ? [...PORTAL_APPROVER_GROUPS] : tier === 'executor' ? [...PORTAL_EXECUTOR_GROUPS] : [],
+      email: null,
+    };
+  }
+  if (tier === 'readonly') {
+    return { allowed: true, email: identity.email, groups: identity.groups };
+  }
+  const required = tier === 'approver' ? PORTAL_APPROVER_GROUPS : PORTAL_EXECUTOR_GROUPS;
+  const allowed = identity.groups.some((g) => required.has(g));
+  return {
+    allowed,
+    error: allowed ? null : 'RBAC_FORBIDDEN',
+    message: allowed ? null : 'Grupo autenticado sem permissão para executar ou aprovar esta operação no Portal.',
+    requiredGroups: [...required],
+    email: identity.email,
+    groups: identity.groups,
+  };
 }
 
 const server = createServer(async (req, res) => {
@@ -812,14 +890,16 @@ const server = createServer(async (req, res) => {
     });
   }
 
+  let verifiedAuthEmail = null;
   if (req.method === 'POST') {
-    const rbac = checkRbac(req, p);
+    const rbac = await checkRbac(req, p);
+    verifiedAuthEmail = rbac.email || null;
     if (!rbac.allowed) {
       return sendJson(res, 403, {
         ok: false,
-        error: 'RBAC_FORBIDDEN',
-        message: 'Grupo/papel sem permissão para executar ou aprovar esta operação no Portal.',
-        requiredGroups: rbac.requiredGroups,
+        error: rbac.error || 'RBAC_FORBIDDEN',
+        message: rbac.message || 'Acesso negado pela política RBAC do Portal.',
+        requiredGroups: rbac.requiredGroups || [],
       });
     }
   }
@@ -973,7 +1053,7 @@ const server = createServer(async (req, res) => {
         }
       }
       const planPath = STATE_DIR !== REPO_ROOT ? statePlanPath : repoPlanPath;
-      const approvedBy = String(req.headers['x-forwarded-email'] || (IS_DATABRICKS_APP ? 'databricks-sso-user' : 'local-developer')).slice(0, 160);
+      const approvedBy = String(verifiedAuthEmail || req.headers['x-forwarded-email'] || (IS_DATABRICKS_APP ? 'databricks-sso-user' : 'local-developer')).slice(0, 160);
       const approvedAt = new Date().toISOString();
       const pyCode = `
 import json, sys, yaml

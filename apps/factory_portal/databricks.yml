@@ -43,6 +43,12 @@ resources:
             value: ${var.catalog}.${var.schema}.orders_executive_metrics
           - name: FACTORY_STATE_DIR
             value: /Volumes/${var.catalog}/${var.schema}/${var.portal_state_volume}
+          - name: PORTAL_ENFORCE_RBAC
+            value: "1"
+          - name: PORTAL_EXECUTOR_GROUPS
+            value: "data-platform-engineers,data-platform-leads"
+          - name: PORTAL_APPROVER_GROUPS
+            value: "data-platform-leads,data-stewards"
       user_api_scopes:
         - sql
       resources:
