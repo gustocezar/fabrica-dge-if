@@ -32,6 +32,20 @@
       ],
       "exit_code": 0,
       "created_at": "2026-12-25T22:36:00.000Z"
+    },
+    {
+      "id": "EVD-003",
+      "kind": "command",
+      "summary": "sh -c cd apps/orders_bi_app && npx tsc --noEmit && npm run build passed",
+      "satisfies": "tsc --noEmit && vite build",
+      "artifact": "artifacts/EVD-003-command.json",
+      "command": [
+        "sh",
+        "-c",
+        "cd apps/orders_bi_app && npx tsc --noEmit && npm run build"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-26T12:55:24.521Z"
     }
   ]
 }
