@@ -67,7 +67,7 @@ def fetch_mxn_to_brl_history(lookback_days: int = 365) -> list[dict[str, Any]]:
         req = urllib.request.Request(url, headers={"User-Agent": "databricks-factory-fx/1.0"})
         with urllib.request.urlopen(req, timeout=20) as resp:
             fj = json.loads(resp.read().decode("utf-8"))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise RuntimeError(f"API Frankfurter/BCE indisponível para série histórica MXN -> BRL: {exc}") from exc
 
     rates_map = fj.get("rates") or {}
@@ -114,7 +114,7 @@ def fetch_mxn_to_brl_rate(fallback_date: str | None = None) -> dict[str, Any]:
             "rate_to_brl": rate,
             "source_name": "ECB_FRANKFURTER_CROSS_TO_BRL",
         }
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise RuntimeError(f"API Frankfurter/BCE indisponível para cotação MXN -> BRL: {exc}") from exc
 
 
@@ -269,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         mxn_rows = fetch_mxn_to_brl_history(lookback_days=args.lookback_days)
         freshness = validate_fx_freshness(usd_rows, mxn_rows, max_age_days=args.max_rate_age_days)
         stmts = build_fx_ddl_and_merge_sql(args.catalog, usd_rows, mxn_rows)
-    except Exception as exc:  # noqa: BLE001
+    except (RuntimeError, ValueError, OSError) as exc:
         print(
             json.dumps(
                 {

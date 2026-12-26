@@ -54,7 +54,7 @@ def spark():
 
 
 def _parse_mv_yaml(sql_text: str) -> dict:
-    m = re.search(r"AS \$\$(.*?)\$\$", sql_text, flags=re.S)
+    m = re.search(r"AS \$\$(.*?)\$\$", sql_text, flags=re.DOTALL)
     assert m, "Bloco YAML AS $$ ... $$ não encontrado"
     return yaml.safe_load(m.group(1))
 
@@ -154,6 +154,7 @@ def test_a3_live_api_never_falls_back_to_fixed_5_and_demo_labels_example_rate():
         proc = subprocess.run(
             ["node", "--input-type=module", "-e", js],
             cwd=str(REPO_ROOT),
+            check=False,
             capture_output=True,
             text=True,
         )
