@@ -41,8 +41,8 @@ def test_mutation_1_swapped_dax_measure_must_fail_parity(tmp_path: Path):
     tmdl = repo / "bi/orders_executive/OrdersExecutive.SemanticModel/definition/tables/gold_orders_daily.tmdl"
     orig = tmdl.read_text(encoding="utf-8")
     mutated = orig.replace(
-        "measure 'Net Revenue' = COALESCE(SUM(gold_orders_daily[net_revenue]), 0)",
-        "measure 'Net Revenue' = COALESCE(SUM(gold_orders_daily[gross_revenue]), 0)",
+        "SUM(gold_orders_daily[net_revenue])",
+        "SUM(gold_orders_daily[gross_revenue])",
     )
     assert mutated != orig
     tmdl.write_text(mutated, encoding="utf-8")

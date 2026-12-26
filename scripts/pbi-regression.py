@@ -196,7 +196,7 @@ def _eval_dax_measure(
     measures: dict[str, dict[str, Any]],
     rows: list[dict[str, Any]],
     _stack: set[str] | None = None,
-) -> float:
+) -> float | None:
     stack = set(_stack or set())
     if measure_name in stack:
         raise ValueError(f"Referência circular DAX detectada: {measure_name}")
@@ -204,6 +204,19 @@ def _eval_dax_measure(
         raise KeyError(f"Medida DAX desconhecida: {measure_name}")
     stack.add(measure_name)
     expr = measures[measure_name]["expression"].strip()
+
+    # Trata bloqueio multi-moeda: IF(HASONEVALUE(tabela[coluna]), expr_true, BLANK())
+    m_if_one = re.fullmatch(
+        r"IF\s*\(\s*HASONEVALUE\s*\(\s*[A-Za-z0-9_']+\[([A-Za-z0-9_]+)\]\s*\)\s*,\s*(.+?)\s*,\s*BLANK\s*\(\s*\)\s*\)",
+        expr,
+        re.IGNORECASE,
+    )
+    if m_if_one:
+        col = m_if_one.group(1)
+        distinct_vals = {r.get(col) for r in rows if r.get(col) is not None}
+        if len(distinct_vals) > 1:
+            return None
+        expr = m_if_one.group(2).strip()
 
     # Trata TOTALYTD([Measure], dim_calendar[order_date])
     m_ytd = re.fullmatch(r"TOTALYTD\s*\(\s*\[([^\]]+)\]\s*,\s*[^)]+\)", expr, re.I)
@@ -223,13 +236,21 @@ def _eval_dax_measure(
 
     py_expr = re.sub(r"\bSUM\s*\(\s*[A-Za-z0-9_']+\[([A-Za-z0-9_]+)\]\s*\)", _replace_sum, expr, flags=re.I)
 
-    # Substitui referências de medidas [Measure Name]
+    # Substitui referências de medidas [Measure Name]; propaga None (BLANK) se qualquer medida for None
+    has_blank_ref = False
+
     def _replace_ref(match: re.Match[str]) -> str:
+        nonlocal has_blank_ref
         ref_name = match.group(1)
         val = _eval_dax_measure(ref_name, measures, rows, stack)
+        if val is None:
+            has_blank_ref = True
+            return "None"
         return repr(val)
 
     py_expr = re.sub(r"\[([^\]]+)\]", _replace_ref, py_expr)
+    if has_blank_ref:
+        return None
 
     # Normaliza nomes de funções DAX seguras para funções Python locais
     py_expr = re.sub(r"\bCOALESCE\s*\(", "_coalesce(", py_expr, flags=re.I)
@@ -459,8 +480,13 @@ def compare_snapshots(
             if mname not in cand_vals:
                 continue
             cval = cand_vals[mname]
-            denom = max(abs(bval), 1e-9)
-            diff_pct = round(abs(cval - bval) / denom * 100.0, 4) if abs(cval - bval) > 1e-9 else 0.0
+            if bval is None and cval is None:
+                continue
+            if bval is None or cval is None:
+                diff_pct = 100.0
+            else:
+                denom = max(abs(bval), 1e-9)
+                diff_pct = round(abs(cval - bval) / denom * 100.0, 4) if abs(cval - bval) > 1e-9 else 0.0
             is_expected = mname in expected
             if diff_pct > tolerance_pct:
                 entry = {
@@ -943,7 +969,7 @@ def run_full_regression_suite(project_dir: Path) -> dict[str, Any]:
             table_file="gold_orders_daily.tmdl",
             measure_name="Discount Amount",
             dax_expression="[Gross Revenue] - [Net Revenue]",
-            format_string="R$ #,##0.00",
+            format_string="#,##0.00",
             display_folder="05. Regressão",
             add_card_page="overview",
             card_title="Desconto Total",
@@ -965,9 +991,11 @@ def run_full_regression_suite(project_dir: Path) -> dict[str, Any]:
             and "Discount Amount" in diff_ok["summary"]["added_measures"]
             and "Discount Rate %" in diff_ok["summary"]["added_measures"]
             and "Net Margin %" in diff_ok["summary"]["modified_measures"]
-            and cand_snap["kpis"]["ALL"]["Discount Amount"] == 194000.0,
+            and cand_snap["kpis"]["ALL"]["Discount Amount"] is None
+            and cand_snap["kpis"]["BR"]["Discount Amount"] == 101300.0,
             "summary": diff_ok["summary"],
             "new_kpi_all_discount_amount": cand_snap["kpis"]["ALL"].get("Discount Amount"),
+            "new_kpi_br_discount_amount": cand_snap["kpis"]["BR"].get("Discount Amount"),
             "new_kpi_all_discount_rate": cand_snap["kpis"]["ALL"].get("Discount Rate %"),
         }
 

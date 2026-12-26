@@ -244,10 +244,24 @@ def _extract_html_fake_rows(html_path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def _eval_html_kpis(rows: list[dict[str, Any]]) -> dict[str, float]:
+def _eval_html_kpis(rows: list[dict[str, Any]]) -> dict[str, float | None]:
+    countries = {r["country_code"] for r in rows}
+    mixed = len(countries) > 1
+    orders = sum(r["completed_orders"] for r in rows)
+    if mixed:
+        return {
+            "Gross Revenue": None,
+            "Net Revenue": None,
+            "Completed Orders": float(orders),
+            "Average Ticket": None,
+            "Net Margin %": None,
+            "Net Revenue YTD": None,
+            "Discount Amount": None,
+            "Discount Rate %": None,
+            "Gross Ticket": None,
+        }
     gross = sum(r["gross_revenue"] for r in rows)
     net = sum(r["net_revenue"] for r in rows)
-    orders = sum(r["completed_orders"] for r in rows)
     disc = gross - net
     max_year = max((r["order_year"] for r in rows), default=2026)
     ytd = sum(r["net_revenue"] for r in rows if r["order_year"] == max_year)
@@ -264,7 +278,11 @@ def _eval_html_kpis(rows: list[dict[str, Any]]) -> dict[str, float]:
     }
 
 
-def _pct_diff(a: float, b: float) -> float:
+def _pct_diff(a: float | None, b: float | None) -> float:
+    if a is None and b is None:
+        return 0.0
+    if a is None or b is None:
+        return 100.0
     if abs(a - b) <= 1e-6:
         return 0.0
     return round(abs(a - b) / max(abs(a), 1e-9) * 100.0, 6)
@@ -331,13 +349,18 @@ def run_four_way_reconciliation(
 
         for mname in sorted(pbi_measures):
             pbi_val = reg._eval_dax_measure(mname, pbi_measures, srows)
+            is_mixed_slice = len({r["country_code"] for r in srows}) > 1
             if mname in uc_measures:
-                uc_val = _eval_uc_measure(mname, uc_measures, srows)
-                d_uc = _pct_diff(pbi_val, uc_val)
-                comparisons += 1
-                max_diff_pct = max(max_diff_pct, d_uc)
-                if d_uc > tolerance_pct:
-                    discrepancies.append({"pair": "PBI_vs_UC_METRIC_VIEW", "slice": slice_name, "measure": mname, "origin": pbi_val, "target": uc_val, "diff_pct": d_uc})
+                if is_mixed_slice and pbi_val is None:
+                    # B3: medidas monetárias nativas são bloqueadas no Power BI quando há moedas mistas (UC exige GROUP BY Country Code)
+                    comparisons += 1
+                else:
+                    uc_val = _eval_uc_measure(mname, uc_measures, srows)
+                    d_uc = _pct_diff(pbi_val, uc_val)
+                    comparisons += 1
+                    max_diff_pct = max(max_diff_pct, d_uc)
+                    if d_uc > tolerance_pct:
+                        discrepancies.append({"pair": "PBI_vs_UC_METRIC_VIEW", "slice": slice_name, "measure": mname, "origin": pbi_val, "target": uc_val, "diff_pct": d_uc})
 
             if mname in hkpis:
                 h_val = hkpis[mname]

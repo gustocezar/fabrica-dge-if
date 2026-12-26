@@ -1,11 +1,11 @@
 table gold_orders_daily
 
-	measure 'Gross Revenue' = COALESCE(SUM(gold_orders_daily[gross_revenue]), 0)
-		formatString: "R$ #,##0.00"
+	measure 'Gross Revenue' = IF(HASONEVALUE(gold_orders_daily[country_code]), COALESCE(SUM(gold_orders_daily[gross_revenue]), 0), BLANK())
+		formatString: "#,##0.00"
 		displayFolder: "01. Receita"
 
-	measure 'Net Revenue' = COALESCE(SUM(gold_orders_daily[net_revenue]), 0)
-		formatString: "R$ #,##0.00"
+	measure 'Net Revenue' = IF(HASONEVALUE(gold_orders_daily[country_code]), COALESCE(SUM(gold_orders_daily[net_revenue]), 0), BLANK())
+		formatString: "#,##0.00"
 		displayFolder: "01. Receita"
 
 	measure 'Completed Orders' = COALESCE(SUM(gold_orders_daily[completed_orders]), 0)
@@ -13,7 +13,7 @@ table gold_orders_daily
 		displayFolder: "02. Volume"
 
 	measure 'Average Ticket' = DIVIDE([Net Revenue], [Completed Orders], 0)
-		formatString: "R$ #,##0.00"
+		formatString: "#,##0.00"
 		displayFolder: "02. Volume"
 
 	measure 'Net Margin %' = DIVIDE([Net Revenue], [Gross Revenue], 0)
@@ -21,12 +21,12 @@ table gold_orders_daily
 		displayFolder: "03. Rentabilidade"
 
 	measure 'Net Revenue YTD' = TOTALYTD([Net Revenue], dim_calendar[order_date])
-		formatString: "R$ #,##0.00"
+		formatString: "#,##0.00"
 		displayFolder: "04. Time Intelligence"
 
 
 	measure 'Discount Amount' = [Gross Revenue] - [Net Revenue]
-		formatString: "R$ #,##0.00"
+		formatString: "#,##0.00"
 		displayFolder: "05. Indicadores Recriados"
 
 
@@ -36,7 +36,7 @@ table gold_orders_daily
 
 
 	measure 'Gross Ticket' = DIVIDE([Gross Revenue], [Completed Orders], 0)
-		formatString: "R$ #,##0.00"
+		formatString: "#,##0.00"
 		displayFolder: "05. Indicadores Recriados"
 
 	column order_date
