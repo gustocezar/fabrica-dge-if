@@ -9,6 +9,7 @@ dataset:
     silver: silver_orders_clean
     quarantine: silver_orders_quarantine
     gold: gold_daily_orders_revenue
+    gold_bi: gold_orders_daily
 sla:
   freshness_hours: 24
   idempotent: true
