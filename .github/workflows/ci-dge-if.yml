@@ -102,19 +102,23 @@ jobs:
       - name: Security — Gitleaks Full History Secrets Gate (v8.30.1)
         run: gitleaks git --redact --verbose --exit-code 1 .
 
-      - name: L1 — Target Config Resolution & Databricks Bundle Validate
+      - name: L1 — Target Config Resolution & Databricks Bundle Validate (dev, hml, prod)
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
           DATABRICKS_WAREHOUSE_ID: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
         run: |
-          python scripts/resolve-target-config.py --repo-root . --target dev --warehouse-id "${DATABRICKS_WAREHOUSE_ID:-ci-dev-placeholder}" >/dev/null
+          for target in dev hml prod; do
+            python scripts/resolve-target-config.py --repo-root . --target "$target" --warehouse-id "${DATABRICKS_WAREHOUSE_ID:-ci-${target}-placeholder}" >/dev/null
+          done
           if [ -n "${DATABRICKS_HOST:-}" ]; then
             curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
-            databricks bundle validate --strict --target dev --var "warehouse_id=${DATABRICKS_WAREHOUSE_ID:-ci-dev-placeholder}"
+            for target in dev hml prod; do
+              databricks bundle validate --strict --target "$target" --var "warehouse_id=${DATABRICKS_WAREHOUSE_ID:-ci-${target}-placeholder}"
+            done
           else
-            echo "::warning::databricks bundle validate NAO EXECUTADO no CI (secret DATABRICKS_HOST ausente — configure DATABRICKS_HOST, DATABRICKS_CLIENT_ID, DATABRICKS_CLIENT_SECRET e DATABRICKS_WAREHOUSE_ID nos Secrets do repositório)."
+            echo "::warning::databricks bundle validate NAO EXECUTADO no CI para dev/hml/prod (secret DATABRICKS_HOST ausente — configure DATABRICKS_HOST, DATABRICKS_CLIENT_ID, DATABRICKS_CLIENT_SECRET e DATABRICKS_WAREHOUSE_ID nos Secrets do repositório)."
             echo "status=not_executed_missing_databricks_host"
           fi
 
