@@ -3,7 +3,7 @@
 **Modo de Linhagem:** `databricks-live-unity-catalog (dbx-workshop)`  
 **Owner:** `None` · **FinOps Cost Center:** `CC-DATA-ANALYTICS`  
 **Política PII:** SHA-256 hash on customer_email -> customer_email_hash (raw PII dropped before Silver persistence)  
-**Veredito Reconciliação Autônoma (4 Pontas):** **`PASS — 0.00% DIFF`** (103 comparações entre Power BI DAX ↔ UC Metric View ↔ React App ↔ HTML)
+**Veredito Reconciliação Autônoma (4 Pontas):** **`PASS — 0.00% DIFF`** (115 comparações entre Power BI DAX ↔ UC Metric View ↔ React App ↔ HTML)
 
 ---
 
@@ -19,7 +19,7 @@ flowchart LR
     orders_executive_metrics --> PBI["Power BI PBIR 2.15<br/>bi/orders_executive_rebuilt (9 KPIs)"]
     orders_executive_metrics --> REACT["Databricks App React<br/>apps/orders_bi_app + factory_portal"]
     orders_executive_metrics --> HTML["HTML Dashboard<br/>pbi-rebuilt-fake-demo.html"]
-    PBI -. "0.00% diff (103 checks)" .-> REACT
+    PBI -. "0.00% diff (115 checks)" .-> REACT
     PBI -. "0.00% diff" .-> HTML
 ```
 

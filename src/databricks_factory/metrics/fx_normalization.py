@@ -1,9 +1,9 @@
 """Governança cambial (FX) para agregação multi-moeda (BRL/USD/MXN -> BRL Real).
 
-Política definida pelo usuário (Item 10):
-  - Moeda de referência padrão: BRL — Real (`BASE_CURRENCY`)
-  - Fonte governada sugerida em produção (aguardando confirmação final do usuário):
-    tabela Unity Catalog `main.reference_fx.bcb_ptax_daily_rates` (Banco Central do Brasil — PTAX).
+Política confirmada pelo usuário (Item 10 / Rodada 3 A1-A2):
+  - Moeda de referência oficial: BRL — Real (`BASE_CURRENCY`)
+  - Fonte governada em produção: tabela Unity Catalog `main.reference_fx.bcb_ptax_daily_rates`
+    com taxa histórica da data do pedido (ou última cotação anterior) — BCB PTAX (USD) e Frankfurter/BCE (MXN).
   - Fail-closed: nunca soma silenciosamente moedas distintas sem taxa de câmbio válida.
 """
 
@@ -20,8 +20,8 @@ COUNTRY_TO_CURRENCY: dict[str, str] = {
     "MX": "MXN",
 }
 
-# Taxas de referência determinísticas em BRL por unidade de moeda para testes offline;
-# produção deve consultar `FX_RATE_SOURCE` após confirmação da fonte oficial.
+# Taxas de exemplo determinísticas em BRL por unidade de moeda exclusivas para testes offline/demo;
+# produção consulta exclusivamente a série histórica em `FX_RATE_SOURCE` (BCB PTAX USD + Frankfurter/BCE MXN).
 DEFAULT_FX_RATES: dict[str, float] = {
     "BRL": 1.0,
     "USD": 5.0,
