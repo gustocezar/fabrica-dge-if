@@ -28,6 +28,18 @@ for item in scripts ontology bi docs delivery-graph resources src whyloom.yaml; 
 done
 rm -rf "$STAGE_DIR/scripts/__pycache__" "$STAGE_DIR/src/databricks_factory/__pycache__"
 
+# Inclui o extrator TMDL (necessário para metric_parity.py / pbi-parity no Databricks Apps)
+if [ -f "$REPO_ROOT/.agents/skills/powerbi-reverse-engineer/scripts/extract_model_semantics.py" ]; then
+  mkdir -p "$STAGE_DIR/.agents/skills/powerbi-reverse-engineer/scripts"
+  cp "$REPO_ROOT/.agents/skills/powerbi-reverse-engineer/scripts/extract_model_semantics.py" \
+     "$STAGE_DIR/.agents/skills/powerbi-reverse-engineer/scripts/extract_model_semantics.py"
+fi
+
+# Espelha server/config em apps/factory_portal/ para genie-parity-5way e bi-e2e-reconciliation dentro do container
+mkdir -p "$STAGE_DIR/apps/factory_portal"
+cp -R "$SCRIPT_DIR/server" "$STAGE_DIR/apps/factory_portal/server"
+cp -R "$SCRIPT_DIR/config" "$STAGE_DIR/apps/factory_portal/config"
+
 if [ -d "$REPO_ROOT/apps/orders_bi_app/dist" ]; then
   mkdir -p "$STAGE_DIR/apps/orders_bi_app"
   cp -R "$REPO_ROOT/apps/orders_bi_app/dist" "$STAGE_DIR/apps/orders_bi_app/dist"
@@ -51,9 +63,11 @@ PY_BIN="${REPO_ROOT}/.venv/bin/python"
   --render-dir "$STAGE_DIR" >/dev/null
 cp "$STAGE_DIR/apps/factory_portal/config/metric-views/definitions.json" "$STAGE_DIR/config/metric-views/definitions.json"
 
-# Smoke test local do bundle staged antes de subir
+# Smoke test local completo do bundle staged antes de subir (Node + pbi-parity + genie-parity-5way)
 node "$STAGE_DIR/server/index.mjs" --smoke >/dev/null
-echo "  ✓ Bundle staged validado localmente (--smoke OK, target=${TARGET})"
+"$PY_BIN" "$STAGE_DIR/src/databricks_factory/metrics/metric_parity.py" --repo-root "$STAGE_DIR" >/dev/null
+"$PY_BIN" "$STAGE_DIR/scripts/genie-parity-validator.py" --repo-root "$STAGE_DIR" >/dev/null
+echo "  ✓ Bundle staged validado localmente (--smoke + metric_parity + genie-parity OK, target=${TARGET})"
 
 WH_VAR_ARGS=()
 if [ -n "${DATABRICKS_WAREHOUSE_ID:-}" ]; then

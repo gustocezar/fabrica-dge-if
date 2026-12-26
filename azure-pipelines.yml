@@ -38,6 +38,13 @@ stages:
             inputs:
               versionSpec: "$(NODE_VERSION)"
 
+          - task: JavaToolInstaller@0
+            displayName: "Setup Java 17 (PySpark 4.0.5)"
+            inputs:
+              versionSpec: "17"
+              jdkArchitectureOption: "x64"
+              jdkSourceOption: "PreInstalled"
+
           - script: |
               pip install pytest==9.1.1 pyyaml==6.0.3 pbixray==0.15.6 ruff==0.17.8 pyspark==4.0.5
               npm ci --no-audit --no-fund
@@ -105,7 +112,10 @@ stages:
               PYTHONPATH=src python src/databricks_factory/finops/finops_gate.py \
                 --repo-root . \
                 --budget src/databricks_factory/contracts/finops_budget.yaml
-            displayName: "FinOps — Validate Serverless & Cost Guardrails"
+              PYTHONPATH=src python src/databricks_factory/finops/billing_usage_check.py \
+                --budget src/databricks_factory/contracts/finops_budget.yaml \
+                --mode simulated --environment dev --daily-dbu 21 --monthly-usd 100 --records-count 5
+            displayName: "FinOps — Validate Serverless, Tags & Billing Usage Policy"
 
           - script: |
               GITLEAKS_VERSION=8.30.1
