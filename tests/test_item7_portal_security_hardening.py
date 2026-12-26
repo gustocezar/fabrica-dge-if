@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import http.server
 import json
 import os
 import shlex
 import socket
 import subprocess
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -131,6 +133,29 @@ def test_docker_compose_publishes_all_ports_only_on_127_0_0_1():
 
 
 def test_portal_rbac_enforces_executor_and_approver_groups_when_enabled(tmp_path: Path):
+    class _ScimHandler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            tok = self.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+            users = {
+                "tok-viewer": {"userName": "viewer@example.com", "groups": [{"display": "viewers-readonly"}]},
+                "tok-steward": {"userName": "steward@example.com", "groups": [{"display": "data-stewards"}]},
+            }
+            if self.path.endswith("/api/2.0/preview/scim/v2/Me") and tok in users:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(users[tok]).encode("utf-8"))
+                return
+            self.send_response(401)
+            self.end_headers()
+
+        def log_message(self, fmt, *args):
+            return
+
+    scim_port = _free_port()
+    scim_srv = http.server.HTTPServer(("127.0.0.1", scim_port), _ScimHandler)
+    threading.Thread(target=scim_srv.serve_forever, daemon=True).start()
+
     port = _free_port()
     env = {
         **os.environ,
@@ -138,6 +163,7 @@ def test_portal_rbac_enforces_executor_and_approver_groups_when_enabled(tmp_path
         "PORT": str(port),
         "FACTORY_STATE_DIR": str(tmp_path / "rbac_state"),
         "PORTAL_ENFORCE_RBAC": "1",
+        "DATABRICKS_HOST": f"http://127.0.0.1:{scim_port}",
     }
     proc = subprocess.Popen(
         ["node", str(PORTAL_SERVER)],
@@ -155,21 +181,22 @@ def test_portal_rbac_enforces_executor_and_approver_groups_when_enabled(tmp_path
             except (OSError, urllib.error.URLError):
                 time.sleep(0.1)
 
-        # Sem grupo aprovador -> 403 RBAC_FORBIDDEN
+        # Sem grupo aprovador no SCIM (mesmo forjando cabeçalho cliente) -> 403 RBAC_FORBIDDEN
         st_deny, body_deny = _post(
             f"http://127.0.0.1:{port}/api/assessment/decisions",
             {"portfolioDecisions": [], "improvementDecisions": []},
-            extra_headers={"x-forwarded-groups": "viewers-readonly"},
+            extra_headers={"x-forwarded-access-token": "tok-viewer", "x-portal-role": "data-stewards"},
         )
         assert st_deny == 403 and body_deny.get("error") == "RBAC_FORBIDDEN"
 
-        # Com grupo aprovador -> 200 OK
+        # Com grupo aprovador resolvido no servidor SCIM -> 200 OK
         st_ok, body_ok = _post(
             f"http://127.0.0.1:{port}/api/assessment/decisions",
             {"portfolioDecisions": [], "improvementDecisions": []},
-            extra_headers={"x-forwarded-groups": "data-stewards", "x-forwarded-email": "steward@example.com"},
+            extra_headers={"x-forwarded-access-token": "tok-steward"},
         )
         assert st_ok == 200 and body_ok.get("ok") is True
     finally:
         proc.terminate()
         proc.wait(timeout=5)
+        scim_srv.shutdown()
