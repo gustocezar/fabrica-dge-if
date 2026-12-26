@@ -62,15 +62,15 @@ AS $$
       expr: "COALESCE(TRY_DIVIDE(MEASURE(`Gross Revenue`), MEASURE(`Completed Orders`)), 0)"
       comment: "Métrica gerada automaticamente a partir de DAX (bi/orders_executive_rebuilt): DIVIDE([Gross Revenue], [Completed Orders], 0)"
     - name: Gross Revenue (BRL)
-      expr: "COALESCE(SUM(source.gross_revenue * dim_fx_ptax.rate_to_brl), 0)"
-      comment: "Receita bruta consolidada em BRL (Real) pela taxa histórica da data do pedido — BCB PTAX (USD) + Frankfurter/BCE (MXN)"
+      expr: "CASE WHEN COUNT(*) = 0 THEN 0 WHEN COUNT(dim_fx_ptax.rate_to_brl) < COUNT(*) THEN NULL ELSE SUM(source.gross_revenue * dim_fx_ptax.rate_to_brl) END"
+      comment: "Receita bruta consolidada em BRL (Real) pela taxa histórica da data do pedido — BCB PTAX (USD) + Frankfurter/BCE (MXN); retorna NULL se faltar taxa FX para qualquer linha"
     - name: Net Revenue (BRL)
-      expr: "COALESCE(SUM(source.net_revenue * dim_fx_ptax.rate_to_brl), 0)"
-      comment: "Receita líquida consolidada em BRL (Real) pela taxa histórica da data do pedido — BCB PTAX (USD) + Frankfurter/BCE (MXN)"
+      expr: "CASE WHEN COUNT(*) = 0 THEN 0 WHEN COUNT(dim_fx_ptax.rate_to_brl) < COUNT(*) THEN NULL ELSE SUM(source.net_revenue * dim_fx_ptax.rate_to_brl) END"
+      comment: "Receita líquida consolidada em BRL (Real) pela taxa histórica da data do pedido — BCB PTAX (USD) + Frankfurter/BCE (MXN); retorna NULL se faltar taxa FX para qualquer linha"
     - name: Discount Amount (BRL)
       expr: "MEASURE(`Gross Revenue (BRL)`) - MEASURE(`Net Revenue (BRL)`)"
       comment: "Desconto total consolidado em BRL (Real) — BCB PTAX (USD) + Frankfurter/BCE (MXN)"
     - name: Average Ticket (BRL)
-      expr: "COALESCE(TRY_DIVIDE(MEASURE(`Net Revenue (BRL)`), MEASURE(`Completed Orders`)), 0)"
-      comment: "Ticket médio consolidado em BRL (Real) — BCB PTAX (USD) + Frankfurter/BCE (MXN)"
+      expr: "TRY_DIVIDE(MEASURE(`Net Revenue (BRL)`), MEASURE(`Completed Orders`))"
+      comment: "Ticket médio consolidado em BRL (Real) — BCB PTAX (USD) + Frankfurter/BCE (MXN); preserva NULL quando faltar taxa FX"
 $$;

@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any
 
 ALLOWED_STATUSES = {"COMPLETED", "REFUNDED", "CANCELLED"}
+ALLOWED_CURRENCIES = {"BRL", "USD", "MXN"}
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,8 @@ def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitR
             reasons.append("missing_customer_id")
         if not currency:
             reasons.append("missing_currency")
+        elif currency not in ALLOWED_CURRENCIES:
+            reasons.append(f"unsupported_currency:{currency}")
         if status not in ALLOWED_STATUSES:
             reasons.append(f"invalid_status:{status}")
         if net_amount < 0:
