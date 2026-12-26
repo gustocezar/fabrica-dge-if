@@ -19,8 +19,14 @@ resources:
       email_notifications:
         on_failure:
           - "${var.alert_email}"
+      environments:
+        - environment_key: default_serverless
+          spec:
+            client: "2"
       tasks:
         - task_key: deploy_orders_executive_metric_view
+          depends_on:
+            - task_key: ensure_fx_reference_tables
           sql_task:
             warehouse_id: ${var.warehouse_id}
             parameters:
@@ -28,3 +34,12 @@ resources:
               schema: ${var.schema}
             file:
               path: ../src/databricks_factory/metrics/targets/${bundle.target}/orders_executive.metric_view.sql
+        - task_key: ensure_fx_reference_tables
+          environment_key: default_serverless
+          spark_python_task:
+            python_file: ../src/databricks_factory/metrics/bcb_ptax_sync.py
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--mode"
+              - "spark"
