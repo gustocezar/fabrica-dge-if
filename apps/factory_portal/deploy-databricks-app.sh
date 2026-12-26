@@ -40,11 +40,32 @@ mkdir -p "$STAGE_DIR/apps/factory_portal"
 cp -R "$SCRIPT_DIR/server" "$STAGE_DIR/apps/factory_portal/server"
 cp -R "$SCRIPT_DIR/config" "$STAGE_DIR/apps/factory_portal/config"
 
-if [ -d "$REPO_ROOT/apps/orders_bi_app/dist" ]; then
+if [ -d "$REPO_ROOT/apps/orders_bi_app" ]; then
+  if [ "${SKIP_BI_BUILD:-0}" != "1" ]; then
+    echo "  -> Compilando frontend React apps/orders_bi_app (npm run build)..."
+    (
+      cd "$REPO_ROOT/apps/orders_bi_app"
+      if [ ! -d node_modules ]; then
+        if [ -f package-lock.json ]; then
+          npm ci --no-audit --no-fund
+        else
+          npm install --no-audit --no-fund
+        fi
+      fi
+      npm run build
+    )
+  fi
+  if [ ! -f "$REPO_ROOT/apps/orders_bi_app/dist/index.html" ]; then
+    echo "ERRO: apps/orders_bi_app/dist/index.html não encontrado após o build; deploy abortado." >&2
+    exit 1
+  fi
   mkdir -p "$STAGE_DIR/apps/orders_bi_app"
   cp -R "$REPO_ROOT/apps/orders_bi_app/dist" "$STAGE_DIR/apps/orders_bi_app/dist"
   cp -R "$REPO_ROOT/apps/orders_bi_app/server" "$STAGE_DIR/apps/orders_bi_app/server"
   cp -R "$REPO_ROOT/apps/orders_bi_app/config" "$STAGE_DIR/apps/orders_bi_app/config"
+else
+  echo "ERRO: diretório apps/orders_bi_app não encontrado; deploy abortado." >&2
+  exit 1
 fi
 
 # Em dev, permite autodescoberta do SQL Warehouse do profile se DATABRICKS_WAREHOUSE_ID não foi exportado
