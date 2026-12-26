@@ -232,9 +232,15 @@ def _extract_stats_from_spark_dfs(
     gold_df: Any,
     gold_bi_df: Any,
     quarantine_df: Any,
+    contract: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Calcula todas as estatísticas de qualidade via agregações no Spark (zero coleta de linhas brutas)."""
+    """Calcula todas as estatísticas de qualidade e contrato via agregações no Spark (zero coleta de linhas brutas)."""
     from pyspark.sql import functions as F  # type: ignore
+
+    schema_cfg = (contract or {}).get("schema") or {}
+    silver_cfg = schema_cfg.get("silver") or {}
+    gold_cfg = schema_cfg.get("gold") or {}
+    gold_bi_cfg = schema_cfg.get("gold_bi") or {}
 
     b_agg = bronze_df.agg(
         F.count("*").alias("cnt"),
@@ -248,24 +254,107 @@ def _extract_stats_from_spark_dfs(
     gold_count = int(gold_df.count())
     gold_bi_count = int(gold_bi_df.count())
 
+    def _pk_dup_count(df: Any, pk_cols: list[str], total_cnt: int) -> int:
+        if not pk_cols or total_cnt == 0:
+            return 0
+        if not all(c in df.columns for c in pk_cols):
+            return total_cnt
+        distinct_cnt = int(df.select(*pk_cols).distinct().count())
+        return max(0, total_cnt - distinct_cnt)
+
+    def _null_violations(df: Any, not_null_cols: list[str]) -> dict[str, int]:
+        if not not_null_cols:
+            return {}
+        out: dict[str, int] = {}
+        present = [c for c in not_null_cols if c in df.columns]
+        missing = [c for c in not_null_cols if c not in df.columns]
+        for mc in missing:
+            out[mc] = int(df.count())
+        if present:
+            exprs = [
+                F.sum(
+                    F.when(
+                        F.col(c).isNull() | (F.length(F.trim(F.col(c).cast("string"))) == 0),
+                        F.lit(1),
+                    ).otherwise(F.lit(0))
+                ).alias(f"null_{c}")
+                for c in present
+            ]
+            row = df.agg(*exprs).first()
+            if row is not None:
+                for c in present:
+                    v = int(row[f"null_{c}"] or 0)
+                    if v > 0:
+                        out[c] = v
+        return out
+
+    silver_pk_dups = _pk_dup_count(silver_df, list(silver_cfg.get("primary_key") or ["order_id"]), silver_count)
+    gold_pk_dups = _pk_dup_count(gold_df, list(gold_cfg.get("primary_key") or ["order_date", "currency"]), gold_count)
+    gold_bi_pk_dups = _pk_dup_count(gold_bi_df, list(gold_bi_cfg.get("primary_key") or ["order_date", "country_code"]), gold_bi_count)
+
+    not_null_violations: dict[str, dict[str, int]] = {}
+    for layer_name, df_obj, cfg in (
+        ("silver", silver_df, silver_cfg),
+        ("gold", gold_df, gold_cfg),
+        ("gold_bi", gold_bi_df, gold_bi_cfg),
+    ):
+        vmap = _null_violations(df_obj, list(cfg.get("not_null") or []))
+        if vmap:
+            not_null_violations[layer_name] = vmap
+
+    allowed_statuses = [str(s).upper() for s in (silver_cfg.get("allowed_statuses") or ["COMPLETED", "REFUNDED", "CANCELLED"])]
+    invalid_status_count = int(
+        silver_df.filter(
+            F.col("status").isNull() | (~F.upper(F.trim(F.col("status").cast("string"))).isin(allowed_statuses))
+        ).count()
+    ) if "status" in silver_df.columns else silver_count
+
+    allowed_currencies = [str(c).upper() for c in (silver_cfg.get("allowed_currencies") or ["BRL", "USD", "MXN"])]
+    invalid_currency_count = int(
+        silver_df.filter(
+            F.col("currency").isNull() | (~F.upper(F.trim(F.col("currency").cast("string"))).isin(allowed_currencies))
+        ).count()
+    ) if "currency" in silver_df.columns else silver_count
+
+    min_net = float(silver_cfg.get("min_net_amount", 0.0))
+    negative_net_count = int(
+        silver_df.filter(F.col("net_amount").cast("double") < F.lit(min_net)).count()
+    ) if "net_amount" in silver_df.columns else 0
+
     silver_agg_rows = (
         silver_df.filter(F.upper(F.col("status")) == "COMPLETED")
         .groupBy(F.col("order_date").cast("string").alias("order_date"), F.upper(F.col("currency")).alias("currency"))
-        .agg(F.round(F.sum(F.col("net_amount").cast("double")), 2).alias("net_total"))
+        .agg(
+            F.count("*").alias("order_count"),
+            F.round(F.sum(F.col("gross_amount").cast("double")), 2).alias("gross_total"),
+            F.round(F.sum(F.col("net_amount").cast("double")), 2).alias("net_total"),
+        )
         .collect()
     )
     silver_buckets = {
-        (str(r["order_date"])[:10], str(r["currency"])): round(float(r["net_total"] or 0.0), 2)
+        (str(r["order_date"])[:10], str(r["currency"])): {
+            "order_count": int(r["order_count"] or 0),
+            "gross_revenue": float(r["gross_total"] if r["gross_total"] is not None else 0.0),
+            "net_revenue": float(r["net_total"] if r["net_total"] is not None else 0.0),
+        }
         for r in silver_agg_rows
     }
 
     gold_agg_rows = (
         gold_df.groupBy(F.col("order_date").cast("string").alias("order_date"), F.upper(F.col("currency")).alias("currency"))
-        .agg(F.round(F.sum(F.col("net_revenue").cast("double")), 2).alias("net_total"))
+        .agg(
+            F.sum(F.col("order_count").cast("long")).alias("order_count"),
+            F.round(F.sum(F.col("gross_revenue").cast("double")), 2).alias("gross_total"),
+            F.round(F.sum(F.col("net_revenue").cast("double")), 2).alias("net_total"),
+        )
         .collect()
     )
     gold_buckets = {
-        (str(r["order_date"])[:10], str(r["currency"])): round(float(r["net_total"] or 0.0), 2)
+        (str(r["order_date"])[:10], str(r["currency"])): {
+            "order_count": int(r["order_count"] or 0),
+            "gross_revenue": float(r["gross_total"] if r["gross_total"] is not None else 0.0),
+            "net_revenue": float(r["net_total"] if r["net_total"] is not None else 0.0),
+        }
         for r in gold_agg_rows
     }
 
@@ -274,11 +363,19 @@ def _extract_stats_from_spark_dfs(
             F.col("order_date").cast("string").alias("order_date"),
             F.upper(F.col("country_code")).alias("country_code"),
         )
-        .agg(F.round(F.sum(F.col("net_revenue").cast("double")), 2).alias("net_total"))
+        .agg(
+            F.sum(F.col("completed_orders").cast("long")).alias("completed_orders"),
+            F.round(F.sum(F.col("gross_revenue").cast("double")), 2).alias("gross_total"),
+            F.round(F.sum(F.col("net_revenue").cast("double")), 2).alias("net_total"),
+        )
         .collect()
     )
     gold_bi_buckets = {
-        (str(r["order_date"])[:10], str(r["country_code"])): round(float(r["net_total"] or 0.0), 2)
+        (str(r["order_date"])[:10], str(r["country_code"])): {
+            "order_count": int(r["completed_orders"] or 0),
+            "gross_revenue": float(r["gross_total"] if r["gross_total"] is not None else 0.0),
+            "net_revenue": float(r["net_total"] if r["net_total"] is not None else 0.0),
+        }
         for r in gold_bi_agg_rows
     }
 
@@ -299,6 +396,15 @@ def _extract_stats_from_spark_dfs(
         "gold_buckets": gold_buckets,
         "gold_bi_buckets": gold_bi_buckets,
         "non_finite_count": non_finite_count,
+        "contract_violations": {
+            "silver_pk_duplicates": silver_pk_dups,
+            "gold_pk_duplicates": gold_pk_dups,
+            "gold_bi_pk_duplicates": gold_bi_pk_dups,
+            "not_null_violations": not_null_violations,
+            "invalid_status_count": invalid_status_count,
+            "invalid_currency_count": invalid_currency_count,
+            "negative_net_count": negative_net_count,
+        },
         "layer_columns": {
             "silver": set(silver_df.columns),
             "quarantine": set(quarantine_df.columns),
@@ -315,7 +421,13 @@ def _extract_stats_from_dict_tables(
     gold_tbl: dict[str, Any],
     gold_bi_tbl: dict[str, Any],
     quarantine_tbl: dict[str, Any],
+    contract: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    schema_cfg = (contract or {}).get("schema") or {}
+    silver_cfg = schema_cfg.get("silver") or {}
+    gold_cfg = schema_cfg.get("gold") or {}
+    gold_bi_cfg = schema_cfg.get("gold_bi") or {}
+
     bronze_rows = bronze_tbl.get("rows") or []
     silver_rows = silver_tbl.get("rows") or []
     gold_rows = gold_tbl.get("rows") or []
@@ -325,21 +437,75 @@ def _extract_stats_from_dict_tables(
     ingested_ts = [ts for ts in (_parse_ts_utc(r.get("_ingested_at")) for r in bronze_rows) if ts is not None]
     latest_ingested = max(ingested_ts) if ingested_ts else None
 
-    silver_buckets: dict[tuple[str, str], float] = defaultdict(float)
+    def _pk_dup_rows(rows: list[dict[str, Any]], pk_cols: list[str]) -> int:
+        if not pk_cols or not rows:
+            return 0
+        seen = {tuple(r.get(c) for c in pk_cols) for r in rows}
+        return max(0, len(rows) - len(seen))
+
+    def _null_viol_rows(rows: list[dict[str, Any]], not_null_cols: list[str]) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for c in not_null_cols:
+            cnt = sum(1 for r in rows if r.get(c) is None or not str(r.get(c)).strip())
+            if cnt > 0:
+                out[c] = cnt
+        return out
+
+    silver_pk_dups = _pk_dup_rows(silver_rows, list(silver_cfg.get("primary_key") or ["order_id"]))
+    gold_pk_dups = _pk_dup_rows(gold_rows, list(gold_cfg.get("primary_key") or ["order_date", "currency"]))
+    gold_bi_pk_dups = _pk_dup_rows(gold_bi_rows, list(gold_bi_cfg.get("primary_key") or ["order_date", "country_code"]))
+
+    not_null_violations: dict[str, dict[str, int]] = {}
+    for layer_name, rows_obj, cfg in (
+        ("silver", silver_rows, silver_cfg),
+        ("gold", gold_rows, gold_cfg),
+        ("gold_bi", gold_bi_rows, gold_bi_cfg),
+    ):
+        vmap = _null_viol_rows(rows_obj, list(cfg.get("not_null") or []))
+        if vmap:
+            not_null_violations[layer_name] = vmap
+
+    allowed_statuses = {str(s).upper() for s in (silver_cfg.get("allowed_statuses") or ["COMPLETED", "REFUNDED", "CANCELLED"])}
+    invalid_status_count = sum(1 for r in silver_rows if str(r.get("status") or "").strip().upper() not in allowed_statuses)
+
+    allowed_currencies = {str(c).upper() for c in (silver_cfg.get("allowed_currencies") or ["BRL", "USD", "MXN"])}
+    invalid_currency_count = sum(1 for r in silver_rows if str(r.get("currency") or "").strip().upper() not in allowed_currencies)
+
+    min_net = float(silver_cfg.get("min_net_amount", 0.0))
+    negative_net_count = sum(
+        1 for r in silver_rows if r.get("net_amount") is not None and float(r["net_amount"]) < min_net
+    )
+
+    silver_buckets: dict[tuple[str, str], dict[str, float]] = defaultdict(
+        lambda: {"order_count": 0.0, "gross_revenue": 0.0, "net_revenue": 0.0}
+    )
     for r in silver_rows:
         if str(r.get("status") or "").upper() == "COMPLETED":
             key = (str(r.get("order_date") or "")[:10], str(r.get("currency") or "").upper())
-            silver_buckets[key] = round(silver_buckets[key] + float(r.get("net_amount") or 0.0), 2)
+            b = silver_buckets[key]
+            b["order_count"] += 1
+            b["gross_revenue"] += float(r.get("gross_amount") or 0.0)
+            b["net_revenue"] += float(r.get("net_amount") or 0.0)
 
-    gold_buckets: dict[tuple[str, str], float] = defaultdict(float)
+    gold_buckets: dict[tuple[str, str], dict[str, float]] = defaultdict(
+        lambda: {"order_count": 0.0, "gross_revenue": 0.0, "net_revenue": 0.0}
+    )
     for r in gold_rows:
         key = (str(r.get("order_date") or "")[:10], str(r.get("currency") or "").upper())
-        gold_buckets[key] = round(gold_buckets[key] + float(r.get("net_revenue") or 0.0), 2)
+        b = gold_buckets[key]
+        b["order_count"] += float(r.get("order_count") or 0)
+        b["gross_revenue"] += float(r.get("gross_revenue") or 0.0)
+        b["net_revenue"] += float(r.get("net_revenue") or 0.0)
 
-    gold_bi_buckets: dict[tuple[str, str], float] = defaultdict(float)
+    gold_bi_buckets: dict[tuple[str, str], dict[str, float]] = defaultdict(
+        lambda: {"order_count": 0.0, "gross_revenue": 0.0, "net_revenue": 0.0}
+    )
     for r in gold_bi_rows:
         key = (str(r.get("order_date") or "")[:10], str(r.get("country_code") or "").upper())
-        gold_bi_buckets[key] = round(gold_bi_buckets[key] + float(r.get("net_revenue") or 0.0), 2)
+        b = gold_bi_buckets[key]
+        b["order_count"] += float(r.get("completed_orders") or 0)
+        b["gross_revenue"] += float(r.get("gross_revenue") or 0.0)
+        b["net_revenue"] += float(r.get("net_revenue") or 0.0)
 
     def _tbl_cols(tbl: dict[str, Any], rows: list[dict[str, Any]]) -> set[str]:
         out = set(tbl.get("columns") or [])
@@ -372,9 +538,35 @@ def _extract_stats_from_dict_tables(
         "gold_buckets": dict(gold_buckets),
         "gold_bi_buckets": dict(gold_bi_buckets),
         "non_finite_count": non_finite_count,
+        "contract_violations": {
+            "silver_pk_duplicates": silver_pk_dups,
+            "gold_pk_duplicates": gold_pk_dups,
+            "gold_bi_pk_duplicates": gold_bi_pk_dups,
+            "not_null_violations": not_null_violations,
+            "invalid_status_count": invalid_status_count,
+            "invalid_currency_count": invalid_currency_count,
+            "negative_net_count": negative_net_count,
+        },
         "layer_columns": layer_columns,
         "columns_union": cols,
     }
+
+
+def _reconcile_measure_buckets(
+    left: dict[tuple[str, str], dict[str, float]],
+    right: dict[tuple[str, str], dict[str, float]],
+    tolerance: float,
+) -> tuple[bool, list[dict[str, Any]]]:
+    """Concilia simultaneamente order_count, gross_revenue e net_revenue por bucket."""
+    all_mismatches: list[dict[str, Any]] = []
+    for metric, tol in (("order_count", 0.0), ("gross_revenue", tolerance), ("net_revenue", tolerance)):
+        l_map = {k: float(v.get(metric, 0.0)) for k, v in left.items()}
+        r_map = {k: float(v.get(metric, 0.0)) for k, v in right.items()}
+        ok, mm = _reconcile_buckets(l_map, r_map, tol)
+        if not ok:
+            for item in mm:
+                all_mismatches.append({"metric": metric, **item})
+    return len(all_mismatches) == 0, all_mismatches
 
 
 def evaluate_tables_contract(
@@ -404,6 +596,7 @@ def evaluate_tables_contract(
             table_loader(gold_fqn),
             table_loader(gold_bi_fqn),
             table_loader(quarantine_fqn),
+            contract=contract,
         )
     else:
         spark_loader = df_loader or _spark_df_loader
@@ -413,6 +606,7 @@ def evaluate_tables_contract(
             spark_loader(gold_fqn),
             spark_loader(gold_bi_fqn),
             spark_loader(quarantine_fqn),
+            contract=contract,
         )
 
     bronze_count = stats["bronze_count"]
@@ -421,17 +615,22 @@ def evaluate_tables_contract(
     max_q = float(contract["quality_thresholds"]["max_quarantine_ratio"])
     tolerance = float(contract["quality_thresholds"]["reconciliation_tolerance"])
 
-    # Conciliação por (order_date, currency): Silver COMPLETED <-> gold_daily_orders_revenue
-    silver_gold_ok, silver_gold_mismatches = _reconcile_buckets(
+    # Conciliação completa das 3 medidas (order_count, gross_revenue, net_revenue) por (order_date, currency)
+    silver_gold_ok, silver_gold_mismatches = _reconcile_measure_buckets(
         stats["silver_buckets"], stats["gold_buckets"], tolerance
     )
 
-    # Conciliação por (order_date, country_code): gold_daily_orders_revenue <-> gold_orders_daily (BI / Metric View)
-    expected_bi_buckets: dict[tuple[str, str], float] = defaultdict(float)
-    for (order_date, currency), net_val in stats["gold_buckets"].items():
+    # Conciliação completa das 3 medidas por (order_date, country_code): gold_daily_orders_revenue <-> gold_orders_daily (BI)
+    expected_bi_buckets: dict[tuple[str, str], dict[str, float]] = defaultdict(
+        lambda: {"order_count": 0.0, "gross_revenue": 0.0, "net_revenue": 0.0}
+    )
+    for (order_date, currency), m_vals in stats["gold_buckets"].items():
         cc = CURRENCY_TO_COUNTRY.get(currency, currency)
-        expected_bi_buckets[(order_date, cc)] = round(expected_bi_buckets[(order_date, cc)] + net_val, 2)
-    gold_bi_ok, gold_bi_mismatches = _reconcile_buckets(
+        eb = expected_bi_buckets[(order_date, cc)]
+        eb["order_count"] += float(m_vals.get("order_count", 0.0))
+        eb["gross_revenue"] += float(m_vals.get("gross_revenue", 0.0))
+        eb["net_revenue"] += float(m_vals.get("net_revenue", 0.0))
+    gold_bi_ok, gold_bi_mismatches = _reconcile_measure_buckets(
         dict(expected_bi_buckets), stats["gold_bi_buckets"], tolerance
     )
 
@@ -460,9 +659,9 @@ def evaluate_tables_contract(
         and 0.0 <= freshness_age_hours <= freshness_sla_hours
     )
 
-    silver_completed_net_raw = sum(stats["silver_buckets"].values())
-    gold_net_raw = sum(stats["gold_buckets"].values())
-    gold_bi_net_raw = sum(stats["gold_bi_buckets"].values())
+    silver_completed_net_raw = sum(float(b["net_revenue"]) for b in stats["silver_buckets"].values())
+    gold_net_raw = sum(float(b["net_revenue"]) for b in stats["gold_buckets"].values())
+    gold_bi_net_raw = sum(float(b["net_revenue"]) for b in stats["gold_bi_buckets"].values())
     silver_completed_net = round(silver_completed_net_raw, 2) if math.isfinite(silver_completed_net_raw) else None
     gold_net = round(gold_net_raw, 2) if math.isfinite(gold_net_raw) else None
     gold_bi_net = round(gold_bi_net_raw, 2) if math.isfinite(gold_bi_net_raw) else None
@@ -475,10 +674,19 @@ def evaluate_tables_contract(
         and gold_bi_net is not None
     )
 
+    cv = stats.get("contract_violations") or {}
     checks = {
         "quarantine_within_threshold": quarantine_ratio <= max_q,
         "silver_to_gold_reconciled": silver_gold_ok,
         "gold_bi_reconciled": gold_bi_ok,
+        "silver_primary_key_unique": int(cv.get("silver_pk_duplicates", 0)) == 0,
+        "gold_primary_key_unique": (
+            int(cv.get("gold_pk_duplicates", 0)) == 0 and int(cv.get("gold_bi_pk_duplicates", 0)) == 0
+        ),
+        "contract_not_null_enforced": not bool(cv.get("not_null_violations")),
+        "silver_allowed_statuses_enforced": int(cv.get("invalid_status_count", 0)) == 0,
+        "silver_allowed_currencies_enforced": int(cv.get("invalid_currency_count", 0)) == 0,
+        "silver_min_net_amount_enforced": int(cv.get("negative_net_count", 0)) == 0,
         "no_non_finite_amounts": no_non_finite,
         "no_raw_pii_in_silver_or_gold": not pii_leaked,
         "gold_rows_non_empty": stats["gold_count"] > 0 and stats["gold_bi_count"] > 0,
@@ -499,6 +707,7 @@ def evaluate_tables_contract(
         "passed": all(checks.values()),
         "checks": checks,
         "unexpected_columns": unexpected_columns,
+        "contract_violations": cv,
         "mismatches": {
             "silver_vs_gold": silver_gold_mismatches,
             "gold_vs_gold_bi": gold_bi_mismatches,

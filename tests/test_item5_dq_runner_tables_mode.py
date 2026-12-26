@@ -30,9 +30,9 @@ def _make_fake_tables(
     if silver_has_pii:
         silver_cols.append("customer_email")
     silver = [
-        {"order_id": "ORD-1", "order_date": "2026-12-20", "currency": "BRL", "status": "COMPLETED", "net_amount": 230.0, "updated_at": ingested_ts, **({"customer_email": "x@y.com"} if silver_has_pii else {})},
-        {"order_id": "ORD-2", "order_date": "2026-12-20", "currency": "BRL", "status": "COMPLETED", "net_amount": 100.0, "updated_at": ingested_ts, **({"customer_email": "z@y.com"} if silver_has_pii else {})},
-        {"order_id": "ORD-3", "order_date": "2026-12-20", "currency": "BRL", "status": "CANCELLED", "net_amount": 80.0, "updated_at": ingested_ts, **({"customer_email": "w@y.com"} if silver_has_pii else {})},
+        {"order_id": "ORD-1", "customer_id": "C1", "order_date": "2026-12-20", "currency": "BRL", "status": "COMPLETED", "gross_amount": 250.0, "discount_amount": 20.0, "net_amount": 230.0, "updated_at": ingested_ts, **({"customer_email": "x@y.com"} if silver_has_pii else {})},
+        {"order_id": "ORD-2", "customer_id": "C2", "order_date": "2026-12-20", "currency": "BRL", "status": "COMPLETED", "gross_amount": 100.0, "discount_amount": 0.0, "net_amount": 100.0, "updated_at": ingested_ts, **({"customer_email": "z@y.com"} if silver_has_pii else {})},
+        {"order_id": "ORD-3", "customer_id": "C3", "order_date": "2026-12-20", "currency": "BRL", "status": "CANCELLED", "gross_amount": 80.0, "discount_amount": 0.0, "net_amount": 80.0, "updated_at": ingested_ts, **({"customer_email": "w@y.com"} if silver_has_pii else {})},
     ]
     gold = [
         {"order_date": "2026-12-20", "currency": "BRL", "order_count": 2, "gross_revenue": 350.0, "net_revenue": gold_net},
