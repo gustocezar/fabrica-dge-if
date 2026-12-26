@@ -1,4 +1,4 @@
-"""Data Quality & Contract Evidence Runner (L2 sample mode + L3 Databricks tables mode)."""
+"""Data Quality & Contract Evidence Runner (L2 sample mode + L3 Databricks Spark tables mode)."""
 
 from __future__ import annotations
 
@@ -6,12 +6,19 @@ import argparse
 import inspect
 import json
 import sys
+from collections import defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+CURRENCY_TO_COUNTRY: dict[str, str] = {
+    "BRL": "BR",
+    "USD": "US",
+    "MXN": "MX",
+}
 
 SAMPLE_BRONZE_BATCH: list[dict[str, Any]] = [
     {
@@ -41,8 +48,8 @@ SAMPLE_BRONZE_BATCH: list[dict[str, Any]] = [
         "customer_id": "CUST-02",
         "customer_email": "bruno@empresa.com",
         "order_date": "2026-12-20",
-        "updated_at": "2026-12-20T13:00:00Z",
-        "currency": "USD",
+        "updated_at": "2026-12-20T11:00:00Z",
+        "currency": "BRL",
         "status": "COMPLETED",
         "gross_amount": 100.0,
         "discount_amount": 0.0,
@@ -52,7 +59,7 @@ SAMPLE_BRONZE_BATCH: list[dict[str, Any]] = [
         "customer_id": "CUST-03",
         "customer_email": "carla@empresa.com",
         "order_date": "2026-12-20",
-        "updated_at": "2026-12-20T14:00:00Z",
+        "updated_at": "2026-12-20T11:30:00Z",
         "currency": "BRL",
         "status": "CANCELLED",
         "gross_amount": 80.0,
@@ -76,16 +83,12 @@ def _parse_ts_utc(value: Any) -> datetime | None:
         return None
 
 
-def _spark_table_loader(fqn: str) -> dict[str, Any]:
-    """Lê metadados e linhas de uma tabela Unity Catalog via SparkSession ativa no Databricks."""
+def _spark_df_loader(fqn: str) -> Any:
+    """Retorna o Spark DataFrame de uma tabela Unity Catalog (sem coletar linhas brutas)."""
     from pyspark.sql import SparkSession  # type: ignore
 
     spark = SparkSession.builder.getOrCreate()
-    df = spark.table(fqn)
-    return {
-        "columns": list(df.columns),
-        "rows": [row.asDict(recursive=True) for row in df.collect()],
-    }
+    return spark.table(fqn)
 
 
 def _script_path() -> Path:
@@ -160,14 +163,154 @@ def evaluate_contract(contract_path: Path) -> dict[str, Any]:
     }
 
 
+def _reconcile_buckets(
+    left: dict[tuple[str, str], float],
+    right: dict[tuple[str, str], float],
+    tolerance: float,
+) -> tuple[bool, list[dict[str, Any]]]:
+    mismatches: list[dict[str, Any]] = []
+    for key in sorted(set(left.keys()) | set(right.keys())):
+        lv = round(float(left.get(key, 0.0)), 2)
+        rv = round(float(right.get(key, 0.0)), 2)
+        if abs(lv - rv) > tolerance:
+            mismatches.append({"key": list(key), "expected": lv, "actual": rv, "diff": round(abs(lv - rv), 4)})
+    return len(mismatches) == 0, mismatches
+
+
+def _extract_stats_from_spark_dfs(
+    bronze_df: Any,
+    silver_df: Any,
+    gold_df: Any,
+    gold_bi_df: Any,
+    quarantine_df: Any,
+) -> dict[str, Any]:
+    """Calcula todas as estatísticas de qualidade via agregações no Spark (zero coleta de linhas brutas)."""
+    from pyspark.sql import functions as F  # type: ignore
+
+    b_agg = bronze_df.agg(
+        F.count("*").alias("cnt"),
+        F.max("_ingested_at").alias("max_ingested_at"),
+    ).first()
+    bronze_count = int(b_agg["cnt"] or 0) if b_agg is not None else 0
+    latest_ingested = _parse_ts_utc(b_agg["max_ingested_at"]) if b_agg is not None else None
+
+    quarantine_count = int(quarantine_df.count())
+    silver_count = int(silver_df.count())
+    gold_count = int(gold_df.count())
+    gold_bi_count = int(gold_bi_df.count())
+
+    silver_agg_rows = (
+        silver_df.filter(F.upper(F.col("status")) == "COMPLETED")
+        .groupBy(F.col("order_date").cast("string").alias("order_date"), F.upper(F.col("currency")).alias("currency"))
+        .agg(F.round(F.sum(F.col("net_amount").cast("double")), 2).alias("net_total"))
+        .collect()
+    )
+    silver_buckets = {
+        (str(r["order_date"])[:10], str(r["currency"])): round(float(r["net_total"] or 0.0), 2)
+        for r in silver_agg_rows
+    }
+
+    gold_agg_rows = (
+        gold_df.groupBy(F.col("order_date").cast("string").alias("order_date"), F.upper(F.col("currency")).alias("currency"))
+        .agg(F.round(F.sum(F.col("net_revenue").cast("double")), 2).alias("net_total"))
+        .collect()
+    )
+    gold_buckets = {
+        (str(r["order_date"])[:10], str(r["currency"])): round(float(r["net_total"] or 0.0), 2)
+        for r in gold_agg_rows
+    }
+
+    gold_bi_agg_rows = (
+        gold_bi_df.groupBy(
+            F.col("order_date").cast("string").alias("order_date"),
+            F.upper(F.col("country_code")).alias("country_code"),
+        )
+        .agg(F.round(F.sum(F.col("net_revenue").cast("double")), 2).alias("net_total"))
+        .collect()
+    )
+    gold_bi_buckets = {
+        (str(r["order_date"])[:10], str(r["country_code"])): round(float(r["net_total"] or 0.0), 2)
+        for r in gold_bi_agg_rows
+    }
+
+    return {
+        "bronze_count": bronze_count,
+        "latest_ingested": latest_ingested,
+        "quarantine_count": quarantine_count,
+        "silver_count": silver_count,
+        "gold_count": gold_count,
+        "gold_bi_count": gold_bi_count,
+        "silver_buckets": silver_buckets,
+        "gold_buckets": gold_buckets,
+        "gold_bi_buckets": gold_bi_buckets,
+        "columns_union": set(silver_df.columns) | set(gold_df.columns) | set(gold_bi_df.columns),
+    }
+
+
+def _extract_stats_from_dict_tables(
+    bronze_tbl: dict[str, Any],
+    silver_tbl: dict[str, Any],
+    gold_tbl: dict[str, Any],
+    gold_bi_tbl: dict[str, Any],
+    quarantine_tbl: dict[str, Any],
+) -> dict[str, Any]:
+    bronze_rows = bronze_tbl.get("rows") or []
+    silver_rows = silver_tbl.get("rows") or []
+    gold_rows = gold_tbl.get("rows") or []
+    gold_bi_rows = gold_bi_tbl.get("rows") or []
+    quarantine_rows = quarantine_tbl.get("rows") or []
+
+    ingested_ts = [ts for ts in (_parse_ts_utc(r.get("_ingested_at")) for r in bronze_rows) if ts is not None]
+    latest_ingested = max(ingested_ts) if ingested_ts else None
+
+    silver_buckets: dict[tuple[str, str], float] = defaultdict(float)
+    for r in silver_rows:
+        if str(r.get("status") or "").upper() == "COMPLETED":
+            key = (str(r.get("order_date") or "")[:10], str(r.get("currency") or "").upper())
+            silver_buckets[key] = round(silver_buckets[key] + float(r.get("net_amount") or 0.0), 2)
+
+    gold_buckets: dict[tuple[str, str], float] = defaultdict(float)
+    for r in gold_rows:
+        key = (str(r.get("order_date") or "")[:10], str(r.get("currency") or "").upper())
+        gold_buckets[key] = round(gold_buckets[key] + float(r.get("net_revenue") or 0.0), 2)
+
+    gold_bi_buckets: dict[tuple[str, str], float] = defaultdict(float)
+    for r in gold_bi_rows:
+        key = (str(r.get("order_date") or "")[:10], str(r.get("country_code") or "").upper())
+        gold_bi_buckets[key] = round(gold_bi_buckets[key] + float(r.get("net_revenue") or 0.0), 2)
+
+    cols = (
+        set(silver_tbl.get("columns") or [])
+        | set(gold_tbl.get("columns") or [])
+        | set(gold_bi_tbl.get("columns") or [])
+    )
+    for rows in (silver_rows, gold_rows, gold_bi_rows):
+        for r in rows:
+            cols.update(r.keys())
+
+    return {
+        "bronze_count": len(bronze_rows),
+        "latest_ingested": latest_ingested,
+        "quarantine_count": len(quarantine_rows),
+        "silver_count": len(silver_rows),
+        "gold_count": len(gold_rows),
+        "gold_bi_count": len(gold_bi_rows),
+        "silver_buckets": dict(silver_buckets),
+        "gold_buckets": dict(gold_buckets),
+        "gold_bi_buckets": dict(gold_bi_buckets),
+        "columns_union": cols,
+    }
+
+
 def evaluate_tables_contract(
     contract_path: Path,
     catalog: str,
     schema: str,
     table_loader: Callable[[str], dict[str, Any]] | None = None,
+    df_loader: Callable[[str], Any] | None = None,
     now_utc: datetime | None = None,
 ) -> dict[str, Any]:
-    """Lê as tabelas reais Bronze, Silver, Gold e Quarentena no Unity Catalog e valida o contrato completo."""
+    """Valida Bronze, Silver, Gold (`gold_daily_orders_revenue`), Gold BI (`gold_orders_daily`) e Quarentena via agregações Spark."""
     if not catalog or not schema:
         raise ValueError("Modo 'tables' exige --catalog e --schema preenchidos.")
 
@@ -176,58 +319,70 @@ def evaluate_tables_contract(
     bronze_fqn = f"{catalog}.{schema}.{layers['bronze']}"
     silver_fqn = f"{catalog}.{schema}.{layers['silver']}"
     gold_fqn = f"{catalog}.{schema}.{layers['gold']}"
+    gold_bi_fqn = f"{catalog}.{schema}.{layers.get('gold_bi', 'gold_orders_daily')}"
     quarantine_fqn = f"{catalog}.{schema}.{layers.get('quarantine', 'silver_orders_quarantine')}"
 
-    loader = table_loader or _spark_table_loader
-    bronze_tbl = loader(bronze_fqn)
-    silver_tbl = loader(silver_fqn)
-    gold_tbl = loader(gold_fqn)
-    quarantine_tbl = loader(quarantine_fqn)
+    if table_loader is not None:
+        stats = _extract_stats_from_dict_tables(
+            table_loader(bronze_fqn),
+            table_loader(silver_fqn),
+            table_loader(gold_fqn),
+            table_loader(gold_bi_fqn),
+            table_loader(quarantine_fqn),
+        )
+    else:
+        spark_loader = df_loader or _spark_df_loader
+        stats = _extract_stats_from_spark_dfs(
+            spark_loader(bronze_fqn),
+            spark_loader(silver_fqn),
+            spark_loader(gold_fqn),
+            spark_loader(gold_bi_fqn),
+            spark_loader(quarantine_fqn),
+        )
 
-    bronze_rows = bronze_tbl.get("rows") or []
-    silver_rows = silver_tbl.get("rows") or []
-    gold_rows = gold_tbl.get("rows") or []
-    quarantine_rows = quarantine_tbl.get("rows") or []
-
-    bronze_count = len(bronze_rows)
-    quarantine_count = len(quarantine_rows)
+    bronze_count = stats["bronze_count"]
+    quarantine_count = stats["quarantine_count"]
     quarantine_ratio = (quarantine_count / bronze_count) if bronze_count > 0 else (1.0 if quarantine_count > 0 else 0.0)
     max_q = float(contract["quality_thresholds"]["max_quarantine_ratio"])
-
-    silver_completed_net = round(
-        sum(float(r.get("net_amount") or 0.0) for r in silver_rows if str(r.get("status") or "").upper() == "COMPLETED"),
-        2,
-    )
-    gold_net = round(sum(float(r.get("net_revenue") or 0.0) for r in gold_rows), 2)
     tolerance = float(contract["quality_thresholds"]["reconciliation_tolerance"])
-    reconciled = abs(silver_completed_net - gold_net) <= tolerance
+
+    # Conciliação por (order_date, currency): Silver COMPLETED <-> gold_daily_orders_revenue
+    silver_gold_ok, silver_gold_mismatches = _reconcile_buckets(
+        stats["silver_buckets"], stats["gold_buckets"], tolerance
+    )
+
+    # Conciliação por (order_date, country_code): gold_daily_orders_revenue <-> gold_orders_daily (BI / Metric View)
+    expected_bi_buckets: dict[tuple[str, str], float] = defaultdict(float)
+    for (order_date, currency), net_val in stats["gold_buckets"].items():
+        cc = CURRENCY_TO_COUNTRY.get(currency, currency)
+        expected_bi_buckets[(order_date, cc)] = round(expected_bi_buckets[(order_date, cc)] + net_val, 2)
+    gold_bi_ok, gold_bi_mismatches = _reconcile_buckets(
+        dict(expected_bi_buckets), stats["gold_bi_buckets"], tolerance
+    )
 
     pii_cols = set(contract.get("governance", {}).get("pii_columns") or ["customer_email"])
-    silver_cols = set(silver_tbl.get("columns") or [])
-    gold_cols = set(gold_tbl.get("columns") or [])
-    pii_leaked = bool((silver_cols | gold_cols) & pii_cols) or any(
-        bool(set(r.keys()) & pii_cols) for r in silver_rows
-    ) or any(bool(set(r.keys()) & pii_cols) for r in gold_rows)
+    pii_leaked = bool(stats["columns_union"] & pii_cols)
 
+    # Freshness medida EXCLUSIVAMENTE por _ingested_at da Bronze; rejeita idade negativa (data futura) ou > SLA
     freshness_sla_hours = float(contract.get("sla", {}).get("freshness_hours", 24))
     ref_now = now_utc or datetime.now(UTC)
-    timestamps = [
-        ts
-        for ts in (
-            [_parse_ts_utc(r.get("_ingested_at")) for r in bronze_rows]
-            + [_parse_ts_utc(r.get("updated_at")) for r in silver_rows]
-        )
-        if ts is not None
-    ]
-    latest_ts = max(timestamps) if timestamps else None
+    latest_ts = stats["latest_ingested"]
     freshness_age_hours = round((ref_now - latest_ts).total_seconds() / 3600.0, 4) if latest_ts else None
-    freshness_ok = freshness_age_hours is not None and freshness_age_hours <= freshness_sla_hours
+    freshness_ok = (
+        freshness_age_hours is not None
+        and 0.0 <= freshness_age_hours <= freshness_sla_hours
+    )
+
+    silver_completed_net = round(sum(stats["silver_buckets"].values()), 2)
+    gold_net = round(sum(stats["gold_buckets"].values()), 2)
+    gold_bi_net = round(sum(stats["gold_bi_buckets"].values()), 2)
 
     checks = {
         "quarantine_within_threshold": quarantine_ratio <= max_q,
-        "silver_to_gold_reconciled": reconciled,
+        "silver_to_gold_reconciled": silver_gold_ok,
+        "gold_bi_reconciled": gold_bi_ok,
         "no_raw_pii_in_silver_or_gold": not pii_leaked,
-        "gold_rows_non_empty": len(gold_rows) > 0,
+        "gold_rows_non_empty": stats["gold_count"] > 0 and stats["gold_bi_count"] > 0,
         "freshness_within_sla_24h": freshness_ok,
     }
     return {
@@ -240,18 +395,25 @@ def evaluate_tables_contract(
             "silver": silver_fqn,
             "quarantine": quarantine_fqn,
             "gold": gold_fqn,
+            "gold_bi": gold_bi_fqn,
         },
         "passed": all(checks.values()),
         "checks": checks,
+        "mismatches": {
+            "silver_vs_gold": silver_gold_mismatches,
+            "gold_vs_gold_bi": gold_bi_mismatches,
+        },
         "metrics": {
             "bronze_input_rows": bronze_count,
-            "silver_valid_rows": len(silver_rows),
+            "silver_valid_rows": stats["silver_count"],
             "quarantined_rows": quarantine_count,
             "quarantine_ratio": round(quarantine_ratio, 6),
-            "gold_rows": len(gold_rows),
+            "gold_rows": stats["gold_count"],
+            "gold_bi_rows": stats["gold_bi_count"],
             "silver_completed_net": silver_completed_net,
             "gold_net": gold_net,
-            "latest_timestamp_utc": latest_ts.isoformat() if latest_ts else None,
+            "gold_bi_net": gold_bi_net,
+            "latest_ingested_at_utc": latest_ts.isoformat() if latest_ts else None,
             "freshness_age_hours": freshness_age_hours,
             "freshness_sla_hours": freshness_sla_hours,
         },

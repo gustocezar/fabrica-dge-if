@@ -30,12 +30,15 @@ def _make_fake_tables(
     if silver_has_pii:
         silver_cols.append("customer_email")
     silver = [
-        {"order_id": "ORD-1", "status": "COMPLETED", "net_amount": 230.0, "updated_at": ingested_ts, **({"customer_email": "x@y.com"} if silver_has_pii else {})},
-        {"order_id": "ORD-2", "status": "COMPLETED", "net_amount": 100.0, "updated_at": ingested_ts, **({"customer_email": "z@y.com"} if silver_has_pii else {})},
-        {"order_id": "ORD-3", "status": "CANCELLED", "net_amount": 80.0, "updated_at": ingested_ts, **({"customer_email": "w@y.com"} if silver_has_pii else {})},
+        {"order_id": "ORD-1", "order_date": "2026-12-20", "currency": "BRL", "status": "COMPLETED", "net_amount": 230.0, "updated_at": ingested_ts, **({"customer_email": "x@y.com"} if silver_has_pii else {})},
+        {"order_id": "ORD-2", "order_date": "2026-12-20", "currency": "BRL", "status": "COMPLETED", "net_amount": 100.0, "updated_at": ingested_ts, **({"customer_email": "z@y.com"} if silver_has_pii else {})},
+        {"order_id": "ORD-3", "order_date": "2026-12-20", "currency": "BRL", "status": "CANCELLED", "net_amount": 80.0, "updated_at": ingested_ts, **({"customer_email": "w@y.com"} if silver_has_pii else {})},
     ]
     gold = [
         {"order_date": "2026-12-20", "currency": "BRL", "order_count": 2, "gross_revenue": 350.0, "net_revenue": gold_net},
+    ]
+    gold_bi = [
+        {"order_date": "2026-12-20", "country_code": "BR", "completed_orders": 2, "gross_revenue": 350.0, "net_revenue": gold_net},
     ]
     quarantine = [{"order_id": f"BAD-{i}", "_quarantine_reason": "invalid_status:BAD"} for i in range(quarantine_count)]
 
@@ -43,6 +46,7 @@ def _make_fake_tables(
         "prod_cat.prod_sch.bronze_orders_raw": {"columns": ["order_id", "_ingested_at"], "rows": bronze},
         "prod_cat.prod_sch.silver_orders_clean": {"columns": silver_cols, "rows": silver},
         "prod_cat.prod_sch.gold_daily_orders_revenue": {"columns": ["order_date", "currency", "order_count", "gross_revenue", "net_revenue"], "rows": gold},
+        "prod_cat.prod_sch.gold_orders_daily": {"columns": ["order_date", "country_code", "completed_orders", "gross_revenue", "net_revenue"], "rows": gold_bi},
         "prod_cat.prod_sch.silver_orders_quarantine": {"columns": ["order_id", "_quarantine_reason"], "rows": quarantine},
     }
 
