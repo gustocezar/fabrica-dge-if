@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from typing import Any
 
 DEFAULT_MAX_RATE_AGE_DAYS = 7
+DEFAULT_LOOKBACK_DAYS = 730
 
 
 def _validate_positive_finite_rate(value: Any, label: str) -> float:
@@ -20,7 +21,7 @@ def _validate_positive_finite_rate(value: Any, label: str) -> float:
     return num
 
 
-def fetch_bcb_ptax_usd_history(lookback_days: int = 365) -> list[dict[str, Any]]:
+def fetch_bcb_ptax_usd_history(lookback_days: int = DEFAULT_LOOKBACK_DAYS) -> list[dict[str, Any]]:
     """Consulta a API Olinda oficial do Banco Central do Brasil (PTAX Fechamento) retornando série histórica diária USD -> BRL."""
     end = date.today()
     start = end - timedelta(days=lookback_days)
@@ -58,7 +59,7 @@ def fetch_bcb_ptax_usd(lookback_days: int = 120) -> dict[str, Any]:
     return fetch_bcb_ptax_usd_history(lookback_days=lookback_days)[-1]
 
 
-def fetch_mxn_to_brl_history(lookback_days: int = 365) -> list[dict[str, Any]]:
+def fetch_mxn_to_brl_history(lookback_days: int = DEFAULT_LOOKBACK_DAYS) -> list[dict[str, Any]]:
     """Consulta a série histórica diária MXN -> BRL via API Frankfurter (BCE). Fail-closed em indisponibilidade."""
     end = date.today()
     start = end - timedelta(days=lookback_days)
@@ -260,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Historical FX Sync (BCB PTAX USD + Frankfurter/BCE MXN -> BRL)")
     parser.add_argument("--catalog", default="main")
     parser.add_argument("--mode", default="spark", choices=["spark", "dry-run"])
-    parser.add_argument("--lookback-days", type=int, default=365)
+    parser.add_argument("--lookback-days", type=int, default=DEFAULT_LOOKBACK_DAYS)
     parser.add_argument("--max-rate-age-days", type=int, default=DEFAULT_MAX_RATE_AGE_DAYS)
     args = parser.parse_args(argv)
 
