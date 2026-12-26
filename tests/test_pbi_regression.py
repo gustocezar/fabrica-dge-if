@@ -25,7 +25,8 @@ def test_pbi_full_regression_suite_r1_to_r6_passes():
     assert res["ok"] is True
     assert res["layers_passed"] == 6
     assert res["layers_total"] == 6
-    assert res["results"]["R2_controlled_mutation_and_zero_drift"]["new_kpi_all_discount_amount"] == 194000.0
+    assert res["results"]["R2_controlled_mutation_and_zero_drift"]["new_kpi_all_discount_amount"] is None
+    assert res["results"]["R2_controlled_mutation_and_zero_drift"]["new_kpi_br_discount_amount"] == 101300.0
     assert res["results"]["R3_negative_breaking_and_dax_antipattern"]["blocked_correctly"] is True
     assert res["results"]["R4_negative_layout_collision_and_overflow"]["blocked_correctly"] is True
     assert res["results"]["R5_negative_silent_numerical_drift"]["blocked_correctly"] is True

@@ -117,7 +117,13 @@
       { date: '2026-02-18', year: 2026, country: 'BR', orders: 780,  gross: 292000, net: 262800 },
       { date: '2026-02-22', year: 2026, country: 'US', orders: 510,  gross: 218000, net: 198380 },
     ];
+    const COUNTRY_CCY = { BR: { code: 'BRL', sym: 'R$ ' }, US: { code: 'USD', sym: 'US$ ' }, MX: { code: 'MXN', sym: 'MX$ ' } };
+    const DEMO_FX_EXAMPLE = { BR: 1.0, US: 5.0, MX: 0.29 };
     const fmtBRL = (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtNative = (v, country) => {
+      const sym = (COUNTRY_CCY[country] || { sym: '' }).sym;
+      return sym + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
     const fmtPct = (v) => (v * 100).toFixed(2) + '%';
     const fmtInt = (v) => Number(v).toLocaleString('pt-BR');
     const tt = document.getElementById('tooltip');
@@ -134,7 +140,10 @@
       const fc = document.getElementById('fCountry').value;
       const fy = document.getElementById('fYear').value;
       const rows = FAKE_ROWS.filter((r) => (fc === 'ALL' || r.country === fc) && (fy === 'ALL' || String(r.year) === fy));
-      document.getElementById('sliceInfo').textContent = `${rows.length} registros fakes • PBIR 2.15 • 0 regressões`;
+      const countries = [...new Set(rows.map((r) => r.country))];
+      const mixedCurrencies = countries.length > 1;
+      const singleCountry = countries.length === 1 ? countries[0] : 'BR';
+      document.getElementById('sliceInfo').textContent = `${rows.length} registros fakes • PBIR 2.15 • ${mixedCurrencies ? 'Moedas mistas: total nativo bloqueado' : `Moeda nativa ${(COUNTRY_CCY[singleCountry] || {}).code || singleCountry}`}`;
 
       const gross = rows.reduce((s, r) => s + r.gross, 0);
       const net = rows.reduce((s, r) => s + r.net, 0);
@@ -146,17 +155,20 @@
       const grossTicket = orders ? gross / orders : 0;
       const maxYear = rows.length ? Math.max(...rows.map((r) => r.year)) : 2026;
       const ytd = rows.filter((r) => r.year === maxYear).reduce((s, r) => s + r.net, 0);
+      const netBrlExample = rows.reduce((s, r) => s + r.net * (DEMO_FX_EXAMPLE[r.country] || 0), 0);
+      const blockedLabel = 'Bloqueado (moedas mistas)';
 
       const kpis = [
-        { name: 'Gross Revenue', val: fmtBRL(gross), dax: 'SUM(gross_revenue)', cls: '', badge: 'BASELINE' },
-        { name: 'Net Revenue', val: fmtBRL(net), dax: 'SUM(net_revenue)', cls: '', badge: 'BASELINE' },
+        { name: 'Gross Revenue', val: mixedCurrencies ? blockedLabel : fmtNative(gross, singleCountry), dax: 'IF(HASONEVALUE(country_code), SUM(gross_revenue), BLANK())', cls: '', badge: 'BASELINE' },
+        { name: 'Net Revenue', val: mixedCurrencies ? blockedLabel : fmtNative(net, singleCountry), dax: 'IF(HASONEVALUE(country_code), SUM(net_revenue), BLANK())', cls: '', badge: 'BASELINE' },
         { name: 'Completed Orders', val: fmtInt(orders), dax: 'SUM(completed_orders)', cls: '', badge: 'BASELINE' },
-        { name: 'Average Ticket', val: fmtBRL(avgTicket), dax: 'DIVIDE([Net Revenue], [Completed Orders], 0)', cls: '', badge: 'BASELINE' },
-        { name: 'Net Margin % (V2)', val: fmtPct(margin), dax: 'DIVIDE([Net Revenue], [Gross Revenue], 0)', cls: 'alt', badge: 'ALTERADO' },
-        { name: 'Net Revenue YTD', val: fmtBRL(ytd), dax: 'TOTALYTD([Net Revenue], order_date)', cls: '', badge: 'BASELINE' },
-        { name: 'Discount Amount', val: fmtBRL(disc), dax: '[Gross Revenue] - [Net Revenue]', cls: 'new', badge: 'NOVO KPI' },
-        { name: 'Discount Rate %', val: fmtPct(discRate), dax: 'DIVIDE([Discount Amount], [Gross Revenue], 0)', cls: 'new', badge: 'NOVO KPI' },
-        { name: 'Gross Ticket', val: fmtBRL(grossTicket), dax: 'DIVIDE([Gross Revenue], [Completed Orders], 0)', cls: 'new', badge: 'NOVO KPI' },
+        { name: 'Average Ticket', val: mixedCurrencies ? blockedLabel : fmtNative(avgTicket, singleCountry), dax: 'DIVIDE([Net Revenue], [Completed Orders], 0)', cls: '', badge: 'BASELINE' },
+        { name: 'Net Margin % (V2)', val: mixedCurrencies ? blockedLabel : fmtPct(margin), dax: 'DIVIDE([Net Revenue], [Gross Revenue], 0)', cls: 'alt', badge: 'ALTERADO' },
+        { name: 'Net Revenue YTD', val: mixedCurrencies ? blockedLabel : fmtNative(ytd, singleCountry), dax: 'TOTALYTD([Net Revenue], order_date)', cls: '', badge: 'BASELINE' },
+        { name: 'Discount Amount', val: mixedCurrencies ? blockedLabel : fmtNative(disc, singleCountry), dax: '[Gross Revenue] - [Net Revenue]', cls: 'new', badge: 'NOVO KPI' },
+        { name: 'Discount Rate %', val: mixedCurrencies ? blockedLabel : fmtPct(discRate), dax: 'DIVIDE([Discount Amount], [Gross Revenue], 0)', cls: 'new', badge: 'NOVO KPI' },
+        { name: 'Gross Ticket', val: mixedCurrencies ? blockedLabel : fmtNative(grossTicket, singleCountry), dax: 'DIVIDE([Gross Revenue], [Completed Orders], 0)', cls: 'new', badge: 'NOVO KPI' },
+        { name: 'Net Revenue (BRL — taxa de exemplo)', val: fmtBRL(netBrlExample), dax: 'SUM(net_revenue * rate_to_brl) [demo]', cls: 'new', badge: 'FX DEMO' },
       ];
       document.getElementById('kpiGrid').innerHTML = kpis.map((k) => `
         <div class="kpi ${k.cls}">
@@ -197,9 +209,9 @@
         lineSvg.querySelectorAll('.hover-el').forEach((el) => {
           const p = pts[Number(el.dataset.idx)];
           el.addEventListener('mousemove', (e) => showTip(e, `${p.date} (${p.country})`, [
-            ['Net Revenue', fmtBRL(p.net)],
-            ['Net Revenue YTD', fmtBRL(p.ytd)],
-            ['Desconto', fmtBRL(p.gross - p.net)],
+            ['Net Revenue', fmtNative(p.net, p.country)],
+            ['Net Revenue YTD', fmtNative(p.ytd, p.country)],
+            ['Desconto', fmtNative(p.gross - p.net, p.country)],
             ['Margem V2', fmtPct(p.net / p.gross)],
           ]));
           el.addEventListener('mouseleave', hideTip);
@@ -240,9 +252,9 @@
         barSvg.querySelectorAll('.hover-el').forEach((el) => {
           const c = byC[Number(el.dataset.cidx)];
           el.addEventListener('mousemove', (e) => showTip(e, `País ${c.country}`, [
-            ['Gross Revenue', fmtBRL(c.gross)],
-            ['Net Revenue', fmtBRL(c.net)],
-            ['Discount Amount', fmtBRL(c.gross - c.net)],
+            ['Gross Revenue', fmtNative(c.gross, c.country)],
+            ['Net Revenue', fmtNative(c.net, c.country)],
+            ['Discount Amount', fmtNative(c.gross - c.net, c.country)],
             ['Discount Rate %', fmtPct((c.gross - c.net) / c.gross)],
           ]));
           el.addEventListener('mouseleave', hideTip);

@@ -79,23 +79,34 @@ def run_parity_check(repo_root: Path, tolerance_pct: float = 0.01) -> dict[str, 
     bi_rec = _load_script_module(_resolve_script(repo_root, "bi-e2e-reconciliation.py"), "bi_e2e_rec_parity")
 
     slices = [
-        ("ALL", REFERENCE_GOLD_ROWS),
         ("COUNTRY=BR", [r for r in REFERENCE_GOLD_ROWS if r["country_code"] == "BR"]),
         ("COUNTRY=US", [r for r in REFERENCE_GOLD_ROWS if r["country_code"] == "US"]),
-        ("YEAR=2026", [r for r in REFERENCE_GOLD_ROWS if r["order_year"] == 2026]),
-        ("YEAR=2025", [r for r in REFERENCE_GOLD_ROWS if r["order_year"] == 2025]),
+        ("COUNTRY=MX", [r for r in REFERENCE_GOLD_ROWS if r["country_code"] == "MX"]),
+        ("BR_YEAR=2026", [r for r in REFERENCE_GOLD_ROWS if r["country_code"] == "BR" and r["order_year"] == 2026]),
+        ("US_YEAR=2026", [r for r in REFERENCE_GOLD_ROWS if r["country_code"] == "US" and r["order_year"] == 2026]),
     ]
 
     comparisons = []
     eval_errors: list[str] = []
     max_diff_pct = 0.0
 
+    # B3 guard: em slice multi-moeda (ALL), medidas monetárias nativas no DAX devem retornar BLANK (None)
+    for blocked_m in ("Gross Revenue", "Net Revenue"):
+        if blocked_m in pbi_measure_defs:
+            multi_val = pbi_reg._eval_dax_measure(blocked_m, pbi_measure_defs, REFERENCE_GOLD_ROWS)
+            if multi_val is not None:
+                eval_errors.append(f"ALL::{blocked_m}: DAX somou moedas distintas sem bloqueio ({multi_val})")
+
     for label, subset in slices:
         for mname in sorted(pbi_measures.keys()):
             if mname not in uc_measure_defs:
                 continue
             try:
-                dv = float(pbi_reg._eval_dax_measure(mname, pbi_measure_defs, subset))
+                dv_raw = pbi_reg._eval_dax_measure(mname, pbi_measure_defs, subset)
+                if dv_raw is None:
+                    eval_errors.append(f"{label}::{mname}: DAX retornou BLANK em slice de moeda única")
+                    continue
+                dv = float(dv_raw)
                 uv = float(bi_rec._eval_uc_measure(mname, uc_measure_defs, subset))
             except Exception as exc:  # noqa: BLE001
                 eval_errors.append(f"{label}::{mname}: {exc}")
