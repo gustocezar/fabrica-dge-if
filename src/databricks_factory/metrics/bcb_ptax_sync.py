@@ -184,20 +184,34 @@ def build_fx_ddl_and_merge_sql(
         select_parts.append(f"  SELECT DATE '{dt}'{alias_suffix}")
 
     for row in usd_list:
+        ccy = str(row.get("currency_code") or "").upper()
+        country = str(row.get("country_code") or "").upper()
+        if ccy != "USD" or country != "US":
+            raise ValueError(f"Linha inválida em usd_rows (esperado currency_code='USD', country_code='US'): {row!r}")
         dt = str(row["rate_date"])[:10]
+        buy = _validate_positive_finite_rate(row["buy_rate_to_brl"], f"USD buy@{dt}")
+        sell = _validate_positive_finite_rate(row["sell_rate_to_brl"], f"USD sell@{dt}")
+        rate = _validate_positive_finite_rate(row["rate_to_brl"], f"USD rate@{dt}")
         src = str(row["source_name"]).replace("'", "")
         select_parts.append(
             f"  SELECT DATE '{dt}', 'US', 'USD', 'BRL', "
-            f"{float(row['buy_rate_to_brl'])}, {float(row['sell_rate_to_brl'])}, {float(row['rate_to_brl'])}, "
+            f"CAST({buy} AS DOUBLE), CAST({sell} AS DOUBLE), CAST({rate} AS DOUBLE), "
             f"'{src}', current_timestamp()"
         )
 
     for row in mxn_list:
+        ccy = str(row.get("currency_code") or "").upper()
+        country = str(row.get("country_code") or "").upper()
+        if ccy != "MXN" or country != "MX":
+            raise ValueError(f"Linha inválida em mxn_rows (esperado currency_code='MXN', country_code='MX'): {row!r}")
         dt = str(row["rate_date"])[:10]
+        buy = _validate_positive_finite_rate(row["buy_rate_to_brl"], f"MXN buy@{dt}")
+        sell = _validate_positive_finite_rate(row["sell_rate_to_brl"], f"MXN sell@{dt}")
+        rate = _validate_positive_finite_rate(row["rate_to_brl"], f"MXN rate@{dt}")
         src = str(row["source_name"]).replace("'", "")
         select_parts.append(
             f"  SELECT DATE '{dt}', 'MX', 'MXN', 'BRL', "
-            f"{float(row['buy_rate_to_brl'])}, {float(row['sell_rate_to_brl'])}, {float(row['rate_to_brl'])}, "
+            f"CAST({buy} AS DOUBLE), CAST({sell} AS DOUBLE), CAST({rate} AS DOUBLE), "
             f"'{src}', current_timestamp()"
         )
 
