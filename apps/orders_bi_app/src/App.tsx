@@ -37,6 +37,16 @@ type MetricResponse = {
   mixedCurrencies?: boolean;
   currenciesPresent?: string[];
   currencyNotice?: string | null;
+  consolidatedBrl?: {
+    currency: string;
+    fxSource: string;
+    grossRevenue: number;
+    netRevenue: number;
+    discountAmount: number;
+    completedOrders: number;
+    averageTicket: number;
+    netMarginPct: number;
+  } | null;
   ytdYear?: number | null;
   freshness: string;
   periodLabel: string;
@@ -207,6 +217,15 @@ export default function App() {
                 {data.currencyNotice || 'Totais consolidados entre países bloqueados até definição da moeda base e fonte FX; valores exibidos por moeda nativa.'}
               </div>
               <section className="kpi-grid">
+                {data.consolidatedBrl && (
+                  <article className="kpi-card highlight">
+                    <div className="kpi-label">Consolidado em BRL (R$ — BCB PTAX)</div>
+                    <div className="kpi-value">{fmtCurrency(data.consolidatedBrl.netRevenue, 'BRL')}</div>
+                    <div className="kpi-meta">
+                      Bruta: {fmtCurrency(data.consolidatedBrl.grossRevenue, 'BRL')} • Ticket: {fmtCurrency(data.consolidatedBrl.averageTicket, 'BRL')} • Margem {fmtPct(data.consolidatedBrl.netMarginPct)} • Fonte: {data.consolidatedBrl.fxSource}
+                    </div>
+                  </article>
+                )}
                 {(data.byCurrency || []).map((c) => (
                   <article key={c.currency} className="kpi-card highlight">
                     <div className="kpi-label">Receita Líquida ({c.currency} • {c.country})</div>

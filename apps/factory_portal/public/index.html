@@ -1872,9 +1872,16 @@
         if (d.mixedCurrencies) {
           const ccyNotice = `
             <div style="grid-column:1/-1;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.45);border-radius:10px;padding:10px 14px;color:#e0f2fe;font-size:12.5px;">
-              <strong>💱 Moedas distintas (${esc((d.currenciesPresent || []).join(', '))}):</strong> ${esc(d.currencyNotice || 'Exibição separada por moeda nativa (sem soma entre moedas sem FX).')}
+              <strong>💱 Moedas distintas (${esc((d.currenciesPresent || []).join(', '))}):</strong> ${esc(d.currencyNotice || 'Exibição separada por moeda nativa + consolidado em BRL (BCB PTAX).')}
             </div>
           `;
+          const cbrlCard = d.consolidatedBrl ? `
+            <div class="kpi-tile" style="border-color:rgba(16,185,129,.55);background:rgba(16,185,129,.08)">
+              <div class="lbl">Consolidado em BRL (R$ — BCB PTAX)</div>
+              <div class="val" style="color:var(--green)">${fmtCcy(d.consolidatedBrl.netRevenue, 'BRL')}</div>
+              <div class="sub">Bruta: ${fmtCcy(d.consolidatedBrl.grossRevenue, 'BRL')} • ${d.consolidatedBrl.completedOrders || 0} pedidos • Margem ${fmtPct(d.consolidatedBrl.netMarginPct)} • ${esc(d.consolidatedBrl.fxSource || '')}</div>
+            </div>
+          ` : '';
           const cards = (d.byCurrency || []).map((c) => `
             <div class="kpi-tile">
               <div class="lbl">Receita Líquida (${esc(c.currency)} • ${esc(c.country)})</div>
@@ -1882,7 +1889,7 @@
               <div class="sub">Bruta: ${fmtCcy(c.grossRevenue, c.currency)} • ${c.completedOrders || 0} pedidos • Margem ${fmtPct(c.netMarginPct)}</div>
             </div>
           `).join('');
-          document.getElementById('liveKpis').innerHTML = `${demoBanner}${ccyNotice}${cards}`;
+          document.getElementById('liveKpis').innerHTML = `${demoBanner}${ccyNotice}${cbrlCard}${cards}`;
         } else {
           document.getElementById('liveKpis').innerHTML = `
             ${demoBanner}

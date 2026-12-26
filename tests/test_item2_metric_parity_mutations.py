@@ -57,8 +57,8 @@ def test_mutation_2_swapped_uc_metric_view_measure_must_fail_parity(tmp_path: Pa
     sql = repo / "src/databricks_factory/metrics/orders_executive.metric_view.sql"
     orig = sql.read_text(encoding="utf-8")
     mutated = orig.replace(
-        '    - name: Net Revenue\n      expr: "COALESCE(SUM(net_revenue), 0)"',
-        '    - name: Net Revenue\n      expr: "COALESCE(SUM(gross_revenue), 0)"',
+        '    - name: Net Revenue\n      expr: "COALESCE(SUM(source.net_revenue), 0)"',
+        '    - name: Net Revenue\n      expr: "COALESCE(SUM(source.gross_revenue), 0)"',
     )
     assert mutated != orig
     sql.write_text(mutated, encoding="utf-8")

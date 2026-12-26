@@ -27,8 +27,6 @@ targets:
   dev:
     default: true
     mode: development
-    workspace:
-      profile: dbx-workshop
     variables:
       catalog: main
       schema: orders_medallion_dev

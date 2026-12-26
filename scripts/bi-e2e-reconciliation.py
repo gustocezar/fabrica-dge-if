@@ -175,7 +175,7 @@ def _eval_uc_measure(name: str, uc_measures: dict[str, dict[str, Any]], rows: li
         ref = match.group(1)
         return repr(_eval_uc_measure(ref, uc_measures, rows, stack))
 
-    py_expr = re.sub(r"\bSUM\s*\(\s*([A-Za-z0-9_]+)\s*\)", _rep_sum, expr, flags=re.I)
+    py_expr = re.sub(r"\bSUM\s*\(\s*(?:source\.)?([A-Za-z0-9_]+)\s*\)", _rep_sum, expr, flags=re.I)
     py_expr = re.sub(r"\bMEASURE\s*\(\s*`([^`]+)`\s*\)", _rep_measure, py_expr, flags=re.I)
     py_expr = re.sub(r"\bCOALESCE\s*\(", "_coalesce(", py_expr, flags=re.I)
     py_expr = re.sub(r"\bTRY_DIVIDE\s*\(", "_try_divide(", py_expr, flags=re.I)

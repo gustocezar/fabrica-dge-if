@@ -1,0 +1,27 @@
+resources:
+  jobs:
+    orders_fx_ptax_sync:
+      name: "[${bundle.target}] BCB PTAX FX Daily Sync (reference_fx -> BRL)"
+      tags:
+        cost_center: CC-DATA-ANALYTICS
+        project: fabrica-dge-if-databricks
+        owner: data-engineering
+        environment: "${bundle.target}"
+      schedule:
+        quartz_cron_expression: "0 30 13 * * ?"
+        timezone_id: "America/Sao_Paulo"
+        pause_status: UNPAUSED
+      environments:
+        - environment_key: default_serverless
+          spec:
+            client: "2"
+      tasks:
+        - task_key: sync_bcb_ptax_rates
+          environment_key: default_serverless
+          spark_python_task:
+            python_file: ../src/databricks_factory/metrics/bcb_ptax_sync.py
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--mode"
+              - "spark"
