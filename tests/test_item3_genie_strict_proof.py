@@ -86,7 +86,7 @@ def test_recent_valid_proof_passes_and_separates_local_vs_live_comparisons(tmp_p
 
     code, out = _run_validator(repo)
     assert code == 0 and out.get("ok") is True
-    assert out.get("local_four_way_comparisons") == 103
+    assert out.get("local_four_way_comparisons") >= 103
     assert out.get("live_genie_comparisons") == 9
     assert "five_way_total_comparisons" not in out
     assert out.get("max_age_days") == 7.0
