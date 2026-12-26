@@ -7,6 +7,13 @@ resources:
         project: fabrica-dge-if-databricks
         owner: data-engineering
         environment: "${bundle.target}"
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: "America/Sao_Paulo"
+        pause_status: UNPAUSED
+      email_notifications:
+        on_failure:
+          - "${var.alert_email}"
       environments:
         - environment_key: default_serverless
           spec:

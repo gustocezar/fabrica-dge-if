@@ -16,6 +16,9 @@ resources:
           default: ${var.catalog}
         - name: schema
           default: ${var.schema}
+      email_notifications:
+        on_failure:
+          - "${var.alert_email}"
       tasks:
         - task_key: deploy_orders_executive_metric_view
           sql_task:

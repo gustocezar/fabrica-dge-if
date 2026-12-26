@@ -76,6 +76,7 @@ def evaluate_billing_usage(
     environment: str = "dev",
     records_count: int | None = None,
     fail_on_no_data: bool = False,
+    fail_on_alert: bool = False,
 ) -> dict[str, Any]:
     """Compara consumo (DBUs diários e USD mensais) contra tetos de `finops_budget.yaml`.
 
@@ -122,7 +123,7 @@ def evaluate_billing_usage(
             alert = True
         elif max_util >= alert_pct:
             status = "ALERT"
-            passed = True
+            passed = not fail_on_alert
             alert = True
         else:
             status = "OK"
@@ -174,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--monthly-usd", type=float, default=0.0)
     parser.add_argument("--records-count", type=int, default=None)
     parser.add_argument("--fail-on-no-data", action="store_true")
+    parser.add_argument("--fail-on-alert", action="store_true")
     args = parser.parse_args(argv)
 
     budget_path = _resolve_budget_path(args.budget)
@@ -197,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         environment=args.environment,
         records_count=records_count,
         fail_on_no_data=args.fail_on_no_data,
+        fail_on_alert=args.fail_on_alert,
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res["passed"] else 1
