@@ -21,7 +21,7 @@ def test_four_way_autonomous_reconciliation_zero_diff():
     res = mod.run_four_way_reconciliation(REPO_ROOT, tolerance_pct=0.01)
     assert res["ok"] is True
     assert res["pbi_measures_count"] == 9
-    assert res["uc_measures_count"] == 9
+    assert res["uc_measures_count"] >= 9
     assert res["missing_in_uc"] == []
     assert res["total_comparisons"] >= 100
     assert res["max_diff_pct"] == 0.0

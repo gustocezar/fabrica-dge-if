@@ -1,6 +1,6 @@
 -- Unity Catalog Metric View (YAML 1.1) — Migrada de bi/orders_executive (Power BI TMDL/DAX)
 -- Deploy governado via DABs SQL Job: resources/orders_metrics_deploy.job.yml
--- Padrão Databricks: medidas atômicas + razões compostas via MEASURE() para re-agregação segura.
+-- Padrão Databricks: medidas atômicas + razões compostas via MEASURE() + join governado BCB PTAX (BRL).
 
 CREATE OR REPLACE VIEW IDENTIFIER(:catalog || '.' || :schema || '.orders_executive_metrics')
 WITH METRICS
@@ -8,40 +8,47 @@ LANGUAGE YAML
 AS $$
   version: 1.1
   source: ${catalog}.${schema}.gold_orders_daily
-  comment: "Camada semântica governada migrada do Power BI OrdersExecutive para Databricks Unity Catalog. Política FX (Item 10): receitas em moeda nativa por Country Code (BR=BRL, US=USD, MX=MXN); consolidação multi-país bloqueada até definição da fonte oficial de taxa FX para conversão em moeda base BRL (Real), ex.: main.reference_fx.bcb_ptax_daily_rates (fx_normalization.py)."
+  joins:
+    - name: dim_fx_ptax
+      source: ${catalog}.reference_fx.bcb_ptax_latest_rates
+      'on': source.country_code = dim_fx_ptax.country_code
+  comment: "Camada semântica governada migrada do Power BI OrdersExecutive para Databricks Unity Catalog. Política FX (Item 10): medidas sem sufixo preservam moeda nativa por Country Code (BR=BRL, US=USD, MX=MXN); consolidação multi-país em moeda base BRL (Real) via join governado com ${catalog}.reference_fx.bcb_ptax_latest_rates (BCB PTAX / fx_normalization.py)."
   dimensions:
     - name: Order Date
-      expr: order_date
+      expr: source.order_date
       comment: "Data de referência do pedido (chave de calendário)"
     - name: Order Year
-      expr: "YEAR(order_date)"
+      expr: "YEAR(source.order_date)"
       comment: "Ano fiscal do pedido"
     - name: Country Code
-      expr: country_code
+      expr: source.country_code
       comment: "Código ISO-2 do país (BR, US, MX)"
+    - name: Currency Code
+      expr: dim_fx_ptax.currency_code
+      comment: "Código ISO-3 da moeda nativa do país (BRL, USD, MXN)"
   measures:
     - name: Gross Revenue
-      expr: "COALESCE(SUM(gross_revenue), 0)"
-      comment: "Receita bruta total (migrada de DAX: COALESCE(SUM(gold_orders_daily[gross_revenue]), 0))"
+      expr: "COALESCE(SUM(source.gross_revenue), 0)"
+      comment: "Receita bruta total em moeda nativa (migrada de DAX: COALESCE(SUM(gold_orders_daily[gross_revenue]), 0))"
     - name: Net Revenue
-      expr: "COALESCE(SUM(net_revenue), 0)"
-      comment: "Receita líquida total (migrada de DAX: COALESCE(SUM(gold_orders_daily[net_revenue]), 0))"
+      expr: "COALESCE(SUM(source.net_revenue), 0)"
+      comment: "Receita líquida total em moeda nativa (migrada de DAX: COALESCE(SUM(gold_orders_daily[net_revenue]), 0))"
     - name: Completed Orders
-      expr: "COALESCE(SUM(completed_orders), 0)"
+      expr: "COALESCE(SUM(source.completed_orders), 0)"
       comment: "Volume de pedidos concluídos (migrada de DAX: COALESCE(SUM(gold_orders_daily[completed_orders]), 0))"
     - name: Average Ticket
       expr: "COALESCE(TRY_DIVIDE(MEASURE(`Net Revenue`), MEASURE(`Completed Orders`)), 0)"
-      comment: "Ticket médio composável (migrada de DAX: DIVIDE([Net Revenue], [Completed Orders], 0))"
+      comment: "Ticket médio composável em moeda nativa (migrada de DAX: DIVIDE([Net Revenue], [Completed Orders], 0))"
     - name: Net Margin %
       expr: "COALESCE(TRY_DIVIDE(MEASURE(`Net Revenue`), MEASURE(`Gross Revenue`)), 0)"
       comment: "Margem líquida percentual composável (migrada de DAX: DIVIDE([Net Revenue], [Gross Revenue], 0))"
     - name: Net Revenue YTD
-      expr: "COALESCE(SUM(net_revenue), 0)"
+      expr: "COALESCE(SUM(source.net_revenue), 0)"
       window:
         - order: Order Date
           range: cumulative
           semiadditive: last
-      comment: "Receita líquida acumulada no ano (migrada de DAX: TOTALYTD([Net Revenue], dim_calendar[order_date]))"
+      comment: "Receita líquida acumulada no ano em moeda nativa (migrada de DAX: TOTALYTD([Net Revenue], dim_calendar[order_date]))"
     - name: Discount Amount
       expr: "MEASURE(`Gross Revenue`) - MEASURE(`Net Revenue`)"
       comment: "Métrica gerada automaticamente a partir de DAX (bi/orders_executive_rebuilt): [Gross Revenue] - [Net Revenue]"
@@ -51,4 +58,16 @@ AS $$
     - name: Gross Ticket
       expr: "COALESCE(TRY_DIVIDE(MEASURE(`Gross Revenue`), MEASURE(`Completed Orders`)), 0)"
       comment: "Métrica gerada automaticamente a partir de DAX (bi/orders_executive_rebuilt): DIVIDE([Gross Revenue], [Completed Orders], 0)"
+    - name: Gross Revenue (BRL)
+      expr: "COALESCE(SUM(source.gross_revenue * dim_fx_ptax.rate_to_brl), 0)"
+      comment: "Receita bruta consolidada em BRL (Real) via taxa BCB PTAX (dim_fx_ptax.rate_to_brl)"
+    - name: Net Revenue (BRL)
+      expr: "COALESCE(SUM(source.net_revenue * dim_fx_ptax.rate_to_brl), 0)"
+      comment: "Receita líquida consolidada em BRL (Real) via taxa BCB PTAX (dim_fx_ptax.rate_to_brl)"
+    - name: Discount Amount (BRL)
+      expr: "MEASURE(`Gross Revenue (BRL)`) - MEASURE(`Net Revenue (BRL)`)"
+      comment: "Desconto total consolidado em BRL (Real) via taxa BCB PTAX"
+    - name: Average Ticket (BRL)
+      expr: "COALESCE(TRY_DIVIDE(MEASURE(`Net Revenue (BRL)`), MEASURE(`Completed Orders`)), 0)"
+      comment: "Ticket médio consolidado em BRL (Real) via taxa BCB PTAX"
 $$;

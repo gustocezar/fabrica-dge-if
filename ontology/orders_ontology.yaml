@@ -158,6 +158,30 @@ business_glossary:
     owner: pricing-governance
     definition: "Razão composável entre Receita Bruta e Pedidos Concluídos antes de descontos."
     synonyms: ["ticket bruto", "ticket médio bruto", "gross ticket"]
+  - metric: "Gross Revenue (BRL)"
+    pt_name: "Receita Bruta Consolidada (BRL)"
+    unit: currency_brl
+    owner: finance-analytics
+    definition: "Receita bruta consolidada em Real (BRL) via taxa BCB PTAX (reference_fx.bcb_ptax_latest_rates)."
+    synonyms: ["receita bruta brl", "faturamento bruto em reais", "gross revenue brl"]
+  - metric: "Net Revenue (BRL)"
+    pt_name: "Receita Líquida Consolidada (BRL)"
+    unit: currency_brl
+    owner: finance-analytics
+    definition: "Receita líquida consolidada em Real (BRL) via taxa BCB PTAX (reference_fx.bcb_ptax_latest_rates)."
+    synonyms: ["receita líquida brl", "receita consolidada em reais", "faturamento líquido brl", "net revenue brl"]
+  - metric: "Discount Amount (BRL)"
+    pt_name: "Total de Descontos Consolidado (BRL)"
+    unit: currency_brl
+    owner: pricing-governance
+    definition: "Total de descontos consolidado em Real (BRL) via taxa BCB PTAX."
+    synonyms: ["desconto brl", "descontos em reais", "discount amount brl"]
+  - metric: "Average Ticket (BRL)"
+    pt_name: "Ticket Médio Consolidado (BRL)"
+    unit: currency_brl
+    owner: finance-analytics
+    definition: "Ticket médio consolidado em Real (BRL) via taxa BCB PTAX."
+    synonyms: ["ticket médio brl", "ticket médio em reais", "average ticket brl"]
 
 genie_certified_questions:
   - question: "Qual foi a receita líquida, desconto total e margem líquida por país?"
