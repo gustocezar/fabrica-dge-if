@@ -299,7 +299,13 @@ def _extract_stats_from_spark_dfs(
         "gold_buckets": gold_buckets,
         "gold_bi_buckets": gold_bi_buckets,
         "non_finite_count": non_finite_count,
-        "columns_union": set(silver_df.columns) | set(gold_df.columns) | set(gold_bi_df.columns),
+        "layer_columns": {
+            "silver": set(silver_df.columns),
+            "quarantine": set(quarantine_df.columns),
+            "gold": set(gold_df.columns),
+            "gold_bi": set(gold_bi_df.columns),
+        },
+        "columns_union": set(silver_df.columns) | set(quarantine_df.columns) | set(gold_df.columns) | set(gold_bi_df.columns),
     }
 
 
@@ -335,14 +341,19 @@ def _extract_stats_from_dict_tables(
         key = (str(r.get("order_date") or "")[:10], str(r.get("country_code") or "").upper())
         gold_bi_buckets[key] = round(gold_bi_buckets[key] + float(r.get("net_revenue") or 0.0), 2)
 
-    cols = (
-        set(silver_tbl.get("columns") or [])
-        | set(gold_tbl.get("columns") or [])
-        | set(gold_bi_tbl.get("columns") or [])
-    )
-    for rows in (silver_rows, gold_rows, gold_bi_rows):
+    def _tbl_cols(tbl: dict[str, Any], rows: list[dict[str, Any]]) -> set[str]:
+        out = set(tbl.get("columns") or [])
         for r in rows:
-            cols.update(r.keys())
+            out.update(r.keys())
+        return out
+
+    layer_columns = {
+        "silver": _tbl_cols(silver_tbl, silver_rows),
+        "quarantine": _tbl_cols(quarantine_tbl, quarantine_rows),
+        "gold": _tbl_cols(gold_tbl, gold_rows),
+        "gold_bi": _tbl_cols(gold_bi_tbl, gold_bi_rows),
+    }
+    cols = set().union(*layer_columns.values())
 
     non_finite_count = (
         _count_non_finite_rows(silver_rows, ("gross_amount", "discount_amount", "net_amount"))
@@ -361,6 +372,7 @@ def _extract_stats_from_dict_tables(
         "gold_buckets": dict(gold_buckets),
         "gold_bi_buckets": dict(gold_bi_buckets),
         "non_finite_count": non_finite_count,
+        "layer_columns": layer_columns,
         "columns_union": cols,
     }
 
@@ -423,8 +435,20 @@ def evaluate_tables_contract(
         dict(expected_bi_buckets), stats["gold_bi_buckets"], tolerance
     )
 
-    pii_cols = set(contract.get("governance", {}).get("pii_columns") or ["customer_email"])
-    pii_leaked = bool(stats["columns_union"] & pii_cols)
+    pii_cols_lower = {c.lower() for c in (contract.get("governance", {}).get("pii_columns") or ["customer_email"])}
+    schema_cfg = contract.get("schema") or {}
+    unexpected_columns: dict[str, list[str]] = {}
+    layer_cols = stats.get("layer_columns") or {}
+    for layer_name in ("silver", "quarantine", "gold", "gold_bi"):
+        present = layer_cols.get(layer_name, set())
+        allowed = set((schema_cfg.get(layer_name) or {}).get("allowed_columns") or [])
+        bad_cols = sorted(
+            c for c in present if c.lower() in pii_cols_lower or (allowed and c not in allowed)
+        )
+        if bad_cols:
+            unexpected_columns[layer_name] = bad_cols
+
+    pii_leaked = bool(unexpected_columns) or any(c.lower() in pii_cols_lower for c in stats["columns_union"])
 
     # Freshness medida EXCLUSIVAMENTE por _ingested_at da Bronze; rejeita idade negativa (data futura) ou > SLA
     freshness_sla_hours = float(contract.get("sla", {}).get("freshness_hours", 24))
@@ -474,6 +498,7 @@ def evaluate_tables_contract(
         },
         "passed": all(checks.values()),
         "checks": checks,
+        "unexpected_columns": unexpected_columns,
         "mismatches": {
             "silver_vs_gold": silver_gold_mismatches,
             "gold_vs_gold_bi": gold_bi_mismatches,

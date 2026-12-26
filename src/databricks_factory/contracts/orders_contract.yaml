@@ -24,9 +24,56 @@ schema:
     allowed_statuses: [COMPLETED, REFUNDED, CANCELLED]
     allowed_currencies: [BRL, USD, MXN]
     min_net_amount: 0.0
+    allowed_columns:
+      - order_id
+      - customer_id
+      - customer_email_hash
+      - order_date
+      - updated_at
+      - currency
+      - status
+      - gross_amount
+      - discount_amount
+      - net_amount
+      - _ingested_at
+  quarantine:
+    allowed_columns:
+      - order_id
+      - customer_id
+      - customer_email_hash
+      - order_date
+      - updated_at
+      - currency
+      - status
+      - gross_amount
+      - discount_amount
+      - net_amount
+      - _quarantine_reason
+      - _ingested_at
   gold:
     primary_key: [order_date, currency]
     not_null: [order_date, currency, order_count, gross_revenue, net_revenue]
+    allowed_columns:
+      - order_date
+      - currency
+      - order_count
+      - gross_revenue
+      - net_revenue
+  gold_bi:
+    primary_key: [order_date, country_code]
+    not_null: [order_date, country_code, completed_orders, gross_revenue, net_revenue]
+    allowed_columns:
+      - order_date
+      - country_code
+      - currency_code
+      - completed_orders
+      - gross_revenue
+      - net_revenue
+      - fx_rate_date
+      - fx_rate_to_brl
+      - fx_source
+      - gross_revenue_brl
+      - net_revenue_brl
 quality_thresholds:
   max_quarantine_ratio: 0.05
   reconciliation_tolerance: 0.001

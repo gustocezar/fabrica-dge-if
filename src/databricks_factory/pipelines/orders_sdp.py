@@ -74,6 +74,21 @@ REQUIRED_BRONZE_COLUMNS = (
     "discount_amount",
 )
 
+SILVER_ALLOWED_COLUMNS = (
+    "order_id",
+    "customer_id",
+    "customer_email_hash",
+    "order_date",
+    "updated_at",
+    "currency",
+    "status",
+    "gross_amount",
+    "discount_amount",
+    "net_amount",
+)
+
+QUARANTINE_ALLOWED_COLUMNS = (*SILVER_ALLOWED_COLUMNS, "_quarantine_reason")
+
 
 def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
     """Aplica todas as regras do contrato sobre o DataFrame Bronze, mascara PII e gera `_quarantine_reason`."""
@@ -133,6 +148,10 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
         F.sha2(F.lower(F.trim(F.col("customer_email"))), 256),
     ).otherwise(F.lit(None).cast("string"))
 
+    projected_cols = list(QUARANTINE_ALLOWED_COLUMNS)
+    if "_ingested_at" in df.columns:
+        projected_cols.append("_ingested_at")
+
     return (
         df.withColumn("order_id", norm_order_id)
         .withColumn("customer_id", norm_customer_id)
@@ -145,18 +164,20 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
         .withColumn("discount_amount", disc_rounded)
         .withColumn("net_amount", net_rounded)
         .withColumn("_quarantine_reason", quarantine_reason)
-        .drop("customer_email")
+        .select(*projected_cols)
     )
 
 
 def build_silver_orders_quarantine(validated_df: DataFrame) -> DataFrame:
-    """Seleciona exclusivamente registros inválidos (com `_quarantine_reason`) para a tabela de quarentena."""
-    return validated_df.filter(F.col("_quarantine_reason").isNotNull())
+    """Seleciona exclusivamente registros inválidos e apenas colunas da allowlist de quarentena."""
+    cols = [c for c in (*QUARANTINE_ALLOWED_COLUMNS, "_ingested_at") if c in validated_df.columns]
+    return validated_df.filter(F.col("_quarantine_reason").isNotNull()).select(*cols)
 
 
 def build_silver_orders_valid_stream(validated_df: DataFrame) -> DataFrame:
-    """Seleciona exclusivamente registros válidos para alimentar o Auto CDC em `silver_orders_clean`."""
-    return validated_df.filter(F.col("_quarantine_reason").isNull()).drop("_quarantine_reason")
+    """Seleciona exclusivamente registros válidos e apenas colunas da allowlist de Silver (sem PII ou _rescued_data)."""
+    cols = [c for c in (*SILVER_ALLOWED_COLUMNS, "_ingested_at") if c in validated_df.columns]
+    return validated_df.filter(F.col("_quarantine_reason").isNull()).select(*cols)
 
 
 def build_gold_daily_orders_revenue(silver_df: DataFrame) -> DataFrame:
