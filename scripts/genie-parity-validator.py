@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -125,14 +126,29 @@ def validate_genie_live(
     profile: str = "dbx-workshop",
     tolerance_pct: float = 0.05,
     question: str = "Qual foi a receita líquida, desconto total e margem líquida por país?",
+    space_id_override: str = "",
+    warehouse_id_override: str = "",
 ) -> dict[str, Any]:
     """Executa prova AO VIVO comparando resposta real da Genie vs. UC Metric View (regras do Power BI)."""
     live_meta_path = repo_root / "ontology" / "genie_space_live.json"
     if not live_meta_path.exists():
         raise FileNotFoundError(f"{live_meta_path} não encontrado.")
     live_meta = json.loads(live_meta_path.read_text(encoding="utf-8"))
-    space_id = live_meta["space_id"]
-    warehouse_id = live_meta["warehouse_id"]
+    meta_space_id = str(live_meta.get("space_id", ""))
+    meta_warehouse_id = str(live_meta.get("warehouse_id", ""))
+    space_id = space_id_override or os.environ.get("GENIE_SPACE_ID") or meta_space_id
+    warehouse_id = warehouse_id_override or os.environ.get("DATABRICKS_WAREHOUSE_ID") or meta_warehouse_id
+    if not space_id or space_id.startswith("<"):
+        raise ValueError("Defina --space-id ou GENIE_SPACE_ID para executar --live sem gravar IDs reais no repositório.")
+    if not warehouse_id or warehouse_id.startswith("<"):
+        raise ValueError("Defina --warehouse-id ou DATABRICKS_WAREHOUSE_ID para executar --live sem gravar IDs reais no repositório.")
+    redact_ids = meta_space_id.startswith("<")
+    public_space_id = "<GENIE_SPACE_ID>" if redact_ids else space_id
+    public_space_url = (
+        "https://<workspace-host>.cloud.databricks.com/genie/rooms/<GENIE_SPACE_ID>"
+        if redact_ids
+        else live_meta.get("space_url")
+    )
     metric_view = live_meta["metric_view"]
 
     # 1. Pergunta real em português para a Databricks Genie
@@ -252,13 +268,13 @@ def validate_genie_live(
         "endpoints_verified": [
             "1. Power BI PBIP/TMDL (bi/orders_executive_rebuilt)",
             f"2. Databricks Unity Catalog Metric View ({metric_view})",
-            f"3. Databricks Genie Space Ao Vivo ({space_id})",
+            f"3. Databricks Genie Space Ao Vivo ({public_space_id})",
             "4. React Databricks App & Portal API (apps/orders_bi_app + apps/factory_portal)",
             "5. HTML Dashboard & Positioned Canvas Mirror",
         ],
         "genie_space": {
-            "space_id": space_id,
-            "space_url": live_meta.get("space_url"),
+            "space_id": public_space_id,
+            "space_url": public_space_url,
             "conversation_id": conv_id,
             "message_id": msg_id,
             "statement_id": genie_stmt_id,
@@ -578,11 +594,20 @@ def main() -> int:
     parser.add_argument("--tolerance-pct", type=float, default=0.05)
     parser.add_argument("--max-age-days", type=float, default=7.0, help="Idade máxima (dias) aceita para docs/GENIE-PARITY-PROOF.json no modo offline (padrão: 7)")
     parser.add_argument("--question", default="Qual foi a receita líquida, desconto total e margem líquida por país?")
+    parser.add_argument("--space-id", default="", help="Override de Genie Space ID em runtime (ou env GENIE_SPACE_ID)")
+    parser.add_argument("--warehouse-id", default="", help="Override de SQL Warehouse ID em runtime (ou env DATABRICKS_WAREHOUSE_ID)")
     args = parser.parse_args()
 
     root = Path(args.repo_root).resolve()
     if args.live:
-        out = validate_genie_live(root, profile=args.profile, tolerance_pct=args.tolerance_pct, question=args.question)
+        out = validate_genie_live(
+            root,
+            profile=args.profile,
+            tolerance_pct=args.tolerance_pct,
+            question=args.question,
+            space_id_override=args.space_id,
+            warehouse_id_override=args.warehouse_id,
+        )
     else:
         out = validate_genie_offline(root, tolerance_pct=args.tolerance_pct, max_age_days=args.max_age_days)
     print(json.dumps(out, indent=2, ensure_ascii=False))
