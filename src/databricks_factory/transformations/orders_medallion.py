@@ -32,6 +32,36 @@ def hash_pii(value: str | None) -> str | None:
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
+def _sanitize_quarantined_record(
+    row: dict[str, Any],
+    *,
+    reason: str,
+    order_id: str,
+    customer_id: str,
+    order_date: str,
+    updated_at: str,
+    currency: str,
+    status: str,
+    gross_amount: float | None = None,
+    discount_amount: float | None = None,
+    net_amount: float | None = None,
+) -> dict[str, Any]:
+    """Projeta apenas colunas da allowlist na quarentena (descarta customer_email, customer_phone, _rescued_data e extras)."""
+    return {
+        "order_id": order_id,
+        "customer_id": customer_id,
+        "customer_email_hash": hash_pii(row.get("customer_email")),
+        "order_date": order_date[:10] if order_date else "",
+        "updated_at": updated_at,
+        "currency": currency,
+        "status": status,
+        "gross_amount": gross_amount,
+        "discount_amount": discount_amount,
+        "net_amount": net_amount,
+        "_quarantine_reason": reason,
+    }
+
+
 def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitResult:
     """Clean, deduplicate by latest updated_at, mask PII, and quarantine invalid rows.
 
@@ -52,23 +82,55 @@ def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitR
         raw_gross = row.get("gross_amount")
         raw_disc = row.get("discount_amount")
         if raw_gross is None or (isinstance(raw_gross, str) and not raw_gross.strip()):
-            quarantined.append({**row, "_quarantine_reason": "missing_gross_amount"})
+            quarantined.append(
+                _sanitize_quarantined_record(
+                    row,
+                    reason="missing_gross_amount",
+                    order_id=order_id,
+                    customer_id=customer_id,
+                    order_date=order_date,
+                    updated_at=updated_at,
+                    currency=currency,
+                    status=status,
+                )
+            )
             continue
 
         try:
             gross_float = float(raw_gross)
             disc_float = float(0.0 if raw_disc is None or (isinstance(raw_disc, str) and not raw_disc.strip()) else raw_disc)
         except (TypeError, ValueError):
-            quarantined.append({**row, "_quarantine_reason": "non_numeric_amount"})
+            quarantined.append(
+                _sanitize_quarantined_record(
+                    row,
+                    reason="non_numeric_amount",
+                    order_id=order_id,
+                    customer_id=customer_id,
+                    order_date=order_date,
+                    updated_at=updated_at,
+                    currency=currency,
+                    status=status,
+                )
+            )
             continue
 
         if not math.isfinite(gross_float) or not math.isfinite(disc_float):
-            quarantined.append({**row, "_quarantine_reason": "non_finite_amount"})
+            quarantined.append(
+                _sanitize_quarantined_record(
+                    row,
+                    reason="non_finite_amount",
+                    order_id=order_id,
+                    customer_id=customer_id,
+                    order_date=order_date,
+                    updated_at=updated_at,
+                    currency=currency,
+                    status=status,
+                )
+            )
             continue
 
         gross_amount = round(gross_float, 2)
         discount_amount = round(disc_float, 2)
-
         net_amount = round(gross_amount - discount_amount, 2)
 
         # Validate contract invariants
@@ -91,7 +153,21 @@ def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitR
             reasons.append("invalid_order_date")
 
         if reasons:
-            quarantined.append({**row, "_quarantine_reason": ",".join(reasons)})
+            quarantined.append(
+                _sanitize_quarantined_record(
+                    row,
+                    reason=",".join(reasons),
+                    order_id=order_id,
+                    customer_id=customer_id,
+                    order_date=order_date,
+                    updated_at=updated_at,
+                    currency=currency,
+                    status=status,
+                    gross_amount=gross_amount,
+                    discount_amount=discount_amount,
+                    net_amount=net_amount,
+                )
+            )
             continue
 
         cleaned = {
