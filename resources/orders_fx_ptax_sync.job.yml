@@ -11,6 +11,9 @@ resources:
         quartz_cron_expression: "0 30 13 * * ?"
         timezone_id: "America/Sao_Paulo"
         pause_status: UNPAUSED
+      email_notifications:
+        on_failure:
+          - "${var.alert_email}"
       environments:
         - environment_key: default_serverless
           spec:
