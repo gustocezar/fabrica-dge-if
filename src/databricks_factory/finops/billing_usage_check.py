@@ -203,4 +203,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    _rc = main(sys.argv[1:])
+    if _rc != 0:
+        raise SystemExit(_rc)
