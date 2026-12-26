@@ -542,15 +542,47 @@ async function runDatabricksSql(host, warehouseId, token, statement) {
 
 export function loadLatestParityProof() {
   const proofPath = process.env.PARITY_PROOF_PATH || join(REPO_ROOT, 'docs', 'GENIE-PARITY-PROOF.json');
+  const maxAgeDays = Number(process.env.PARITY_PROOF_MAX_AGE_DAYS || 7);
   if (!existsSync(proofPath)) return null;
   try {
     const p = JSON.parse(readFileSync(proofPath, 'utf-8'));
     if (!p || typeof p !== 'object') return null;
+    const validatedAt = p.validated_at || null;
+    let ageDays = null;
+    let status = 'VALID';
+    let expired = false;
+    if (!validatedAt) {
+      status = 'MISSING_TIMESTAMP';
+      expired = true;
+    } else {
+      const ts = Date.parse(String(validatedAt));
+      if (!Number.isFinite(ts)) {
+        status = 'INVALID_TIMESTAMP';
+        expired = true;
+      } else {
+        ageDays = Number(((Date.now() - ts) / 86400000).toFixed(4));
+        if (ageDays < 0) {
+          status = 'FUTURE_TIMESTAMP';
+        } else if (ageDays > maxAgeDays) {
+          status = 'EXPIRED';
+          expired = true;
+        }
+      }
+    }
+    if (status === 'VALID' && p.ok !== true) {
+      status = 'FAILED';
+    }
+    const passed = status === 'VALID' && p.ok === true;
     return {
-      passed: Boolean(p.ok),
-      validatedAt: p.validated_at || null,
+      passed,
+      status,
+      expired,
+      ageDays,
+      maxAgeDays,
+      datasetScope: 'live-proof-snapshot',
+      validatedAt,
       maxDiffPct: p.genie_max_diff_pct ?? p.max_diff_pct ?? null,
-      localComparisons: p.local_four_way_comparisons ?? p.four_way_total_comparisons ?? null,
+      localComparisons: p.local_four_way_comparisons ?? null,
       liveComparisons: p.live_genie_comparisons ?? p.genie_comparisons_count ?? null,
       source: proofPath.startsWith(REPO_ROOT) ? proofPath.replace(`${REPO_ROOT}/`, '') : proofPath,
     };

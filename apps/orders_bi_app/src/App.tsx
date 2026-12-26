@@ -56,6 +56,11 @@ type MetricResponse = {
   generatedSql: string;
   parity: {
     passed: boolean;
+    status?: string;
+    expired?: boolean;
+    ageDays?: number | null;
+    maxAgeDays?: number;
+    datasetScope?: string;
     maxDiffPct: number | null;
     comparisonsCount: number | null;
     validatedAt?: string | null;
@@ -117,9 +122,15 @@ export default function App() {
           </p>
         </div>
         <div className="badges">
-          <span className="badge ok">
+          <span className={`badge ${data?.parity?.passed ? 'ok' : 'info'}`}>
             {data?.parity
-              ? `Paridade: ${data.parity.passed ? 'PASS' : 'FAIL'}${data.parity.maxDiffPct != null ? ` (${Number(data.parity.maxDiffPct).toFixed(2)}%)` : ''}`
+              ? `${!data.demoMode && data.parity.datasetScope === 'sample-data' ? 'Paridade (dados de exemplo)' : 'Paridade'}: ${
+                  data.parity.expired
+                    ? 'EXPIRADA'
+                    : data.parity.passed
+                      ? 'PASS'
+                      : (data.parity.status || 'FAIL')
+                }${data.parity.maxDiffPct != null ? ` (${Number(data.parity.maxDiffPct).toFixed(2)}%)` : ''}`
               : 'Sem prova de paridade'}
           </span>
           <span className="badge info">Executor: {data?.executor || 'user'} (OBO UC)</span>
@@ -292,9 +303,9 @@ export default function App() {
           <section className="panel">
             <div className="panel-head">
               <h2>Linhagem Auditável: Power BI DAX → Unity Catalog Metric View (YAML 1.1)</h2>
-              <span className="badge ok">
+              <span className={`badge ${data.parity?.passed ? 'ok' : 'info'}`}>
                 {data.parity
-                  ? `${data.parity.comparisonsCount ?? 0} comparações • divergência ${typeof data.parity.maxDiffPct === 'number' ? `${data.parity.maxDiffPct.toFixed(2)}%` : 'N/A'}`
+                  ? `${!data.demoMode && data.parity.datasetScope === 'sample-data' ? 'Dados de exemplo • ' : ''}${data.parity.expired ? 'EXPIRADA • ' : ''}${data.parity.comparisonsCount ?? 0} comparações • divergência ${typeof data.parity.maxDiffPct === 'number' ? `${data.parity.maxDiffPct.toFixed(2)}%` : 'N/A'}`
                   : 'Sem prova de paridade recente'}
               </span>
             </div>

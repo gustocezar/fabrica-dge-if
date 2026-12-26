@@ -111,6 +111,50 @@ export const GOLD_ROWS = [
   { order_date: '2025-12-05', order_year: 2025, country_code: 'US', completed_orders: 810, gross_revenue: 340000, net_revenue: 306000 },
 ];
 
+function parseProofWithFreshness(p, source) {
+  const maxAgeDays = Number(process.env.PARITY_PROOF_MAX_AGE_DAYS || 7);
+  const validatedAt = p.validated_at || null;
+  let ageDays = null;
+  let status = 'VALID';
+  let expired = false;
+  if (!validatedAt) {
+    status = 'MISSING_TIMESTAMP';
+    expired = true;
+  } else {
+    const ts = Date.parse(String(validatedAt));
+    if (!Number.isFinite(ts)) {
+      status = 'INVALID_TIMESTAMP';
+      expired = true;
+    } else {
+      ageDays = Number(((Date.now() - ts) / 86400000).toFixed(4));
+      if (ageDays < 0) {
+        status = 'FUTURE_TIMESTAMP';
+      } else if (ageDays > maxAgeDays) {
+        status = 'EXPIRED';
+        expired = true;
+      }
+    }
+  }
+  if (status === 'VALID' && p.ok !== true) {
+    status = 'FAILED';
+  }
+  const passed = status === 'VALID' && p.ok === true;
+  return {
+    passed,
+    status,
+    expired,
+    ageDays,
+    maxAgeDays,
+    datasetScope: 'live-proof-snapshot',
+    maxDiffPct: p.genie_max_diff_pct ?? p.max_diff_pct ?? null,
+    comparisonsCount: p.local_four_way_comparisons ?? p.comparisons_count ?? null,
+    liveComparisonsCount: p.live_genie_comparisons ?? p.genie_comparisons_count ?? null,
+    validatedAt,
+    source,
+    lineage: p.lineage || [],
+  };
+}
+
 let cachedParity = undefined;
 export function getParityReport() {
   if (process.env.PARITY_PROOF_PATH) {
@@ -118,14 +162,8 @@ export function getParityReport() {
     if (!existsSync(proofPath)) return null;
     try {
       const p = JSON.parse(readFileSync(proofPath, 'utf-8'));
-      return {
-        passed: Boolean(p.ok),
-        maxDiffPct: p.genie_max_diff_pct ?? p.max_diff_pct ?? null,
-        comparisonsCount: p.local_four_way_comparisons ?? p.comparisons_count ?? null,
-        validatedAt: p.validated_at || null,
-        source: proofPath,
-        lineage: p.lineage || [],
-      };
+      if (!p || typeof p !== 'object') return null;
+      return parseProofWithFreshness(p, proofPath);
     } catch {
       return null;
     }
@@ -140,8 +178,14 @@ export function getParityReport() {
       encoding: 'utf-8',
     });
     const parsed = JSON.parse(out);
+    const passed = Boolean(parsed.passed);
     cachedParity = {
-      passed: Boolean(parsed.passed),
+      passed,
+      status: passed ? 'VALID' : 'FAILED',
+      expired: false,
+      ageDays: 0,
+      maxAgeDays: Number(process.env.PARITY_PROOF_MAX_AGE_DAYS || 7),
+      datasetScope: 'sample-data',
       maxDiffPct: parsed.max_diff_pct,
       comparisonsCount: parsed.comparisons_count,
       validatedAt: new Date().toISOString(),
@@ -153,14 +197,7 @@ export function getParityReport() {
     if (existsSync(proofPath)) {
       try {
         const p = JSON.parse(readFileSync(proofPath, 'utf-8'));
-        cachedParity = {
-          passed: Boolean(p.ok),
-          maxDiffPct: p.genie_max_diff_pct ?? null,
-          comparisonsCount: p.local_four_way_comparisons ?? p.four_way_total_comparisons ?? null,
-          validatedAt: p.validated_at || null,
-          source: 'docs/GENIE-PARITY-PROOF.json',
-          lineage: [],
-        };
+        cachedParity = parseProofWithFreshness(p, 'docs/GENIE-PARITY-PROOF.json');
       } catch {
         cachedParity = null;
       }
