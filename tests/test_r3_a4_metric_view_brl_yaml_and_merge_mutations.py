@@ -53,7 +53,7 @@ def spark():
 
 
 def _parse_mv_yaml(sql_text: str) -> dict:
-    m = re.search(r"AS \$\$(.*?)\$\$", sql_text, flags=re.S)
+    m = re.search(r"AS \$\$(.*?)\$\$", sql_text, flags=re.DOTALL)
     assert m, "Bloco YAML AS $$ ... $$ não encontrado no SQL da Metric View"
     return yaml.safe_load(m.group(1))
 
@@ -182,7 +182,7 @@ def test_a4_merge_sql_executes_exact_usd_and_mxn_rates_and_rejects_swapped_curre
 
     stmts = bcb_ptax_sync.build_fx_ddl_and_merge_sql("main", usd_rows, mxn_rows)
     merge_sql = next(s for s in stmts if "MERGE INTO" in s)
-    m = re.search(r"USING\s*\((.*)\)\s*AS\s+s", merge_sql, flags=re.S)
+    m = re.search(r"USING\s*\((.*)\)\s*AS\s+s", merge_sql, flags=re.DOTALL)
     assert m, "Subquery USING (...) do MERGE não encontrada"
 
     merged_rows = {
