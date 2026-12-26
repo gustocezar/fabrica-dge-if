@@ -1754,9 +1754,10 @@
       let parsed = null;
       try { parsed = JSON.parse(out.stdout); } catch {}
       if (out.ok && parsed) {
-        const total = parsed.five_way_total_comparisons || 112;
+        const localCount = parsed.local_four_way_comparisons ?? 0;
+        const liveCount = parsed.live_genie_comparisons ?? 0;
         const gDiff = parsed.last_live_genie_max_diff_pct ?? parsed.genie_max_diff_pct ?? 0;
-        showBanner('genieParityBanner', 'ok', `✅ <strong>5 Pontas Homologadas!</strong> ${total}/${total} comparações aprovadas (Power BI ↔ UC ↔ Genie Ao Vivo ↔ React ↔ HTML · Diff Genie: <strong>${Number(gDiff).toFixed(4)}%</strong> · SQL <code>MEASURE()</code> governado).`);
+        showBanner('genieParityBanner', 'ok', `✅ <strong>5 Pontas Homologadas!</strong> <strong>${localCount}</strong> comparações locais (4-way) + <strong>${liveCount}</strong> ao vivo (Genie) · Diff Genie: <strong>${Number(gDiff).toFixed(4)}%</strong> · SQL <code>MEASURE()</code> governado.`);
         markDone('pbi-3');
       } else {
         showBanner('genieParityBanner', 'err', '❌ Falha na validação 5 Pontas. Abra os detalhes técnicos.');
@@ -1862,8 +1863,11 @@
           const sym = (ccy && map[ccy]) || ccy || '';
           return `${sym ? sym + ' ' : ''}${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         };
+        const parityStatusLabel = d.parity
+          ? (d.parity.expired ? 'EXPIRADA' : (d.parity.passed ? 'PASS' : (d.parity.status || 'FAIL')))
+          : null;
         const parityInfo = d.parity
-          ? `Paridade: ${d.parity.passed ? 'PASS' : 'FAIL'} (${d.parity.validatedAt ? d.parity.validatedAt.slice(0, 19).replace('T', ' ') + 'Z' : 'sem data'})`
+          ? `Paridade: ${parityStatusLabel} (${d.parity.validatedAt ? d.parity.validatedAt.slice(0, 19).replace('T', ' ') + 'Z' : 'sem data'}${d.parity.ageDays != null ? ` • ${Number(d.parity.ageDays).toFixed(1)}d/${d.parity.maxAgeDays || 7}d` : ''})`
           : 'Paridade: sem prova recente';
         if (d.mixedCurrencies) {
           const ccyNotice = `

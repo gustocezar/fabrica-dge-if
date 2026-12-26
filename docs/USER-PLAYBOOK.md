@@ -69,7 +69,7 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
    - Consulte o glossário PT-BR/EN, as regras LGPD e o score de prontidão (**100/100 A+**).
    - Teste perguntas em português convertidas em SQL `MEASURE()` ou abra diretamente o **Genie Space ao vivo** no Databricks.
 4. **Passo 4 — Prova 5 Pontas (com Genie Ao Vivo) & BI Vivo:**
-   - Execute a **Conciliação Autônoma 4 Pontas** (`--date-start`/`--date-end` com trava `FILTER_CONTEXT_MISMATCH`) e a **Paridade 5ª Ponta com Databricks Genie** (`scripts/genie-parity-validator.py --live` — **112/112** comparações sem divergência entre **Power BI ↔ Databricks Unity Catalog ↔ Genie Ao Vivo ↔ React App ↔ HTML**).
+   - Execute a **Conciliação Autônoma 4 Pontas** (`--date-start`/`--date-end` com trava `FILTER_CONTEXT_MISMATCH`) e a **Paridade 5ª Ponta com Databricks Genie** (`scripts/genie-parity-validator.py --live` — comparações locais 4-way e comparações ao vivo da Genie reportadas separadamente, com expiração de 7 dias, entre **Power BI ↔ Databricks Unity Catalog ↔ Genie Ao Vivo ↔ React App ↔ HTML**).
    - No Windows corporativo, gere o script PowerShell Read-Only (`pbi-dax-homologator.py`) para coletar o Ground-Truth da porta SSAS local sem nunca operar o Editor DAX via GUI e compare visualmente no Passo 4.
 
 ---
