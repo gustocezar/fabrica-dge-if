@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       curl \
       ca-certificates \
       shellcheck \
-      default-jre-headless \
+      openjdk-17-jre-headless \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/venv \
