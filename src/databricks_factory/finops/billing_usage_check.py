@@ -58,7 +58,7 @@ def build_billing_usage_sql(
     where_clause = "\n  AND ".join(filters)
     return f"""SELECT
   COUNT(*) AS usage_records,
-  COALESCE(SUM(u.usage_quantity), 0.0) AS total_dbu,
+  COALESCE(SUM(CASE WHEN u.usage_unit = 'DBU' THEN u.usage_quantity ELSE 0.0 END), 0.0) AS total_dbu,
   COALESCE(SUM(u.usage_quantity * COALESCE(p.pricing.default, 0.0)), 0.0) AS estimated_usd
 FROM system.billing.usage u
 LEFT JOIN system.billing.list_prices p
@@ -75,12 +75,15 @@ def evaluate_billing_usage(
     monthly_usd: float,
     environment: str = "dev",
     records_count: int | None = None,
+    daily_records_count: int | None = None,
+    monthly_records_count: int | None = None,
     fail_on_no_data: bool = False,
     fail_on_alert: bool = False,
 ) -> dict[str, Any]:
     """Compara consumo (DBUs diários e USD mensais) contra tetos de `finops_budget.yaml`.
 
-    Se `records_count == 0`, classifica como `NO_DATA` (nunca `OK`) com alerta explícito.
+    Avalia as janelas de 24h e 30d separadamente: se `daily_records_count == 0` ou
+    `monthly_records_count == 0` (ou `records_count == 0`), classifica como `NO_DATA` (nunca `OK`).
     """
     budget = yaml.safe_load(budget_path.read_text(encoding="utf-8"))
     guardrails = budget.get("databricks_guardrails", {})
@@ -97,38 +100,72 @@ def evaluate_billing_usage(
     max_util = max(daily_dbu_pct, monthly_usd_pct)
 
     alerts: list[str] = []
-    no_data = records_count is not None and int(records_count) == 0
+    daily_no_data = (daily_records_count is not None and int(daily_records_count) == 0) or (
+        daily_records_count is None and records_count is not None and int(records_count) == 0
+    )
+    monthly_no_data = (monthly_records_count is not None and int(monthly_records_count) == 0) or (
+        monthly_records_count is None and records_count is not None and int(records_count) == 0
+    )
+    no_data = daily_no_data or monthly_no_data
 
-    if no_data:
+    def _period_status(pct: float, is_no_data: bool) -> str:
+        if is_no_data:
+            return "NO_DATA"
+        if pct > 100.0:
+            return "EXCEEDED"
+        if pct >= alert_pct:
+            return "ALERT"
+        return "OK"
+
+    daily_status = _period_status(daily_dbu_pct, daily_no_data)
+    monthly_status = _period_status(monthly_usd_pct, monthly_no_data)
+
+    if daily_no_data:
+        alerts.append(
+            f"Sem dados nas últimas 24h (NO_DATA): nenhum registro encontrado em system.billing.usage "
+            f"para environment='{environment}' na janela diária."
+        )
+    elif daily_dbu_pct >= alert_pct:
+        alerts.append(
+            f"Consumo diário de DBU em {daily_dbu_pct}% ({daily_dbu}/{max_daily_dbu} DBU; limite alerta={alert_pct}%)."
+        )
+
+    if monthly_no_data:
+        alerts.append(
+            f"Sem dados nos últimos 30 dias (NO_DATA): nenhum registro encontrado em system.billing.usage "
+            f"para environment='{environment}' na janela mensal."
+        )
+    elif monthly_usd_pct >= alert_pct:
+        alerts.append(
+            f"Consumo mensal estimado em {monthly_usd_pct}% (${monthly_usd}/${max_monthly_usd}; limite alerta={alert_pct}%)."
+        )
+
+    if max_util > 100.0:
+        status = "EXCEEDED"
+        passed = False
+        alert = True
+    elif no_data:
         status = "NO_DATA"
         passed = not fail_on_no_data
         alert = True
-        alerts.append(
-            f"Sem dados (NO_DATA): nenhum registro encontrado em system.billing.usage para environment='{environment}' "
-            "(possível latência de faturamento ou uso serverless sem budget policy atribuindo custom_tags — não classificado como OK)."
-        )
+    elif max_util >= alert_pct:
+        status = "ALERT"
+        passed = not fail_on_alert
+        alert = True
     else:
-        if daily_dbu_pct >= alert_pct:
-            alerts.append(
-                f"Consumo diário de DBU em {daily_dbu_pct}% ({daily_dbu}/{max_daily_dbu} DBU; limite alerta={alert_pct}%)."
-            )
-        if monthly_usd_pct >= alert_pct:
-            alerts.append(
-                f"Consumo mensal estimado em {monthly_usd_pct}% (${monthly_usd}/${max_monthly_usd}; limite alerta={alert_pct}%)."
-            )
+        status = "OK"
+        passed = True
+        alert = False
 
-        if max_util > 100.0:
-            status = "EXCEEDED"
-            passed = False
-            alert = True
-        elif max_util >= alert_pct:
-            status = "ALERT"
-            passed = not fail_on_alert
-            alert = True
-        else:
-            status = "OK"
-            passed = True
-            alert = False
+    total_records = (
+        records_count
+        if records_count is not None
+        else (
+            (int(daily_records_count or 0) + int(monthly_records_count or 0))
+            if (daily_records_count is not None or monthly_records_count is not None)
+            else None
+        )
+    )
 
     return {
         "project": budget.get("project"),
@@ -136,7 +173,13 @@ def evaluate_billing_usage(
         "environment": environment,
         "status": status,
         "no_data": no_data,
-        "records_count": records_count,
+        "records_count": total_records,
+        "daily_records_count": daily_records_count,
+        "monthly_records_count": monthly_records_count,
+        "periods": {
+            "daily_24h": {"status": daily_status, "records_count": daily_records_count, "dbu": float(daily_dbu), "utilization_pct": daily_dbu_pct},
+            "monthly_30d": {"status": monthly_status, "records_count": monthly_records_count, "usd": float(monthly_usd), "utilization_pct": monthly_usd_pct},
+        },
         "passed": passed,
         "alert": alert,
         "alert_threshold_pct": alert_pct,
@@ -155,15 +198,16 @@ def query_billing_usage_spark(
     cost_center: str,
     project: str = "",
     environment: str = "dev",
-) -> tuple[float, float, int]:
-    """Executa a consulta real em `system.billing.usage` via SparkSession ativa no Databricks."""
+) -> tuple[float, float, int, int]:
+    """Executa a consulta real em `system.billing.usage` via SparkSession ativa no Databricks (24h e 30d separados)."""
     from pyspark.sql import SparkSession  # type: ignore
 
     spark = SparkSession.builder.getOrCreate()
     day_row = spark.sql(build_billing_usage_sql(cost_center, project, days=1, environment=environment)).collect()[0]
     month_row = spark.sql(build_billing_usage_sql(cost_center, project, days=30, environment=environment)).collect()[0]
-    records_count = int(day_row["usage_records"] or 0) + int(month_row["usage_records"] or 0)
-    return float(day_row["total_dbu"] or 0.0), float(month_row["estimated_usd"] or 0.0), records_count
+    daily_records = int(day_row["usage_records"] or 0)
+    monthly_records = int(month_row["usage_records"] or 0)
+    return float(day_row["total_dbu"] or 0.0), float(month_row["estimated_usd"] or 0.0), daily_records, monthly_records
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -174,22 +218,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--daily-dbu", type=float, default=0.0)
     parser.add_argument("--monthly-usd", type=float, default=0.0)
     parser.add_argument("--records-count", type=int, default=None)
+    parser.add_argument("--daily-records-count", type=int, default=None)
+    parser.add_argument("--monthly-records-count", type=int, default=None)
     parser.add_argument("--fail-on-no-data", action="store_true")
     parser.add_argument("--fail-on-alert", action="store_true")
     args = parser.parse_args(argv)
 
     budget_path = _resolve_budget_path(args.budget)
     budget = yaml.safe_load(budget_path.read_text(encoding="utf-8"))
+    daily_records: int | None = args.daily_records_count
+    monthly_records: int | None = args.monthly_records_count
+    records_count: int | None = args.records_count
     if args.mode == "spark":
-        daily_dbu, monthly_usd, records_count = query_billing_usage_spark(
+        daily_dbu, monthly_usd, daily_records, monthly_records = query_billing_usage_spark(
             str(budget.get("cost_center", "")),
             str(budget.get("project", "")),
             environment=args.environment,
         )
+        records_count = daily_records + monthly_records
     else:
         daily_dbu, monthly_usd = args.daily_dbu, args.monthly_usd
-        records_count = args.records_count
-        if records_count is None and daily_dbu == 0.0 and monthly_usd == 0.0:
+        if records_count is None and daily_records is None and monthly_records is None and daily_dbu == 0.0 and monthly_usd == 0.0:
             records_count = 0
 
     res = evaluate_billing_usage(
@@ -198,6 +247,8 @@ def main(argv: list[str] | None = None) -> int:
         monthly_usd=monthly_usd,
         environment=args.environment,
         records_count=records_count,
+        daily_records_count=daily_records,
+        monthly_records_count=monthly_records,
         fail_on_no_data=args.fail_on_no_data,
         fail_on_alert=args.fail_on_alert,
     )
