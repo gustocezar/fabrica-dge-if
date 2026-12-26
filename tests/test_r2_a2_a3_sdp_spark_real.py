@@ -156,3 +156,69 @@ def test_missing_gross_amount_column_is_quarantined_in_both_spark_and_python(spa
     )
     assert len(py_split.valid_records) == 0
     assert {r["order_id"] for r in py_split.quarantined_records} == {"ORD-PY-NULL", "ORD-PY-MISSING"}
+
+
+def test_null_or_missing_discount_amount_defaults_to_zero_in_spark_and_python(spark):
+    """Decisão A3 confirmada: discount_amount nulo ou ausente equivale a 0.0 (não vai para quarentena)."""
+    from pyspark.sql.types import DoubleType, StringType, StructField, StructType
+
+    schema = StructType(
+        [
+            StructField("order_id", StringType(), True),
+            StructField("customer_id", StringType(), True),
+            StructField("customer_email", StringType(), True),
+            StructField("order_date", StringType(), True),
+            StructField("updated_at", StringType(), True),
+            StructField("currency", StringType(), True),
+            StructField("status", StringType(), True),
+            StructField("gross_amount", DoubleType(), True),
+            StructField("discount_amount", DoubleType(), True),
+        ]
+    )
+    df_null_disc = spark.createDataFrame(
+        [("ORD-DISC-NULL", "C1", "a@ex.com", "2026-01-10", "2026-01-10T10:00:00Z", "BRL", "COMPLETED", 200.0, None)],
+        schema=schema,
+    )
+    val_null = orders_sdp.build_silver_orders_validated(df_null_disc)
+    assert orders_sdp.build_silver_orders_quarantine(val_null).count() == 0
+    valid_null = orders_sdp.build_silver_orders_valid_stream(val_null).collect()
+    assert len(valid_null) == 1
+    assert valid_null[0]["discount_amount"] == 0.0 and valid_null[0]["net_amount"] == 200.0
+
+    # Sem coluna discount_amount no DataFrame Spark
+    df_no_disc = spark.createDataFrame(
+        [("ORD-DISC-MISSING", "C2", "b@ex.com", "2026-01-10", "2026-01-10T10:00:00Z", "BRL", "COMPLETED", 150.0)],
+        ["order_id", "customer_id", "customer_email", "order_date", "updated_at", "currency", "status", "gross_amount"],
+    )
+    val_miss = orders_sdp.build_silver_orders_validated(df_no_disc)
+    assert orders_sdp.build_silver_orders_quarantine(val_miss).count() == 0
+    valid_miss = orders_sdp.build_silver_orders_valid_stream(val_miss).collect()
+    assert len(valid_miss) == 1
+    assert valid_miss[0]["discount_amount"] == 0.0 and valid_miss[0]["net_amount"] == 150.0
+
+    # Equivalência em Python (orders_medallion.py)
+    py_split = transform_bronze_to_silver(
+        [
+            {
+                "order_id": "ORD-DISC-NULL",
+                "customer_id": "C1",
+                "order_date": "2026-01-10",
+                "currency": "BRL",
+                "status": "COMPLETED",
+                "gross_amount": 200.0,
+                "discount_amount": None,
+            },
+            {
+                "order_id": "ORD-DISC-MISSING",
+                "customer_id": "C2",
+                "order_date": "2026-01-10",
+                "currency": "BRL",
+                "status": "COMPLETED",
+                "gross_amount": 150.0,
+            },
+        ]
+    )
+    assert len(py_split.quarantined_records) == 0
+    by_id = {r["order_id"]: r for r in py_split.valid_records}
+    assert by_id["ORD-DISC-NULL"]["discount_amount"] == 0.0 and by_id["ORD-DISC-NULL"]["net_amount"] == 200.0
+    assert by_id["ORD-DISC-MISSING"]["discount_amount"] == 0.0 and by_id["ORD-DISC-MISSING"]["net_amount"] == 150.0
