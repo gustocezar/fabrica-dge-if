@@ -853,10 +853,18 @@ function isOriginAllowed(req) {
   if (!origin || typeof origin !== 'string') return true;
   try {
     const parsed = new URL(origin);
+    const originHost = parsed.host.toLowerCase();
     const reqHost = String(req?.headers?.host || '').toLowerCase();
-    if (reqHost && parsed.host.toLowerCase() === reqHost) return true;
+    if (reqHost && originHost === reqHost) return true;
+    const fwdHost = String(req?.headers?.['x-forwarded-host'] || '').split(',')[0].trim().toLowerCase();
+    if (IS_DATABRICKS_APP && fwdHost && originHost === fwdHost) return true;
+    if (IS_DATABRICKS_APP && process.env.DATABRICKS_APP_URL) {
+      try {
+        if (originHost === new URL(process.env.DATABRICKS_APP_URL).host.toLowerCase()) return true;
+      } catch {}
+    }
     const localHosts = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
-    if (!IS_DATABRICKS_APP && localHosts.has(parsed.host.toLowerCase())) return true;
+    if (!IS_DATABRICKS_APP && localHosts.has(originHost)) return true;
     return false;
   } catch {
     return false;
