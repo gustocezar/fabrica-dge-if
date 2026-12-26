@@ -60,6 +60,9 @@ SILVER_VALIDATION_RULES: dict[str, str] = {
     "invalid_order_date": (
         "order_date IS NULL OR try_cast(substring(trim(cast(order_date AS STRING)), 1, 10) AS DATE) IS NULL"
     ),
+    "invalid_updated_at": (
+        "try_cast(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) AS TIMESTAMP) IS NULL"
+    ),
 }
 
 REQUIRED_BRONZE_COLUMNS = (
@@ -108,9 +111,8 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
     norm_order_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
     norm_customer_id = F.trim(F.coalesce(F.col("customer_id").cast("string"), F.lit("")))
     norm_order_date = F.substring(F.trim(F.coalesce(F.col("order_date").cast("string"), F.lit(""))), 1, 10)
-    norm_updated_at = F.coalesce(
-        F.nullif(F.trim(F.col("updated_at").cast("string")), F.lit("")),
-        F.trim(F.col("order_date").cast("string")),
+    norm_updated_at = F.expr(
+        "try_cast(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) AS TIMESTAMP)"
     )
 
     gross_rounded = F.when(non_finite, F.lit(None).cast("double")).otherwise(F.round(gross_num, 2))
@@ -133,6 +135,7 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
             ),
             F.when(F.expr(SILVER_VALIDATION_RULES["negative_net_amount"]), F.lit("negative_net_amount")),
             F.when(F.expr(SILVER_VALIDATION_RULES["invalid_order_date"]), F.lit("invalid_order_date")),
+            F.when(F.expr(SILVER_VALIDATION_RULES["invalid_updated_at"]), F.lit("invalid_updated_at")),
         )
     )
     quarantine_reason = (
@@ -153,7 +156,8 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
         projected_cols.append("_ingested_at")
 
     return (
-        df.withColumn("order_id", norm_order_id)
+        df.withColumn("_quarantine_reason", quarantine_reason)
+        .withColumn("order_id", norm_order_id)
         .withColumn("customer_id", norm_customer_id)
         .withColumn("customer_email_hash", email_hash)
         .withColumn("order_date", norm_order_date)
@@ -163,7 +167,6 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
         .withColumn("gross_amount", gross_rounded)
         .withColumn("discount_amount", disc_rounded)
         .withColumn("net_amount", net_rounded)
-        .withColumn("_quarantine_reason", quarantine_reason)
         .select(*projected_cols)
     )
 
