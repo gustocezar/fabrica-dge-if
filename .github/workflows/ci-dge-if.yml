@@ -83,11 +83,14 @@ jobs:
             --contract src/databricks_factory/contracts/orders_contract.yaml \
             --mode ci
 
-      - name: FinOps — Serverless & Cost Guardrails Gate
+      - name: FinOps — Serverless, Cost Guardrails & Billing Usage Policy Gate
         run: |
           PYTHONPATH=src python src/databricks_factory/finops/finops_gate.py \
             --repo-root . \
             --budget src/databricks_factory/contracts/finops_budget.yaml
+          PYTHONPATH=src python src/databricks_factory/finops/billing_usage_check.py \
+            --budget src/databricks_factory/contracts/finops_budget.yaml \
+            --mode simulated --environment dev --daily-dbu 21 --monthly-usd 100 --records-count 5
 
       - name: Security — Gitleaks Full History Secrets Gate (v8.30.1)
         run: gitleaks git --redact --verbose --exit-code 1 .
