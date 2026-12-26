@@ -347,7 +347,7 @@ def run_four_way_reconciliation(
                 if d_html > tolerance_pct:
                     discrepancies.append({"pair": "PBI_vs_HTML_DEMO", "slice": slice_name, "measure": mname, "origin": pbi_val, "target": h_val, "diff_pct": d_html})
 
-    # 2. Power BI DAX vs React App API (ALL & BR slices, plus Portal BR+2026)
+    # 2. Power BI DAX vs React App API (por moeda nativa em ALL + fatia única BR, sem soma multi-moeda)
     react_map = {
         "Gross Revenue": "grossRevenue",
         "Net Revenue": "netRevenue",
@@ -356,7 +356,13 @@ def run_four_way_reconciliation(
         "Net Margin %": "netMarginPct",
         "Net Revenue YTD": "netRevenueYtd",
     }
-    for slice_key, flt, react_bucket in [("ALL", {}, react_smoke["all"]["summary"]), ("BR", {"country_code": "BR"}, react_smoke["br"]["summary"])]:
+    by_ccy_react = {item["country"]: item for item in (react_smoke["all"].get("byCurrency") or [])}
+    react_slices: list[tuple[str, dict[str, Any], dict[str, Any]]] = [
+        (f"ALL_{cc}", {"country_code": cc}, bucket)
+        for cc, bucket in sorted(by_ccy_react.items())
+    ]
+    react_slices.append(("BR", {"country_code": "BR"}, react_smoke["br"]["summary"]))
+    for slice_key, flt, react_bucket in react_slices:
         srows = [r for r in reg.REFERENCE_ROWS if all(r.get(k) == v for k, v in flt.items())]
         for mname, rkey in react_map.items():
             pbi_val = reg._eval_dax_measure(mname, pbi_measures, srows)

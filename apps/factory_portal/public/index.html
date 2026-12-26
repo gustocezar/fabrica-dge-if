@@ -1856,16 +1856,38 @@
             <strong>⚠️ MODO DEMONSTRAÇÃO LOCAL:</strong> ${esc(d.demoNotice || 'Exibindo dados sintéticos de exemplo sem conexão Databricks.')}
           </div>
         ` : '';
+        const fmtCcy = (v, ccy) => {
+          if (v == null || !Number.isFinite(Number(v))) return '—';
+          const map = { BRL: 'R$', USD: 'US$', MXN: 'MX$' };
+          const sym = (ccy && map[ccy]) || ccy || '';
+          return `${sym ? sym + ' ' : ''}${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        };
         const parityInfo = d.parity
           ? `Paridade: ${d.parity.passed ? 'PASS' : 'FAIL'} (${d.parity.validatedAt ? d.parity.validatedAt.slice(0, 19).replace('T', ' ') + 'Z' : 'sem data'})`
           : 'Paridade: sem prova recente';
-        document.getElementById('liveKpis').innerHTML = `
-          ${demoBanner}
-          <div class="kpi-tile"><div class="lbl">Receita Líquida</div><div class="val">${fmtMoney(s.netRevenue)}</div><div class="sub">${esc(d.periodLabel || '')}</div></div>
-          <div class="kpi-tile"><div class="lbl">Receita Bruta</div><div class="val">${fmtMoney(s.grossRevenue)}</div><div class="sub">Pedidos concluídos: ${s.completedOrders || 0}</div></div>
-          <div class="kpi-tile"><div class="lbl">Ticket Médio</div><div class="val">${fmtMoney(s.averageTicket)}</div><div class="sub">Governado via MEASURE()</div></div>
-          <div class="kpi-tile"><div class="lbl">Margem Líquida</div><div class="val" style="color:var(--green)">${fmtPct(s.netMarginPct)}</div><div class="sub">YTD (${esc(String(d.ytdYear || '—'))}): ${fmtMoney(s.netRevenueYtd)}</div></div>
-        `;
+        if (d.mixedCurrencies) {
+          const ccyNotice = `
+            <div style="grid-column:1/-1;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.45);border-radius:10px;padding:10px 14px;color:#e0f2fe;font-size:12.5px;">
+              <strong>💱 Moedas distintas (${esc((d.currenciesPresent || []).join(', '))}):</strong> ${esc(d.currencyNotice || 'Exibição separada por moeda nativa (sem soma entre moedas sem FX).')}
+            </div>
+          `;
+          const cards = (d.byCurrency || []).map((c) => `
+            <div class="kpi-tile">
+              <div class="lbl">Receita Líquida (${esc(c.currency)} • ${esc(c.country)})</div>
+              <div class="val">${fmtCcy(c.netRevenue, c.currency)}</div>
+              <div class="sub">Bruta: ${fmtCcy(c.grossRevenue, c.currency)} • ${c.completedOrders || 0} pedidos • Margem ${fmtPct(c.netMarginPct)}</div>
+            </div>
+          `).join('');
+          document.getElementById('liveKpis').innerHTML = `${demoBanner}${ccyNotice}${cards}`;
+        } else {
+          document.getElementById('liveKpis').innerHTML = `
+            ${demoBanner}
+            <div class="kpi-tile"><div class="lbl">Receita Líquida (${esc(s.currency || 'Nativa')})</div><div class="val">${fmtCcy(s.netRevenue, s.currency)}</div><div class="sub">${esc(d.periodLabel || '')}</div></div>
+            <div class="kpi-tile"><div class="lbl">Receita Bruta (${esc(s.currency || 'Nativa')})</div><div class="val">${fmtCcy(s.grossRevenue, s.currency)}</div><div class="sub">Pedidos concluídos: ${s.completedOrders || 0}</div></div>
+            <div class="kpi-tile"><div class="lbl">Ticket Médio (${esc(s.currency || 'Nativa')})</div><div class="val">${fmtCcy(s.averageTicket, s.currency)}</div><div class="sub">Governado via MEASURE()</div></div>
+            <div class="kpi-tile"><div class="lbl">Margem Líquida</div><div class="val" style="color:var(--green)">${fmtPct(s.netMarginPct)}</div><div class="sub">YTD (${esc(String(d.ytdYear || '—'))}): ${fmtCcy(s.netRevenueYtd, s.currency)}</div></div>
+          `;
+        }
         document.getElementById('liveModeInfo').textContent = `Fonte: ${d.source} • Modo: ${d.mode} • ${parityInfo}`;
       } catch (e) {
         console.error(e);

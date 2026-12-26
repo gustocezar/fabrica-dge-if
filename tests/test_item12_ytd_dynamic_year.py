@@ -45,20 +45,27 @@ const rowsWith2027 = [
   {{ order_date: '2027-02-15', order_year: 2027, country_code: 'US', completed_orders: 50, gross_revenue: 30000, net_revenue: 27000 }},
 ];
 const res2027 = queryLocalParityMetricView('ALL', 'ALL', null, '', '', rowsWith2027);
+const res2027Br = queryLocalParityMetricView('BR', 'ALL', null, '', '', rowsWith2027);
 const resCurrent = queryLocalParityMetricView('ALL', 'ALL');
-console.log(JSON.stringify({{ res2027, resCurrent }}));
+const resCurrentBr = queryLocalParityMetricView('BR', 'ALL');
+console.log(JSON.stringify({{ res2027, res2027Br, resCurrent, resCurrentBr }}));
 """
         out = _run_node_eval(js)
         r27 = out["res2027"]
+        r27_br = out["res2027Br"]
         rcur = out["resCurrent"]
+        rcur_br = out["resCurrentBr"]
 
         assert r27["ytdYear"] == 2027, f"{server_path.name}: expected ytdYear=2027, got {r27.get('ytdYear')}"
-        assert r27["summary"]["netRevenueYtd"] == 72000, f"{server_path.name}: expected 2027 YTD=72000, got {r27['summary']['netRevenueYtd']}"
+        assert r27["mixedCurrencies"] is True and r27["summary"]["netRevenueYtd"] is None
+        by_ccy_27 = {c["currency"]: c["netRevenueYtd"] for c in r27["byCurrency"]}
+        assert by_ccy_27["BRL"] == 45000 and by_ccy_27["USD"] == 27000
+        assert r27_br["ytdYear"] == 2027 and r27_br["summary"]["netRevenueYtd"] == 45000
         assert "2027" in r27["periodLabel"], f"{server_path.name}: expected 2027 in periodLabel, got {r27['periodLabel']}"
 
-        # Com dados atuais (2025-2026), o resultado não muda
+        # Com dados atuais (2025-2026), o resultado por moeda não muda
         assert rcur["ytdYear"] == 2026
-        assert rcur["summary"]["netRevenueYtd"] == 1037300
+        assert rcur_br["ytdYear"] == 2026 and rcur_br["summary"]["netRevenueYtd"] == 486000
         assert "2026" in rcur["periodLabel"]
 
 

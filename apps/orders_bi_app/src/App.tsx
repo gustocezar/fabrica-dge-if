@@ -2,11 +2,23 @@ import { useEffect, useState } from 'react';
 
 type CountryRow = {
   country: string;
+  currency?: string;
   gross: number;
   net: number;
   orders: number;
   avgTicket: number;
   marginPct: number;
+};
+
+type CurrencySummary = {
+  currency: string;
+  country: string;
+  grossRevenue: number;
+  netRevenue: number;
+  completedOrders: number;
+  averageTicket: number;
+  netMarginPct: number;
+  netRevenueYtd: number | null;
 };
 
 type LineageRow = {
@@ -22,18 +34,24 @@ type MetricResponse = {
   mode: string;
   demoMode?: boolean;
   demoNotice?: string | null;
+  mixedCurrencies?: boolean;
+  currenciesPresent?: string[];
+  currencyNotice?: string | null;
   ytdYear?: number | null;
   freshness: string;
   periodLabel: string;
   rowCount: number;
   summary: {
-    grossRevenue: number;
-    netRevenue: number;
+    currency?: string | null;
+    mixedCurrencies?: boolean;
+    grossRevenue: number | null;
+    netRevenue: number | null;
     completedOrders: number;
-    averageTicket: number;
-    netMarginPct: number;
-    netRevenueYtd: number;
+    averageTicket: number | null;
+    netMarginPct: number | null;
+    netRevenueYtd: number | null;
   } | null;
+  byCurrency?: CurrencySummary[];
   byCountry: CountryRow[];
   generatedSql: string;
   parity: {
@@ -45,8 +63,12 @@ type MetricResponse = {
   } | null;
 };
 
-const fmtCurrency = (v: number) =>
-  'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const CURRENCY_PREFIX: Record<string, string> = { BRL: 'R$', USD: 'US$', MXN: 'MX$' };
+const fmtCurrency = (v: number | null | undefined, ccy?: string | null) => {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const sym = (ccy && CURRENCY_PREFIX[ccy]) || (ccy || '');
+  return `${sym ? sym + ' ' : ''}${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 const fmtInt = (v: number) => Math.round(v).toLocaleString('pt-BR');
 const fmtPct = (v: number) => (v * 100).toFixed(1) + '%';
 
@@ -167,52 +189,78 @@ export default function App() {
 
       {!loading && !error && data && data.summary && data.rowCount > 0 && (
         <>
-          <section className="kpi-grid">
-            <article className="kpi-card highlight">
-              <div className="kpi-label">Receita Líquida (AC)</div>
-              <div className="kpi-value">{fmtCurrency(data.summary.netRevenue)}</div>
-              <div className="kpi-meta">{data.periodLabel} • MEASURE(`Net Revenue`)</div>
-            </article>
-            <article className="kpi-card">
-              <div className="kpi-label">Receita Bruta (AC)</div>
-              <div className="kpi-value">{fmtCurrency(data.summary.grossRevenue)}</div>
-              <div className="kpi-meta">{data.periodLabel} • MEASURE(`Gross Revenue`)</div>
-            </article>
-            <article className="kpi-card">
-              <div className="kpi-label">Pedidos Concluídos</div>
-              <div className="kpi-value">{fmtInt(data.summary.completedOrders)}</div>
-              <div className="kpi-meta">Status COMPLETED • MEASURE(`Completed Orders`)</div>
-            </article>
-            <article className="kpi-card">
-              <div className="kpi-label">Ticket Médio</div>
-              <div className="kpi-value">{fmtCurrency(data.summary.averageTicket)}</div>
-              <div className="kpi-meta">Composável • TRY_DIVIDE(Net, Orders)</div>
-            </article>
-            <article className="kpi-card">
-              <div className="kpi-label">Margem Líquida %</div>
-              <div className="kpi-value accent">{fmtPct(data.summary.netMarginPct)}</div>
-              <div className="kpi-meta">Rentabilidade • TRY_DIVIDE(Net, Gross)</div>
-            </article>
-            <article className="kpi-card">
-              <div className="kpi-label">Receita Líquida YTD</div>
-              <div className="kpi-value">{fmtCurrency(data.summary.netRevenueYtd)}</div>
-              <div className="kpi-meta">Janela Cumulativa • Window Measure</div>
-            </article>
-          </section>
+          {data.mixedCurrencies ? (
+            <>
+              <div className="state-box" role="status" style={{ borderColor: '#38bdf8', background: 'rgba(56, 189, 248, 0.12)', color: '#e0f2fe' }}>
+                <strong>💱 Moedas distintas ({(data.currenciesPresent || []).join(', ')}):</strong>{' '}
+                {data.currencyNotice || 'Totais consolidados entre países bloqueados até definição da moeda base e fonte FX; valores exibidos por moeda nativa.'}
+              </div>
+              <section className="kpi-grid">
+                {(data.byCurrency || []).map((c) => (
+                  <article key={c.currency} className="kpi-card highlight">
+                    <div className="kpi-label">Receita Líquida ({c.currency} • {c.country})</div>
+                    <div className="kpi-value">{fmtCurrency(c.netRevenue, c.currency)}</div>
+                    <div className="kpi-meta">
+                      Bruta: {fmtCurrency(c.grossRevenue, c.currency)} • {fmtInt(c.completedOrders)} pedidos • Margem {fmtPct(c.netMarginPct)}
+                      {c.netRevenueYtd != null ? ` • YTD ${data.ytdYear || ''}: ${fmtCurrency(c.netRevenueYtd, c.currency)}` : ''}
+                    </div>
+                  </article>
+                ))}
+                <article className="kpi-card">
+                  <div className="kpi-label">Pedidos Concluídos (Total)</div>
+                  <div className="kpi-value">{fmtInt(data.summary.completedOrders)}</div>
+                  <div className="kpi-meta">Contagem adimensional • {data.periodLabel}</div>
+                </article>
+              </section>
+            </>
+          ) : (
+            <section className="kpi-grid">
+              <article className="kpi-card highlight">
+                <div className="kpi-label">Receita Líquida ({data.summary.currency || 'Nativa'})</div>
+                <div className="kpi-value">{fmtCurrency(data.summary.netRevenue, data.summary.currency)}</div>
+                <div className="kpi-meta">{data.periodLabel} • MEASURE(`Net Revenue`)</div>
+              </article>
+              <article className="kpi-card">
+                <div className="kpi-label">Receita Bruta ({data.summary.currency || 'Nativa'})</div>
+                <div className="kpi-value">{fmtCurrency(data.summary.grossRevenue, data.summary.currency)}</div>
+                <div className="kpi-meta">{data.periodLabel} • MEASURE(`Gross Revenue`)</div>
+              </article>
+              <article className="kpi-card">
+                <div className="kpi-label">Pedidos Concluídos</div>
+                <div className="kpi-value">{fmtInt(data.summary.completedOrders)}</div>
+                <div className="kpi-meta">Status COMPLETED • MEASURE(`Completed Orders`)</div>
+              </article>
+              <article className="kpi-card">
+                <div className="kpi-label">Ticket Médio ({data.summary.currency || 'Nativa'})</div>
+                <div className="kpi-value">{fmtCurrency(data.summary.averageTicket, data.summary.currency)}</div>
+                <div className="kpi-meta">Composável • TRY_DIVIDE(Net, Orders)</div>
+              </article>
+              <article className="kpi-card">
+                <div className="kpi-label">Margem Líquida %</div>
+                <div className="kpi-value accent">{data.summary.netMarginPct != null ? fmtPct(data.summary.netMarginPct) : '—'}</div>
+                <div className="kpi-meta">Rentabilidade • TRY_DIVIDE(Net, Gross)</div>
+              </article>
+              <article className="kpi-card">
+                <div className="kpi-label">Receita Líquida YTD ({data.summary.currency || 'Nativa'})</div>
+                <div className="kpi-value">{fmtCurrency(data.summary.netRevenueYtd, data.summary.currency)}</div>
+                <div className="kpi-meta">Janela Cumulativa • Window Measure</div>
+              </article>
+            </section>
+          )}
 
           <section className="grid-2">
             <div className="panel">
               <div className="panel-head">
-                <h2>Receita Líquida por País (R$) — {data.periodLabel}</h2>
+                <h2>Receita Líquida por País e Moeda Nativa — {data.periodLabel}</h2>
                 <span className="tag">Visual PBIR Migrado</span>
               </div>
               <div className="bars">
                 {data.byCountry.map((row) => (
                   <div key={row.country} className="bar-item">
                     <div className="bar-top">
-                      <strong>{row.country}</strong>
+                      <strong>{row.country} ({row.currency || 'Nativa'})</strong>
                       <span>
-                        {fmtCurrency(row.net)} • <em>{fmtInt(row.orders)} pedidos ({fmtPct(row.marginPct)} margem)</em>
+                        {fmtCurrency(row.net, row.currency)} • <em>{fmtInt(row.orders)} pedidos ({fmtPct(row.marginPct)} margem)</em>
                       </span>
                     </div>
                     <div className="bar-track">
