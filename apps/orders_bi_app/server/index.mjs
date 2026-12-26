@@ -129,7 +129,7 @@ function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleYtdTotal
     mixedCurrencies,
     consolidatedBrl,
     currencyNotice: mixedCurrencies
-      ? `Moedas nativas distintas (${currenciesPresent.join(', ')}): soma bruta bloqueada; exibição por moeda nativa e consolidado governado em BRL via BCB PTAX.`
+      ? `Moedas nativas distintas (${currenciesPresent.join(', ')}): soma bruta bloqueada; exibição por moeda nativa e consolidado em BRL (BCB PTAX USD + Frankfurter/BCE MXN).`
       : null,
     summary,
   };

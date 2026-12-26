@@ -4,10 +4,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import urllib.request
 from datetime import date, timedelta
 from typing import Any
+
+DEFAULT_MAX_RATE_AGE_DAYS = 7
+
+
+def _validate_positive_finite_rate(value: Any, label: str) -> float:
+    num = float(value)
+    if not math.isfinite(num) or num <= 0:
+        raise RuntimeError(f"Taxa FX inválida (não finita ou <= 0) para {label}: {value!r}")
+    return num
 
 
 def fetch_bcb_ptax_usd_history(lookback_days: int = 365) -> list[dict[str, Any]]:
@@ -49,19 +59,23 @@ def fetch_bcb_ptax_usd(lookback_days: int = 120) -> dict[str, Any]:
 
 
 def fetch_mxn_to_brl_history(lookback_days: int = 365) -> list[dict[str, Any]]:
-    """Consulta a série histórica diária MXN -> BRL via API Frankfurter (BCE)."""
+    """Consulta a série histórica diária MXN -> BRL via API Frankfurter (BCE). Fail-closed em indisponibilidade."""
     end = date.today()
     start = end - timedelta(days=lookback_days)
     url = f"https://api.frankfurter.app/{start:%Y-%m-%d}..{end:%Y-%m-%d}?from=MXN&to=BRL"
-    req = urllib.request.Request(url, headers={"User-Agent": "databricks-factory-fx/1.0"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        fj = json.loads(resp.read().decode("utf-8"))
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "databricks-factory-fx/1.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            fj = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(f"API Frankfurter/BCE indisponível para série histórica MXN -> BRL: {exc}") from exc
+
     rates_map = fj.get("rates") or {}
     if not rates_map:
         raise RuntimeError("Frankfurter/BCE API não retornou série histórica para MXN -> BRL.")
     out: list[dict[str, Any]] = []
     for dt in sorted(rates_map.keys()):
-        brl_val = float(rates_map[dt]["BRL"])
+        brl_val = _validate_positive_finite_rate(rates_map[dt]["BRL"], f"MXN@{dt}")
         out.append(
             {
                 "rate_date": str(dt)[:10],
@@ -77,8 +91,9 @@ def fetch_mxn_to_brl_history(lookback_days: int = 365) -> list[dict[str, Any]]:
     return out
 
 
-def fetch_mxn_to_brl_rate(fallback_date: str) -> dict[str, Any]:
-    """Obtém taxa de referência MXN -> BRL via Frankfurter (ECB) ou fallback governado."""
+def fetch_mxn_to_brl_rate(fallback_date: str | None = None) -> dict[str, Any]:
+    """Obtém a cotação mais recente MXN -> BRL via Frankfurter (BCE). Nunca inventa constante em caso de falha."""
+    del fallback_date  # Mantido na assinatura apenas por compatibilidade; nunca substitui a data real da cotação.
     try:
         req = urllib.request.Request(
             "https://api.frankfurter.app/latest?from=MXN&to=BRL",
@@ -86,9 +101,11 @@ def fetch_mxn_to_brl_rate(fallback_date: str) -> dict[str, Any]:
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
             fj = json.loads(resp.read().decode("utf-8"))
-        rate = float(fj["rates"]["BRL"])
+        rate = _validate_positive_finite_rate(fj["rates"]["BRL"], "MXN@latest")
+        rate_dt = str(fj["date"])[:10]
+        date.fromisoformat(rate_dt)
         return {
-            "rate_date": str(fj["date"]),
+            "rate_date": rate_dt,
             "country_code": "MX",
             "currency_code": "MXN",
             "base_currency": "BRL",
@@ -97,17 +114,43 @@ def fetch_mxn_to_brl_rate(fallback_date: str) -> dict[str, Any]:
             "rate_to_brl": rate,
             "source_name": "ECB_FRANKFURTER_CROSS_TO_BRL",
         }
-    except Exception:  # noqa: BLE001
-        return {
-            "rate_date": fallback_date,
-            "country_code": "MX",
-            "currency_code": "MXN",
-            "base_currency": "BRL",
-            "buy_rate_to_brl": 0.29,
-            "sell_rate_to_brl": 0.29,
-            "rate_to_brl": 0.29,
-            "source_name": "GOVERNED_FALLBACK_MXN_BRL",
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(f"API Frankfurter/BCE indisponível para cotação MXN -> BRL: {exc}") from exc
+
+
+def validate_fx_freshness(
+    usd_rows: list[dict[str, Any]],
+    mxn_rows: list[dict[str, Any]],
+    *,
+    reference_date: date | None = None,
+    max_age_days: int = DEFAULT_MAX_RATE_AGE_DAYS,
+) -> dict[str, Any]:
+    """Valida que as cotações mais recentes de USD (BCB PTAX) e MXN (Frankfurter/BCE) não estão vencidas nem futuras."""
+    ref = reference_date or date.today()
+    summary: dict[str, Any] = {"reference_date": ref.isoformat(), "max_age_days": max_age_days, "currencies": {}}
+    for ccy, rows in (("USD", usd_rows), ("MXN", mxn_rows)):
+        if not rows:
+            raise RuntimeError(f"Nenhuma cotação FX disponível para {ccy}.")
+        latest = max(rows, key=lambda r: str(r["rate_date"])[:10])
+        latest_dt_str = str(latest["rate_date"])[:10]
+        latest_dt = date.fromisoformat(latest_dt_str)
+        _validate_positive_finite_rate(latest["rate_to_brl"], f"{ccy}@{latest_dt_str}")
+        age_days = (ref - latest_dt).days
+        if age_days < 0:
+            raise RuntimeError(
+                f"Cotação FX de {ccy} com data futura ({latest_dt_str} > referência {ref.isoformat()})."
+            )
+        if age_days > max_age_days:
+            raise RuntimeError(
+                f"Cotação FX de {ccy} vencida: última data {latest_dt_str} (idade={age_days}d > max_age_days={max_age_days}d)."
+            )
+        summary["currencies"][ccy] = {
+            "latest_rate_date": latest_dt_str,
+            "age_days": age_days,
+            "rate_to_brl": float(latest["rate_to_brl"]),
+            "source_name": latest.get("source_name"),
         }
+    return summary
 
 
 def _as_row_list(rows_or_row: dict[str, Any] | list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -204,11 +247,29 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--catalog", default="main")
     parser.add_argument("--mode", default="spark", choices=["spark", "dry-run"])
     parser.add_argument("--lookback-days", type=int, default=365)
+    parser.add_argument("--max-rate-age-days", type=int, default=DEFAULT_MAX_RATE_AGE_DAYS)
     args = parser.parse_args(argv)
 
-    usd_rows = fetch_bcb_ptax_usd_history(lookback_days=args.lookback_days)
-    mxn_rows = fetch_mxn_to_brl_history(lookback_days=args.lookback_days)
-    stmts = build_fx_ddl_and_merge_sql(args.catalog, usd_rows, mxn_rows)
+    try:
+        usd_rows = fetch_bcb_ptax_usd_history(lookback_days=args.lookback_days)
+        mxn_rows = fetch_mxn_to_brl_history(lookback_days=args.lookback_days)
+        freshness = validate_fx_freshness(usd_rows, mxn_rows, max_age_days=args.max_rate_age_days)
+        stmts = build_fx_ddl_and_merge_sql(args.catalog, usd_rows, mxn_rows)
+    except Exception as exc:  # noqa: BLE001
+        print(
+            json.dumps(
+                {
+                    "ok": False,
+                    "mode": args.mode,
+                    "catalog": args.catalog,
+                    "max_rate_age_days": args.max_rate_age_days,
+                    "error": str(exc),
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+        return 1
 
     if args.mode == "spark":
         from pyspark.sql import SparkSession  # type: ignore
@@ -225,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
                 "catalog": args.catalog,
                 "table": f"{args.catalog}.reference_fx.bcb_ptax_daily_rates",
                 "latest_view": f"{args.catalog}.reference_fx.bcb_ptax_latest_rates",
+                "freshness": freshness,
                 "usd_history_rows": len(usd_rows),
                 "mxn_history_rows": len(mxn_rows),
                 "latest_rates": [

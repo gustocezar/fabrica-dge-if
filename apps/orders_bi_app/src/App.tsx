@@ -219,7 +219,7 @@ export default function App() {
               <section className="kpi-grid">
                 {data.consolidatedBrl && (
                   <article className="kpi-card highlight">
-                    <div className="kpi-label">Consolidado em BRL (R$ — BCB PTAX)</div>
+                    <div className="kpi-label">Consolidado em BRL (R$ — BCB PTAX USD + Frankfurter/BCE MXN)</div>
                     <div className="kpi-value">{fmtCurrency(data.consolidatedBrl.netRevenue, 'BRL')}</div>
                     <div className="kpi-meta">
                       Bruta: {fmtCurrency(data.consolidatedBrl.grossRevenue, 'BRL')} • Ticket: {fmtCurrency(data.consolidatedBrl.averageTicket, 'BRL')} • Margem {fmtPct(data.consolidatedBrl.netMarginPct)} • Fonte: {data.consolidatedBrl.fxSource}

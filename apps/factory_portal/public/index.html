@@ -1872,12 +1872,12 @@
         if (d.mixedCurrencies) {
           const ccyNotice = `
             <div style="grid-column:1/-1;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.45);border-radius:10px;padding:10px 14px;color:#e0f2fe;font-size:12.5px;">
-              <strong>💱 Moedas distintas (${esc((d.currenciesPresent || []).join(', '))}):</strong> ${esc(d.currencyNotice || 'Exibição separada por moeda nativa + consolidado em BRL (BCB PTAX).')}
+              <strong>💱 Moedas distintas (${esc((d.currenciesPresent || []).join(', '))}):</strong> ${esc(d.currencyNotice || 'Exibição separada por moeda nativa + consolidado em BRL (BCB PTAX USD + Frankfurter/BCE MXN).')}
             </div>
           `;
           const cbrlCard = d.consolidatedBrl ? `
             <div class="kpi-tile" style="border-color:rgba(16,185,129,.55);background:rgba(16,185,129,.08)">
-              <div class="lbl">Consolidado em BRL (R$ — BCB PTAX)</div>
+              <div class="lbl">Consolidado em BRL (R$ — BCB PTAX USD + Frankfurter/BCE MXN)</div>
               <div class="val" style="color:var(--green)">${fmtCcy(d.consolidatedBrl.netRevenue, 'BRL')}</div>
               <div class="sub">Bruta: ${fmtCcy(d.consolidatedBrl.grossRevenue, 'BRL')} • ${d.consolidatedBrl.completedOrders || 0} pedidos • Margem ${fmtPct(d.consolidatedBrl.netMarginPct)} • ${esc(d.consolidatedBrl.fxSource || '')}</div>
             </div>
