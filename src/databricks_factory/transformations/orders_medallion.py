@@ -11,7 +11,7 @@ import hashlib
 import math
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 ALLOWED_STATUSES = {"COMPLETED", "REFUNDED", "CANCELLED"}
@@ -62,13 +62,24 @@ def _sanitize_quarantined_record(
     }
 
 
-def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitResult:
-    """Clean, deduplicate by latest updated_at, mask PII, and quarantine invalid rows.
+def _parse_utc_timestamp(value: str) -> datetime | None:
+    raw = value.strip()
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    return dt.astimezone(UTC) if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
 
-    DECISION: Deduplication keeps the latest `updated_at` per `order_id` so
+
+def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitResult:
+    """Clean, deduplicate by latest UTC updated_at, mask PII, and quarantine invalid rows.
+
+    DECISION: Deduplication keeps the latest UTC `updated_at` per `order_id` so
     re-ingesting overlapping Bronze batches remains strictly idempotent.
     """
-    deduped: dict[str, dict[str, Any]] = {}
+    deduped: dict[str, tuple[datetime, dict[str, Any]]] = {}
     quarantined: list[dict[str, Any]] = []
 
     for row in raw_orders:
@@ -152,6 +163,10 @@ def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitR
         except ValueError:
             reasons.append("invalid_order_date")
 
+        updated_ts = _parse_utc_timestamp(updated_at)
+        if updated_ts is None:
+            reasons.append("invalid_updated_at")
+
         if reasons:
             quarantined.append(
                 _sanitize_quarantined_record(
@@ -170,12 +185,13 @@ def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitR
             )
             continue
 
+        assert updated_ts is not None
         cleaned = {
             "order_id": order_id,
             "customer_id": customer_id,
             "customer_email_hash": hash_pii(row.get("customer_email")),
             "order_date": order_date[:10],
-            "updated_at": updated_at,
+            "updated_at": updated_ts.isoformat().replace("+00:00", "Z"),
             "currency": currency,
             "status": status,
             "gross_amount": gross_amount,
@@ -184,10 +200,10 @@ def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitR
         }
 
         existing = deduped.get(order_id)
-        if existing is None or cleaned["updated_at"] >= existing["updated_at"]:
-            deduped[order_id] = cleaned
+        if existing is None or updated_ts >= existing[0]:
+            deduped[order_id] = (updated_ts, cleaned)
 
-    valid = sorted(deduped.values(), key=lambda r: (r["order_date"], r["order_id"]))
+    valid = sorted((rec for _, rec in deduped.values()), key=lambda r: (r["order_date"], r["order_id"]))
     return SilverSplitResult(valid_records=valid, quarantined_records=quarantined)
 
 
