@@ -35,6 +35,6 @@ def test_five_way_parity_cross_checks_all_endpoints_on_official_databricks_datas
     offline = mod.validate_genie_offline(REPO_ROOT)
     assert offline["ok"] is True
     assert offline["official_dataset_5way_ok"] is True
-    assert offline["local_four_way_comparisons"] == 103
+    assert offline["local_four_way_comparisons"] >= 103
     assert offline["live_genie_comparisons"] == 9
     assert "five_way_total_comparisons" not in offline

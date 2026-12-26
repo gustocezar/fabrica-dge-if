@@ -52,6 +52,83 @@ const METRIC_DEF = {
       : DEFINITIONS.metricViews.orders_executive.source),
 };
 
+const COUNTRY_CURRENCY = { BR: 'BRL', US: 'USD', MX: 'MXN' };
+
+function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleYtdTotal = 0) {
+  const enriched = byCountry.map((c) => {
+    const currency = c.currency || COUNTRY_CURRENCY[c.country] || c.country;
+    return { ...c, currency };
+  });
+  const ccyMap = new Map();
+  for (const row of enriched) {
+    const cur = ccyMap.get(row.currency) || {
+      currency: row.currency,
+      countries: [],
+      grossRevenue: 0,
+      netRevenue: 0,
+      completedOrders: 0,
+      netRevenueYtd: 0,
+    };
+    if (!cur.countries.includes(row.country)) cur.countries.push(row.country);
+    cur.grossRevenue += row.gross;
+    cur.netRevenue += row.net;
+    cur.completedOrders += row.orders;
+    if (ytdByCountry && row.country in ytdByCountry) {
+      cur.netRevenueYtd += ytdByCountry[row.country];
+    }
+    ccyMap.set(row.currency, cur);
+  }
+  const byCurrency = [...ccyMap.values()]
+    .map((c) => ({
+      currency: c.currency,
+      country: c.countries.join(','),
+      grossRevenue: c.grossRevenue,
+      netRevenue: c.netRevenue,
+      completedOrders: c.completedOrders,
+      averageTicket: c.completedOrders ? c.netRevenue / c.completedOrders : 0,
+      netMarginPct: c.grossRevenue ? c.netRevenue / c.grossRevenue : 0,
+      netRevenueYtd: ytdByCountry ? c.netRevenueYtd : (ccyMap.size === 1 ? singleYtdTotal : null),
+    }))
+    .sort((a, b) => b.netRevenue - a.netRevenue);
+
+  const currenciesPresent = byCurrency.map((c) => c.currency).sort();
+  const mixedCurrencies = currenciesPresent.length > 1;
+  const totalOrders = enriched.reduce((s, r) => s + r.orders, 0);
+
+  const summary = mixedCurrencies
+    ? {
+        currency: null,
+        mixedCurrencies: true,
+        grossRevenue: null,
+        netRevenue: null,
+        completedOrders: totalOrders,
+        averageTicket: null,
+        netMarginPct: null,
+        netRevenueYtd: null,
+      }
+    : {
+        currency: currenciesPresent[0] || null,
+        mixedCurrencies: false,
+        grossRevenue: byCurrency[0]?.grossRevenue ?? 0,
+        netRevenue: byCurrency[0]?.netRevenue ?? 0,
+        completedOrders: totalOrders,
+        averageTicket: byCurrency[0]?.averageTicket ?? 0,
+        netMarginPct: byCurrency[0]?.netMarginPct ?? 0,
+        netRevenueYtd: byCurrency[0]?.netRevenueYtd ?? 0,
+      };
+
+  return {
+    byCountry: enriched,
+    byCurrency,
+    currenciesPresent,
+    mixedCurrencies,
+    currencyNotice: mixedCurrencies
+      ? `Moedas distintas (${currenciesPresent.join(', ')}) sem taxa de câmbio definida — totais consolidados bloqueados; exibição por moeda nativa.`
+      : null,
+    summary,
+  };
+}
+
 export const GOLD_ROWS = [
   { order_date: '2026-01-15', order_year: 2026, country_code: 'BR', completed_orders: 640, gross_revenue: 248000, net_revenue: 223200 },
   { order_date: '2026-02-18', order_year: 2026, country_code: 'BR', completed_orders: 780, gross_revenue: 292000, net_revenue: 262800 },
@@ -518,7 +595,7 @@ async function queryLiveMetricView(req, country, year, dateStart = '', dateEnd =
     ]);
   }
 
-  const byCountry = countryRows.map((row) => ({
+  const rawByCountry = countryRows.map((row) => ({
     country: String(row[0]),
     gross: Number(row[1] || 0),
     net: Number(row[2] || 0),
@@ -526,9 +603,8 @@ async function queryLiveMetricView(req, country, year, dateStart = '', dateEnd =
     avgTicket: Number(row[4] || 0),
     marginPct: Number(row[5] || 0),
   }));
-  const gross = byCountry.reduce((s, r) => s + r.gross, 0);
-  const net = byCountry.reduce((s, r) => s + r.net, 0);
-  const orders = byCountry.reduce((s, r) => s + r.orders, 0);
+  const ytdSingle = ytdRows.length ? Number(ytdRows[0][1] || 0) : 0;
+  const agg = buildCurrencyAggregation(rawByCountry, null, ytdSingle);
 
   return {
     metricKey: 'orders_executive',
@@ -540,16 +616,13 @@ async function queryLiveMetricView(req, country, year, dateStart = '', dateEnd =
     freshness: new Date().toISOString(),
     ytdYear: targetYear,
     periodLabel: formatPeriodLabel(year, minYear, maxYear, dateStart, dateEnd),
-    rowCount: byCountry.length,
-    summary: {
-      grossRevenue: gross,
-      netRevenue: net,
-      completedOrders: orders,
-      averageTicket: orders ? net / orders : 0,
-      netMarginPct: gross ? net / gross : 0,
-      netRevenueYtd: ytdRows.length ? Number(ytdRows[0][1] || 0) : 0,
-    },
-    byCountry,
+    rowCount: agg.byCountry.length,
+    mixedCurrencies: agg.mixedCurrencies,
+    currenciesPresent: agg.currenciesPresent,
+    currencyNotice: agg.currencyNotice,
+    summary: agg.summary,
+    byCurrency: agg.byCurrency,
+    byCountry: agg.byCountry,
     generatedSql: `${countrySql};`,
     parity: loadLatestParityProof(),
   };
@@ -563,28 +636,28 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
       (!dateStart || r.order_date >= dateStart) &&
       (!dateEnd || r.order_date <= dateEnd)
   );
-  const gross = filtered.reduce((s, r) => s + r.gross_revenue, 0);
-  const net = filtered.reduce((s, r) => s + r.net_revenue, 0);
-  const orders = filtered.reduce((s, r) => s + r.completed_orders, 0);
   const yearsPresent = filtered.map((r) => Number(r.order_year)).filter(Number.isFinite);
   const minYear = yearsPresent.length ? Math.min(...yearsPresent) : null;
   const maxYear = yearsPresent.length ? Math.max(...yearsPresent) : null;
   const targetYear = year === 'ALL' ? maxYear : Number(year);
-  const ytd = targetYear != null
-    ? filtered.filter((r) => Number(r.order_year) === targetYear).reduce((s, r) => s + r.net_revenue, 0)
-    : 0;
 
   const byMap = new Map();
+  const ytdByCountry = {};
   for (const r of filtered) {
     const cur = byMap.get(r.country_code) || { country: r.country_code, gross: 0, net: 0, orders: 0 };
     cur.gross += r.gross_revenue;
     cur.net += r.net_revenue;
     cur.orders += r.completed_orders;
     byMap.set(r.country_code, cur);
+    if (targetYear != null && Number(r.order_year) === targetYear) {
+      ytdByCountry[r.country_code] = (ytdByCountry[r.country_code] || 0) + r.net_revenue;
+    }
   }
-  const byCountry = [...byMap.values()]
+  const rawByCountry = [...byMap.values()]
     .map((c) => ({ ...c, avgTicket: c.orders ? c.net / c.orders : 0, marginPct: c.gross ? c.net / c.gross : 0 }))
     .sort((a, b) => b.net - a.net);
+
+  const agg = buildCurrencyAggregation(rawByCountry, ytdByCountry);
 
   return {
     metricKey: 'orders_executive',
@@ -599,15 +672,12 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
     periodLabel: formatPeriodLabel(year, minYear, maxYear, dateStart, dateEnd),
     filterContext: { dateStart: dateStart || 'ALL', dateEnd: dateEnd || 'ALL' },
     rowCount: filtered.length,
-    summary: {
-      grossRevenue: gross,
-      netRevenue: net,
-      completedOrders: orders,
-      averageTicket: orders ? net / orders : 0,
-      netMarginPct: gross ? net / gross : 0,
-      netRevenueYtd: ytd,
-    },
-    byCountry,
+    mixedCurrencies: agg.mixedCurrencies,
+    currenciesPresent: agg.currenciesPresent,
+    currencyNotice: agg.currencyNotice,
+    summary: agg.summary,
+    byCurrency: agg.byCurrency,
+    byCountry: agg.byCountry,
     generatedSql: `${buildCountrySql(country, year, dateStart, dateEnd)};`,
     parity: loadLatestParityProof(),
   };
