@@ -3,12 +3,30 @@
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+
+def _resolve_budget_path(raw_path: str) -> Path:
+    """Resolve `finops_budget.yaml` em execução local ou Databricks Serverless `spark_python_task`."""
+    cand = Path(raw_path)
+    if cand.exists():
+        return cand
+    script_file = globals().get("__file__") or inspect.getsourcefile(_resolve_budget_path) or sys.argv[0]
+    script_dir = Path(script_file).resolve().parent
+    for base in (script_dir.parents[2], script_dir.parent, Path.cwd()):
+        p1 = base / raw_path
+        if p1.exists():
+            return p1
+        p2 = base / "contracts" / Path(raw_path).name
+        if p2.exists():
+            return p2
+    return cand
 
 
 def build_billing_usage_sql(
@@ -158,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fail-on-no-data", action="store_true")
     args = parser.parse_args(argv)
 
-    budget_path = Path(args.budget)
+    budget_path = _resolve_budget_path(args.budget)
     budget = yaml.safe_load(budget_path.read_text(encoding="utf-8"))
     if args.mode == "spark":
         daily_dbu, monthly_usd, records_count = query_billing_usage_spark(
