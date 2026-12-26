@@ -1,4 +1,4 @@
-"""Databricks FinOps Billing Usage Check (`system.billing.usage`) — Alerta >= 80% e bloqueio > 100%."""
+"""Databricks FinOps Billing Usage Check (`system.billing.usage`) — Alerta >= 80%, bloqueio > 100% e detecção de NO_DATA."""
 
 from __future__ import annotations
 
@@ -11,18 +11,35 @@ from typing import Any
 import yaml
 
 
-def build_billing_usage_sql(cost_center: str, project: str = "", days: int = 1) -> str:
-    """Gera query SQL governada sobre `system.billing.usage` filtrada por tags FinOps."""
+def build_billing_usage_sql(
+    cost_center: str,
+    project: str = "",
+    days: int = 1,
+    environment: str = "",
+) -> str:
+    """Gera query SQL governada sobre `system.billing.usage` filtrada por tags FinOps e ambiente.
+
+    Usa janela rolante por `usage_end_time` (`days * 24 HOURS`) para que `days=1` represente
+    exatamente 24 horas (evitando somar dois dias corridos com `usage_date >= current_date() - 1`).
+    Também retorna `COUNT(*) AS usage_records` para distinguir consumo zero real de ausência de dados
+    (latência de faturamento ou tags serverless ainda não atribuídas via budget policy em `custom_tags`).
+    """
     cc_clean = cost_center.replace("'", "")
     proj_clean = project.replace("'", "")
+    env_clean = environment.replace("'", "")
+    hours = max(1, int(days)) * 24
+
     filters = [
-        f"usage_date >= current_date() - INTERVAL {int(days)} DAYS",
-        f"custom_tags['cost_center'] = '{cc_clean}'",
+        f"u.usage_end_time >= current_timestamp() - INTERVAL {hours} HOURS",
+        f"u.custom_tags['cost_center'] = '{cc_clean}'",
     ]
     if proj_clean:
-        filters.append(f"custom_tags['project'] = '{proj_clean}'")
+        filters.append(f"u.custom_tags['project'] = '{proj_clean}'")
+    if env_clean:
+        filters.append(f"u.custom_tags['environment'] = '{env_clean}'")
     where_clause = "\n  AND ".join(filters)
     return f"""SELECT
+  COUNT(*) AS usage_records,
   COALESCE(SUM(u.usage_quantity), 0.0) AS total_dbu,
   COALESCE(SUM(u.usage_quantity * COALESCE(p.pricing.default, 0.0)), 0.0) AS estimated_usd
 FROM system.billing.usage u
@@ -39,8 +56,13 @@ def evaluate_billing_usage(
     daily_dbu: float,
     monthly_usd: float,
     environment: str = "dev",
+    records_count: int | None = None,
+    fail_on_no_data: bool = False,
 ) -> dict[str, Any]:
-    """Compara consumo (DBUs diários e USD mensais) contra tetos de `finops_budget.yaml`."""
+    """Compara consumo (DBUs diários e USD mensais) contra tetos de `finops_budget.yaml`.
+
+    Se `records_count == 0`, classifica como `NO_DATA` (nunca `OK`) com alerta explícito.
+    """
     budget = yaml.safe_load(budget_path.read_text(encoding="utf-8"))
     guardrails = budget.get("databricks_guardrails", {})
     alert_pct = float(guardrails.get("alert_threshold_pct", 80.0))
@@ -56,29 +78,46 @@ def evaluate_billing_usage(
     max_util = max(daily_dbu_pct, monthly_usd_pct)
 
     alerts: list[str] = []
-    if daily_dbu_pct >= alert_pct:
-        alerts.append(f"Consumo diário de DBU em {daily_dbu_pct}% ({daily_dbu}/{max_daily_dbu} DBU; limite alerta={alert_pct}%).")
-    if monthly_usd_pct >= alert_pct:
-        alerts.append(f"Consumo mensal estimado em {monthly_usd_pct}% (${monthly_usd}/${max_monthly_usd}; limite alerta={alert_pct}%).")
+    no_data = records_count is not None and int(records_count) == 0
 
-    if max_util > 100.0:
-        status = "EXCEEDED"
-        passed = False
+    if no_data:
+        status = "NO_DATA"
+        passed = not fail_on_no_data
         alert = True
-    elif max_util >= alert_pct:
-        status = "ALERT"
-        passed = True
-        alert = True
+        alerts.append(
+            f"Sem dados (NO_DATA): nenhum registro encontrado em system.billing.usage para environment='{environment}' "
+            "(possível latência de faturamento ou uso serverless sem budget policy atribuindo custom_tags — não classificado como OK)."
+        )
     else:
-        status = "OK"
-        passed = True
-        alert = False
+        if daily_dbu_pct >= alert_pct:
+            alerts.append(
+                f"Consumo diário de DBU em {daily_dbu_pct}% ({daily_dbu}/{max_daily_dbu} DBU; limite alerta={alert_pct}%)."
+            )
+        if monthly_usd_pct >= alert_pct:
+            alerts.append(
+                f"Consumo mensal estimado em {monthly_usd_pct}% (${monthly_usd}/${max_monthly_usd}; limite alerta={alert_pct}%)."
+            )
+
+        if max_util > 100.0:
+            status = "EXCEEDED"
+            passed = False
+            alert = True
+        elif max_util >= alert_pct:
+            status = "ALERT"
+            passed = True
+            alert = True
+        else:
+            status = "OK"
+            passed = True
+            alert = False
 
     return {
         "project": budget.get("project"),
         "cost_center": budget.get("cost_center"),
         "environment": environment,
         "status": status,
+        "no_data": no_data,
+        "records_count": records_count,
         "passed": passed,
         "alert": alert,
         "alert_threshold_pct": alert_pct,
@@ -93,36 +132,54 @@ def evaluate_billing_usage(
     }
 
 
-def query_billing_usage_spark(cost_center: str, project: str = "") -> tuple[float, float]:
+def query_billing_usage_spark(
+    cost_center: str,
+    project: str = "",
+    environment: str = "dev",
+) -> tuple[float, float, int]:
     """Executa a consulta real em `system.billing.usage` via SparkSession ativa no Databricks."""
     from pyspark.sql import SparkSession  # type: ignore
 
     spark = SparkSession.builder.getOrCreate()
-    day_row = spark.sql(build_billing_usage_sql(cost_center, project, days=1)).collect()[0]
-    month_row = spark.sql(build_billing_usage_sql(cost_center, project, days=30)).collect()[0]
-    return float(day_row["total_dbu"] or 0.0), float(month_row["estimated_usd"] or 0.0)
+    day_row = spark.sql(build_billing_usage_sql(cost_center, project, days=1, environment=environment)).collect()[0]
+    month_row = spark.sql(build_billing_usage_sql(cost_center, project, days=30, environment=environment)).collect()[0]
+    records_count = int(day_row["usage_records"] or 0) + int(month_row["usage_records"] or 0)
+    return float(day_row["total_dbu"] or 0.0), float(month_row["estimated_usd"] or 0.0), records_count
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="FinOps Billing Usage Check (system.billing.usage)")
     parser.add_argument("--budget", default="src/databricks_factory/contracts/finops_budget.yaml")
-    parser.add_argument("--mode", default="simulated", choices=["simulated", "spark"])
+    parser.add_argument("--mode", default="spark", choices=["spark", "simulated"])
     parser.add_argument("--environment", default="dev", choices=["dev", "hml", "prod"])
     parser.add_argument("--daily-dbu", type=float, default=0.0)
     parser.add_argument("--monthly-usd", type=float, default=0.0)
+    parser.add_argument("--records-count", type=int, default=None)
+    parser.add_argument("--fail-on-no-data", action="store_true")
     args = parser.parse_args(argv)
 
     budget_path = Path(args.budget)
     budget = yaml.safe_load(budget_path.read_text(encoding="utf-8"))
     if args.mode == "spark":
-        daily_dbu, monthly_usd = query_billing_usage_spark(
+        daily_dbu, monthly_usd, records_count = query_billing_usage_spark(
             str(budget.get("cost_center", "")),
             str(budget.get("project", "")),
+            environment=args.environment,
         )
     else:
         daily_dbu, monthly_usd = args.daily_dbu, args.monthly_usd
+        records_count = args.records_count
+        if records_count is None and daily_dbu == 0.0 and monthly_usd == 0.0:
+            records_count = 0
 
-    res = evaluate_billing_usage(budget_path, daily_dbu=daily_dbu, monthly_usd=monthly_usd, environment=args.environment)
+    res = evaluate_billing_usage(
+        budget_path,
+        daily_dbu=daily_dbu,
+        monthly_usd=monthly_usd,
+        environment=args.environment,
+        records_count=records_count,
+        fail_on_no_data=args.fail_on_no_data,
+    )
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res["passed"] else 1
 

@@ -1,0 +1,31 @@
+resources:
+  jobs:
+    orders_finops_billing_monitor:
+      name: "[${bundle.target}] FinOps Billing Usage Monitor (system.billing.usage)"
+      tags:
+        cost_center: CC-DATA-ANALYTICS
+        project: fabrica-dge-if-databricks
+        owner: data-engineering
+        environment: "${bundle.target}"
+      schedule:
+        quartz_cron_expression: "0 0 11 * * ?"
+        timezone_id: "America/Sao_Paulo"
+        pause_status: UNPAUSED
+      environments:
+        - environment_key: default_serverless
+          spec:
+            client: "2"
+            dependencies:
+              - pyyaml>=6.0
+      tasks:
+        - task_key: check_billing_usage
+          environment_key: default_serverless
+          spark_python_task:
+            python_file: ../src/databricks_factory/finops/billing_usage_check.py
+            parameters:
+              - "--budget"
+              - "src/databricks_factory/contracts/finops_budget.yaml"
+              - "--mode"
+              - "spark"
+              - "--environment"
+              - "${bundle.target}"
