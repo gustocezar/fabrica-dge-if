@@ -2,9 +2,12 @@ name: Weekly Status, FinOps & BI Drift Guard (Scheduled)
 
 on:
   schedule:
-    # Toda sexta-feira às 17:00 UTC (14:00 BRT)
-    - cron: '0 17 * * 5'
+    # Segunda e quinta às 17:00 UTC (14:00 BRT) — intervalo máx. 4 dias (< TTL de 7 dias da prova Genie)
+    - cron: '0 17 * * 1,4'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   weekly-governance-and-alerts:
@@ -18,23 +21,35 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
-        run: python -m pip install --upgrade pip pyyaml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install pinned dependencies
+        run: python -m pip install --upgrade pip pyyaml==6.0.3
 
       - name: Generate Weekly Status (Technical + Executive Slides)
         run: python scripts/generate-weekly-status.py --repo-root . --days 7
 
-      - name: FinOps Serverless Budget Gate
+      - name: FinOps Serverless Budget & Policy Gate
         id: finops
-        run: python src/databricks_factory/finops/finops_gate.py --repo-root . --budget src/databricks_factory/contracts/finops_budget.yaml
+        run: |
+          python src/databricks_factory/finops/finops_gate.py --repo-root . --budget src/databricks_factory/contracts/finops_budget.yaml
+          PYTHONPATH=src python src/databricks_factory/finops/billing_usage_check.py \
+            --budget src/databricks_factory/contracts/finops_budget.yaml \
+            --mode simulated --environment dev --daily-dbu 21 --monthly-usd 100 --records-count 5
 
       - name: Autonomous 4-Way BI Drift Check (0.00% tolerance)
         id: drift
         run: python scripts/bi-e2e-reconciliation.py reconcile --repo-root .
 
-      - name: Autonomous 5-Way Genie Parity Drift Check
+      - name: Autonomous 5-Way Genie Parity Freshness Guard (<= 5 dias de alerta, 7 dias bloqueio)
         id: genie_drift
-        run: python scripts/genie-parity-validator.py --repo-root .
+        run: |
+          python scripts/genie-parity-validator.py --repo-root . --max-age-days 7
+          if ! python scripts/genie-parity-validator.py --repo-root . --max-age-days 5 >/dev/null; then
+            echo "::warning::Prova ao vivo da Genie (docs/GENIE-PARITY-PROOF.json) atingiu >= 5 dias — renove via 'scripts/genie-parity-validator.py --live' antes do limite de 7 dias."
+          fi
 
       - name: Ontology & Genie Readiness Gate (100/100)
         run: python scripts/ontology-engine.py validate --repo-root .
@@ -50,7 +65,7 @@ jobs:
           url = os.environ["ALERT_WEBHOOK_URL"]
           status = os.environ["JOB_STATUS"]
           payload = {
-              "text": f"[Fábrica Agêntica] Weekly Status + FinOps + BI Drift Guard finalizado com status: {status} ({os.environ.get('GITHUB_REPOSITORY', '')})"
+              "text": f"[Fábrica Agêntica] Governance & Genie Freshness Guard finalizado com status: {status} ({os.environ.get('GITHUB_REPOSITORY', '')})"
           }
           req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
           urllib.request.urlopen(req, timeout=15)
