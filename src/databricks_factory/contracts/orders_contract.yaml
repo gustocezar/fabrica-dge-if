@@ -22,6 +22,7 @@ schema:
     primary_key: [order_id]
     not_null: [order_id, customer_id, order_date, currency, net_amount]
     allowed_statuses: [COMPLETED, REFUNDED, CANCELLED]
+    allowed_currencies: [BRL, USD, MXN]
     min_net_amount: 0.0
   gold:
     primary_key: [order_date, currency]

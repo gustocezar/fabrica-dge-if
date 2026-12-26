@@ -28,6 +28,7 @@ except ImportError:  # pragma: no cover - environment without pyspark
     F = None
 
 ALLOWED_STATUSES = ("COMPLETED", "REFUNDED", "CANCELLED")
+ALLOWED_CURRENCIES = ("BRL", "USD", "MXN")
 AUTO_CDC_KEYS = ["order_id"]
 AUTO_CDC_SEQUENCE_BY = "updated_at"
 
@@ -41,6 +42,10 @@ SILVER_VALIDATION_RULES: dict[str, str] = {
     "missing_order_id": "order_id IS NULL OR length(trim(cast(order_id AS STRING))) = 0",
     "missing_customer_id": "customer_id IS NULL OR length(trim(cast(customer_id AS STRING))) = 0",
     "missing_currency": "currency IS NULL OR length(trim(cast(currency AS STRING))) = 0",
+    "unsupported_currency": (
+        "currency IS NOT NULL AND length(trim(cast(currency AS STRING))) > 0 AND "
+        "upper(trim(cast(currency AS STRING))) NOT IN ('BRL', 'USD', 'MXN')"
+    ),
     "invalid_status": "upper(trim(coalesce(cast(status AS STRING), ''))) NOT IN ('COMPLETED', 'REFUNDED', 'CANCELLED')",
     "negative_net_amount": (
         "round(try_cast(gross_amount AS DOUBLE) - "
@@ -96,6 +101,10 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
             F.when(F.expr(SILVER_VALIDATION_RULES["missing_order_id"]), F.lit("missing_order_id")),
             F.when(F.expr(SILVER_VALIDATION_RULES["missing_customer_id"]), F.lit("missing_customer_id")),
             F.when(F.expr(SILVER_VALIDATION_RULES["missing_currency"]), F.lit("missing_currency")),
+            F.when(
+                F.expr(SILVER_VALIDATION_RULES["unsupported_currency"]),
+                F.concat(F.lit("unsupported_currency:"), norm_currency),
+            ),
             F.when(
                 F.expr(SILVER_VALIDATION_RULES["invalid_status"]),
                 F.concat(F.lit("invalid_status:"), norm_status),

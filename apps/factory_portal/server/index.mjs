@@ -53,9 +53,10 @@ const METRIC_DEF = {
 };
 
 const COUNTRY_CURRENCY = { BR: 'BRL', US: 'USD', MX: 'MXN' };
-const DEFAULT_BRL_FX_RATES = { BRL: 1.0, USD: 5.0, MXN: 0.29 };
+const DEMO_EXAMPLE_BRL_FX_RATES = { BRL: 1.0, USD: 5.0, MXN: 0.29 };
 
-function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleYtdTotal = 0) {
+export function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleYtdTotal = 0, options = {}) {
+  const demoMode = Boolean(options?.demoMode);
   const enriched = byCountry.map((c) => {
     const currency = c.currency || COUNTRY_CURRENCY[c.country] || c.country;
     return { ...c, currency };
@@ -64,7 +65,8 @@ function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleYtdTotal
   let totalGrossBrl = 0;
   let totalNetBrl = 0;
   let allBrlConverted = enriched.length > 0;
-  let usedLiveFx = false;
+  let usedExampleRates = false;
+  const missingFx = [];
 
   for (const row of enriched) {
     const cur = ccyMap.get(row.currency) || {
@@ -84,16 +86,23 @@ function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleYtdTotal
     }
     ccyMap.set(row.currency, cur);
 
-    if (typeof row.grossBrl === 'number' && typeof row.netBrl === 'number' && Number.isFinite(row.netBrl)) {
+    if (
+      typeof row.grossBrl === 'number' &&
+      typeof row.netBrl === 'number' &&
+      Number.isFinite(row.grossBrl) &&
+      Number.isFinite(row.netBrl)
+    ) {
       totalGrossBrl += row.grossBrl;
       totalNetBrl += row.netBrl;
-      usedLiveFx = true;
-    } else if (row.currency in DEFAULT_BRL_FX_RATES) {
-      const rate = DEFAULT_BRL_FX_RATES[row.currency];
+    } else if (demoMode && row.currency in DEMO_EXAMPLE_BRL_FX_RATES) {
+      const rate = DEMO_EXAMPLE_BRL_FX_RATES[row.currency];
       totalGrossBrl += row.gross * rate;
       totalNetBrl += row.net * rate;
+      usedExampleRates = true;
     } else {
       allBrlConverted = false;
+      const label = `${row.country} (${row.currency})`;
+      if (!missingFx.includes(label)) missingFx.push(label);
     }
   }
   const byCurrency = [...ccyMap.values()]
@@ -113,12 +122,18 @@ function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleYtdTotal
   const mixedCurrencies = currenciesPresent.length > 1;
   const totalOrders = enriched.reduce((s, r) => s + r.orders, 0);
   const catalogPrefix = String(METRIC_DEF.source || 'main.orders_medallion_dev.orders_executive_metrics').split('.')[0] || 'main';
+  const consolidatedBrlReason = allBrlConverted
+    ? null
+    : enriched.length === 0
+      ? 'Sem registros no filtro selecionado.'
+      : `Taxa FX ausente para ${missingFx.join(', ')}. Consolidado em BRL bloqueado até disponibilização da cotação histórica.`;
   const consolidatedBrl = allBrlConverted
     ? {
         currency: 'BRL',
-        fxSource: usedLiveFx
-          ? `${catalogPrefix}.reference_fx.bcb_ptax_latest_rates`
-          : 'main.reference_fx.bcb_ptax_daily_rates (local-reference)',
+        isExampleRates: usedExampleRates,
+        fxSource: usedExampleRates
+          ? 'main.reference_fx.bcb_ptax_daily_rates (taxa de exemplo — modo demonstração)'
+          : `${catalogPrefix}.reference_fx.bcb_ptax_daily_rates (BCB PTAX USD + Frankfurter/BCE MXN)`,
         grossRevenue: Math.round(totalGrossBrl * 100) / 100,
         netRevenue: Math.round(totalNetBrl * 100) / 100,
         discountAmount: Math.round((totalGrossBrl - totalNetBrl) * 100) / 100,
@@ -156,8 +171,11 @@ function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleYtdTotal
     currenciesPresent,
     mixedCurrencies,
     consolidatedBrl,
+    consolidatedBrlReason,
     currencyNotice: mixedCurrencies
-      ? `Moedas nativas distintas (${currenciesPresent.join(', ')}): soma bruta bloqueada; exibição por moeda nativa e consolidado em BRL (BCB PTAX USD + Frankfurter/BCE MXN).`
+      ? (consolidatedBrl
+        ? `Moedas nativas distintas (${currenciesPresent.join(', ')}): soma bruta bloqueada; exibição por moeda nativa e consolidado em BRL (BCB PTAX USD + Frankfurter/BCE MXN${usedExampleRates ? ' — taxa de exemplo' : ''}).`
+        : `Moedas nativas distintas (${currenciesPresent.join(', ')}): soma bruta bloqueada; ${consolidatedBrlReason}`)
       : null,
     summary,
   };
@@ -674,7 +692,7 @@ async function queryLiveMetricView(req, country, year, dateStart = '', dateEnd =
     netBrl: row[7] != null ? Number(row[7]) : undefined,
   }));
   const ytdSingle = ytdRows.length ? Number(ytdRows[0][1] || 0) : 0;
-  const agg = buildCurrencyAggregation(rawByCountry, null, ytdSingle);
+  const agg = buildCurrencyAggregation(rawByCountry, null, ytdSingle, { demoMode: false });
 
   return {
     metricKey: 'orders_executive',
@@ -691,6 +709,7 @@ async function queryLiveMetricView(req, country, year, dateStart = '', dateEnd =
     currenciesPresent: agg.currenciesPresent,
     currencyNotice: agg.currencyNotice,
     consolidatedBrl: agg.consolidatedBrl,
+    consolidatedBrlReason: agg.consolidatedBrlReason,
     summary: agg.summary,
     byCurrency: agg.byCurrency,
     byCountry: agg.byCountry,
@@ -715,7 +734,13 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
   const byMap = new Map();
   const ytdByCountry = {};
   for (const r of filtered) {
-    const cur = byMap.get(r.country_code) || { country: r.country_code, gross: 0, net: 0, orders: 0 };
+    const cur = byMap.get(r.country_code) || {
+      country: r.country_code,
+      currency: r.currency_code || COUNTRY_CURRENCY[r.country_code] || r.country_code,
+      gross: 0,
+      net: 0,
+      orders: 0,
+    };
     cur.gross += r.gross_revenue;
     cur.net += r.net_revenue;
     cur.orders += r.completed_orders;
@@ -728,7 +753,7 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
     .map((c) => ({ ...c, avgTicket: c.orders ? c.net / c.orders : 0, marginPct: c.gross ? c.net / c.gross : 0 }))
     .sort((a, b) => b.net - a.net);
 
-  const agg = buildCurrencyAggregation(rawByCountry, ytdByCountry);
+  const agg = buildCurrencyAggregation(rawByCountry, ytdByCountry, 0, { demoMode: true });
 
   return {
     metricKey: 'orders_executive',
@@ -747,6 +772,7 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
     currenciesPresent: agg.currenciesPresent,
     currencyNotice: agg.currencyNotice,
     consolidatedBrl: agg.consolidatedBrl,
+    consolidatedBrlReason: agg.consolidatedBrlReason,
     summary: agg.summary,
     byCurrency: agg.byCurrency,
     byCountry: agg.byCountry,
