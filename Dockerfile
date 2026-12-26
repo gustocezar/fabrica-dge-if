@@ -15,6 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       curl \
       ca-certificates \
       shellcheck \
+      default-jre-headless \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/venv \
@@ -23,7 +24,8 @@ RUN python3 -m venv /opt/venv \
       pytest==9.1.1 \
       pyyaml==6.0.3 \
       pbixray==0.15.6 \
-      ruff==0.17.8
+      ruff==0.17.8 \
+      pyspark==4.0.5
 
 RUN GITLEAKS_VERSION=8.30.1 \
     && ARCH="$(dpkg --print-architecture)" \

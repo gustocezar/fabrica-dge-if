@@ -47,9 +47,15 @@ def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitR
         order_date = str(row.get("order_date") or "").strip()
         updated_at = str(row.get("updated_at") or order_date).strip()
 
+        raw_gross = row.get("gross_amount")
+        raw_disc = row.get("discount_amount")
+        if raw_gross is None or (isinstance(raw_gross, str) and not raw_gross.strip()):
+            quarantined.append({**row, "_quarantine_reason": "missing_gross_amount"})
+            continue
+
         try:
-            gross_amount = round(float(row.get("gross_amount", 0.0)), 2)
-            discount_amount = round(float(row.get("discount_amount", 0.0)), 2)
+            gross_amount = round(float(raw_gross), 2)
+            discount_amount = round(float(0.0 if raw_disc is None or (isinstance(raw_disc, str) and not raw_disc.strip()) else raw_disc), 2)
         except (TypeError, ValueError):
             quarantined.append({**row, "_quarantine_reason": "non_numeric_amount"})
             continue
