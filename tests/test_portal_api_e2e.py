@@ -132,19 +132,19 @@ def test_portal_http_e2e_full_journey(tmp_path: Path):
         st, pr_body = _req(f"{base}/api/factory/propose-pr", method="POST", payload={"title": "feat(test): PR proposal"})
         assert st == 200 and json.loads(pr_body)["ok"] is True and "gh pr create" in json.loads(pr_body)["ghPrCommand"]
 
-        # Mismatch block check
+        # Mismatch block check (single-currency BR)
         st, mm_body = _req(
             f"{base}/api/pbi-universal/compare-ground-truth",
             method="POST",
-            payload={"origin": {"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Net Revenue": 1037300}}, "targetDateStart": "", "targetDateEnd": ""},
+            payload={"origin": {"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Net Revenue": 486000}}, "targetCountry": "BR", "targetDateStart": "", "targetDateEnd": ""},
         )
         assert st == 200 and json.loads(mm_body)["error_code"] == "FILTER_CONTEXT_MISMATCH"
 
-        # Matched 0.0% parity check
+        # Matched 0.0% parity check (single-currency BR in 2026: Gross=540000, Net=486000, Orders=1420)
         st, ok_body = _req(
             f"{base}/api/pbi-universal/compare-ground-truth",
             method="POST",
-            payload={"origin": {"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Gross Revenue": 1150000, "Net Revenue": 1037300, "Completed Orders": 2910}}, "targetDateStart": "2026-01-01", "targetDateEnd": "2026-11-11"},
+            payload={"origin": {"filter_context": {"date_start": "2026-01-01", "date_end": "2026-11-11"}, "metrics": {"Gross Revenue": 540000, "Net Revenue": 486000, "Completed Orders": 1420}}, "targetCountry": "BR", "targetDateStart": "2026-01-01", "targetDateEnd": "2026-11-11"},
         )
         ok_cmp = json.loads(ok_body)
         assert st == 200 and ok_cmp["ok"] is True and ok_cmp["max_diff_pct"] == 0.0

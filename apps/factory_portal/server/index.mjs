@@ -1368,10 +1368,19 @@ print(r.stdout)
       const origin = body.origin || {};
       let target = body.target;
       if (!target) {
-        // Se destino não foi passado manualmente, calcula automaticamente da Metric View local com o período alvo informado
+        // Se destino não foi passado manualmente, calcula automaticamente da Metric View local com país e período alvo informados
+        const tCountry = String(body.targetCountry || 'ALL').replace(/[^A-Z]/g, '') || 'ALL';
         const tStart = String(body.targetDateStart ?? '');
         const tEnd = String(body.targetDateEnd ?? '');
-        const mv = queryLocalParityMetricView('ALL', 'ALL', null, tStart, tEnd);
+        const mv = queryLocalParityMetricView(tCountry, 'ALL', null, tStart, tEnd);
+        if (mv.mixedCurrencies) {
+          return sendJson(res, 200, {
+            ok: false,
+            error_code: 'MIXED_CURRENCY_COMPARISON_BLOCKED',
+            message: mv.currencyNotice,
+            currenciesPresent: mv.currenciesPresent,
+          });
+        }
         const s = mv.summary || {};
         target = {
           source: 'databricks-metric-view',
