@@ -39,6 +39,12 @@ SILVER_VALIDATION_RULES: dict[str, str] = {
         "(gross_amount IS NOT NULL AND try_cast(gross_amount AS DOUBLE) IS NULL) OR "
         "(discount_amount IS NOT NULL AND try_cast(discount_amount AS DOUBLE) IS NULL)"
     ),
+    "non_finite_amount": (
+        "(try_cast(gross_amount AS DOUBLE) IS NOT NULL AND "
+        "(isnan(try_cast(gross_amount AS DOUBLE)) OR abs(try_cast(gross_amount AS DOUBLE)) = double('Infinity'))) OR "
+        "(try_cast(discount_amount AS DOUBLE) IS NOT NULL AND "
+        "(isnan(try_cast(discount_amount AS DOUBLE)) OR abs(try_cast(discount_amount AS DOUBLE)) = double('Infinity')))"
+    ),
     "missing_order_id": "order_id IS NULL OR length(trim(cast(order_id AS STRING))) = 0",
     "missing_customer_id": "customer_id IS NULL OR length(trim(cast(customer_id AS STRING))) = 0",
     "missing_currency": "currency IS NULL OR length(trim(cast(currency AS STRING))) = 0",
@@ -80,6 +86,7 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
     disc_num = F.expr("try_cast(discount_amount AS DOUBLE)")
     missing_gross = F.expr(SILVER_VALIDATION_RULES["missing_gross_amount"])
     non_numeric = F.expr(SILVER_VALIDATION_RULES["non_numeric_amount"])
+    non_finite = F.expr(SILVER_VALIDATION_RULES["non_finite_amount"])
 
     norm_status = F.upper(F.trim(F.coalesce(F.col("status").cast("string"), F.lit(""))))
     norm_currency = F.upper(F.trim(F.coalesce(F.col("currency").cast("string"), F.lit(""))))
@@ -91,9 +98,9 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
         F.trim(F.col("order_date").cast("string")),
     )
 
-    gross_rounded = F.round(gross_num, 2)
-    disc_rounded = F.round(F.coalesce(disc_num, F.lit(0.0)), 2)
-    net_rounded = F.round(gross_rounded - disc_rounded, 2)
+    gross_rounded = F.when(non_finite, F.lit(None).cast("double")).otherwise(F.round(gross_num, 2))
+    disc_rounded = F.when(non_finite, F.lit(None).cast("double")).otherwise(F.round(F.coalesce(disc_num, F.lit(0.0)), 2))
+    net_rounded = F.when(non_finite, F.lit(None).cast("double")).otherwise(F.round(gross_rounded - disc_rounded, 2))
 
     reasons_arr = F.array_compact(
         F.array(
@@ -113,8 +120,12 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
             F.when(F.expr(SILVER_VALIDATION_RULES["invalid_order_date"]), F.lit("invalid_order_date")),
         )
     )
-    quarantine_reason = F.when(non_numeric, F.lit("non_numeric_amount")).otherwise(
-        F.when(F.size(reasons_arr) > 0, F.concat_ws(",", reasons_arr)).otherwise(F.lit(None).cast("string"))
+    quarantine_reason = (
+        F.when(non_numeric, F.lit("non_numeric_amount"))
+        .when(non_finite, F.lit("non_finite_amount"))
+        .otherwise(
+            F.when(F.size(reasons_arr) > 0, F.concat_ws(",", reasons_arr)).otherwise(F.lit(None).cast("string"))
+        )
     )
 
     email_hash = F.when(

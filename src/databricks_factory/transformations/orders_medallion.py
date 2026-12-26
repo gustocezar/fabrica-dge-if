@@ -8,6 +8,7 @@ before executing L3 runs on Databricks Serverless compute.
 from __future__ import annotations
 
 import hashlib
+import math
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
@@ -55,11 +56,18 @@ def transform_bronze_to_silver(raw_orders: list[dict[str, Any]]) -> SilverSplitR
             continue
 
         try:
-            gross_amount = round(float(raw_gross), 2)
-            discount_amount = round(float(0.0 if raw_disc is None or (isinstance(raw_disc, str) and not raw_disc.strip()) else raw_disc), 2)
+            gross_float = float(raw_gross)
+            disc_float = float(0.0 if raw_disc is None or (isinstance(raw_disc, str) and not raw_disc.strip()) else raw_disc)
         except (TypeError, ValueError):
             quarantined.append({**row, "_quarantine_reason": "non_numeric_amount"})
             continue
+
+        if not math.isfinite(gross_float) or not math.isfinite(disc_float):
+            quarantined.append({**row, "_quarantine_reason": "non_finite_amount"})
+            continue
+
+        gross_amount = round(gross_float, 2)
+        discount_amount = round(disc_float, 2)
 
         net_amount = round(gross_amount - discount_amount, 2)
 
