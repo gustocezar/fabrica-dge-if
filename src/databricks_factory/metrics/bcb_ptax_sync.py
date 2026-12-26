@@ -10,33 +10,71 @@ from datetime import date, timedelta
 from typing import Any
 
 
-def fetch_bcb_ptax_usd(lookback_days: int = 120) -> dict[str, Any]:
-    """Consulta a API Olinda oficial do Banco Central do Brasil (PTAX Fechamento) para USD -> BRL."""
+def fetch_bcb_ptax_usd_history(lookback_days: int = 365) -> list[dict[str, Any]]:
+    """Consulta a API Olinda oficial do Banco Central do Brasil (PTAX Fechamento) retornando série histórica diária USD -> BRL."""
     end = date.today()
     start = end - timedelta(days=lookback_days)
     url = (
         "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/"
         "CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)"
         f"?@moeda='USD'&@dataInicial='{start:%m-%d-%Y}'&@dataFinalCotacao='{end:%m-%d-%Y}'"
-        "&$filter=tipoBoletim%20eq%20'Fechamento'&$orderby=dataHoraCotacao%20desc&$top=1&$format=json"
+        "&$filter=tipoBoletim%20eq%20'Fechamento'&$orderby=dataHoraCotacao%20asc&$format=json"
     )
     req = urllib.request.Request(url, headers={"User-Agent": "databricks-factory-fx/1.0"})
-    with urllib.request.urlopen(req, timeout=15) as resp:
+    with urllib.request.urlopen(req, timeout=20) as resp:
         payload = json.loads(resp.read().decode("utf-8"))
     rows = payload.get("value") or []
     if not rows:
-        raise RuntimeError("BCB PTAX Olinda API não retornou cotação de fechamento para USD no período.")
-    item = rows[0]
-    return {
-        "rate_date": str(item["dataHoraCotacao"])[:10],
-        "country_code": "US",
-        "currency_code": "USD",
-        "base_currency": "BRL",
-        "buy_rate_to_brl": float(item["cotacaoCompra"]),
-        "sell_rate_to_brl": float(item["cotacaoVenda"]),
-        "rate_to_brl": float(item["cotacaoVenda"]),
-        "source_name": "BCB_PTAX_OLINDA",
-    }
+        raise RuntimeError("BCB PTAX Olinda API não retornou cotações históricas de fechamento para USD no período.")
+
+    by_date: dict[str, dict[str, Any]] = {}
+    for item in rows:
+        dt = str(item["dataHoraCotacao"])[:10]
+        by_date[dt] = {
+            "rate_date": dt,
+            "country_code": "US",
+            "currency_code": "USD",
+            "base_currency": "BRL",
+            "buy_rate_to_brl": float(item["cotacaoCompra"]),
+            "sell_rate_to_brl": float(item["cotacaoVenda"]),
+            "rate_to_brl": float(item["cotacaoVenda"]),
+            "source_name": "BCB_PTAX_OLINDA",
+        }
+    return [by_date[k] for k in sorted(by_date.keys())]
+
+
+def fetch_bcb_ptax_usd(lookback_days: int = 120) -> dict[str, Any]:
+    """Retorna a cotação de fechamento mais recente USD -> BRL a partir da série histórica BCB PTAX."""
+    return fetch_bcb_ptax_usd_history(lookback_days=lookback_days)[-1]
+
+
+def fetch_mxn_to_brl_history(lookback_days: int = 365) -> list[dict[str, Any]]:
+    """Consulta a série histórica diária MXN -> BRL via API Frankfurter (BCE)."""
+    end = date.today()
+    start = end - timedelta(days=lookback_days)
+    url = f"https://api.frankfurter.app/{start:%Y-%m-%d}..{end:%Y-%m-%d}?from=MXN&to=BRL"
+    req = urllib.request.Request(url, headers={"User-Agent": "databricks-factory-fx/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        fj = json.loads(resp.read().decode("utf-8"))
+    rates_map = fj.get("rates") or {}
+    if not rates_map:
+        raise RuntimeError("Frankfurter/BCE API não retornou série histórica para MXN -> BRL.")
+    out: list[dict[str, Any]] = []
+    for dt in sorted(rates_map.keys()):
+        brl_val = float(rates_map[dt]["BRL"])
+        out.append(
+            {
+                "rate_date": str(dt)[:10],
+                "country_code": "MX",
+                "currency_code": "MXN",
+                "base_currency": "BRL",
+                "buy_rate_to_brl": brl_val,
+                "sell_rate_to_brl": brl_val,
+                "rate_to_brl": brl_val,
+                "source_name": "ECB_FRANKFURTER_CROSS_TO_BRL",
+            }
+        )
+    return out
 
 
 def fetch_mxn_to_brl_rate(fallback_date: str) -> dict[str, Any]:
@@ -72,13 +110,57 @@ def fetch_mxn_to_brl_rate(fallback_date: str) -> dict[str, Any]:
         }
 
 
-def build_fx_ddl_and_merge_sql(catalog: str, usd_row: dict[str, Any], mxn_row: dict[str, Any]) -> list[str]:
-    """Retorna lista ordenada de statements SQL para manter `<catalog>.reference_fx.bcb_ptax_daily_rates` e `bcb_ptax_latest_rates`."""
+def _as_row_list(rows_or_row: dict[str, Any] | list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [rows_or_row] if isinstance(rows_or_row, dict) else list(rows_or_row)
+
+
+def build_fx_ddl_and_merge_sql(
+    catalog: str,
+    usd_rows: dict[str, Any] | list[dict[str, Any]],
+    mxn_rows: dict[str, Any] | list[dict[str, Any]],
+) -> list[str]:
+    """Retorna statements SQL para manter `<catalog>.reference_fx.bcb_ptax_daily_rates` (histórico diário) e `bcb_ptax_latest_rates`."""
     cat = catalog.replace("`", "").replace("'", "")
-    usd_dt = str(usd_row["rate_date"])[:10]
-    mxn_dt = str(mxn_row["rate_date"])[:10]
+    usd_list = _as_row_list(usd_rows)
+    mxn_list = _as_row_list(mxn_rows)
+    if not usd_list:
+        raise ValueError("Lista de cotações USD vazia para geração do MERGE.")
+    if not mxn_list:
+        raise ValueError("Lista de cotações MXN vazia para geração do MERGE.")
+
+    all_dates = sorted({str(r["rate_date"])[:10] for r in [*usd_list, *mxn_list]})
+    select_parts: list[str] = []
+    for idx, dt in enumerate(all_dates):
+        alias_suffix = (
+            " AS rate_date, 'BR' AS country_code, 'BRL' AS currency_code, 'BRL' AS base_currency, "
+            "1.0 AS buy_rate_to_brl, 1.0 AS sell_rate_to_brl, 1.0 AS rate_to_brl, "
+            "'NATIVE_BRL' AS source_name, current_timestamp() AS ingested_at"
+            if idx == 0
+            else ", 'BR', 'BRL', 'BRL', 1.0, 1.0, 1.0, 'NATIVE_BRL', current_timestamp()"
+        )
+        select_parts.append(f"  SELECT DATE '{dt}'{alias_suffix}")
+
+    for row in usd_list:
+        dt = str(row["rate_date"])[:10]
+        src = str(row["source_name"]).replace("'", "")
+        select_parts.append(
+            f"  SELECT DATE '{dt}', 'US', 'USD', 'BRL', "
+            f"{float(row['buy_rate_to_brl'])}, {float(row['sell_rate_to_brl'])}, {float(row['rate_to_brl'])}, "
+            f"'{src}', current_timestamp()"
+        )
+
+    for row in mxn_list:
+        dt = str(row["rate_date"])[:10]
+        src = str(row["source_name"]).replace("'", "")
+        select_parts.append(
+            f"  SELECT DATE '{dt}', 'MX', 'MXN', 'BRL', "
+            f"{float(row['buy_rate_to_brl'])}, {float(row['sell_rate_to_brl'])}, {float(row['rate_to_brl'])}, "
+            f"'{src}', current_timestamp()"
+        )
+
+    union_sql = "\n  UNION ALL\n".join(select_parts)
     return [
-        f"CREATE SCHEMA IF NOT EXISTS `{cat}`.reference_fx COMMENT 'Tabelas governadas de câmbio FX (BCB PTAX -> BRL)'",
+        f"CREATE SCHEMA IF NOT EXISTS `{cat}`.reference_fx COMMENT 'Tabelas governadas de câmbio FX (BCB PTAX USD + Frankfurter/BCE MXN -> BRL)'",
         f"""CREATE TABLE IF NOT EXISTS `{cat}`.reference_fx.bcb_ptax_daily_rates (
   rate_date DATE NOT NULL,
   country_code STRING NOT NULL,
@@ -90,15 +172,10 @@ def build_fx_ddl_and_merge_sql(catalog: str, usd_row: dict[str, Any], mxn_row: d
   source_name STRING NOT NULL,
   ingested_at TIMESTAMP NOT NULL
 ) USING DELTA
-COMMENT 'Taxas diárias governadas de conversão para BRL (Real) — BCB PTAX / referência oficial (Item 10)'""",
+COMMENT 'Série histórica diária governada de conversão para BRL (Real) — BCB PTAX (USD) e Frankfurter/BCE (MXN)'""",
         f"""MERGE INTO `{cat}`.reference_fx.bcb_ptax_daily_rates AS t
 USING (
-  SELECT DATE '{usd_dt}' AS rate_date, 'BR' AS country_code, 'BRL' AS currency_code, 'BRL' AS base_currency,
-         1.0 AS buy_rate_to_brl, 1.0 AS sell_rate_to_brl, 1.0 AS rate_to_brl, 'NATIVE_BRL' AS source_name, current_timestamp() AS ingested_at
-  UNION ALL
-  SELECT DATE '{usd_dt}', 'US', 'USD', 'BRL', {float(usd_row['buy_rate_to_brl'])}, {float(usd_row['sell_rate_to_brl'])}, {float(usd_row['rate_to_brl'])}, '{usd_row['source_name']}', current_timestamp()
-  UNION ALL
-  SELECT DATE '{mxn_dt}', 'MX', 'MXN', 'BRL', {float(mxn_row['buy_rate_to_brl'])}, {float(mxn_row['sell_rate_to_brl'])}, {float(mxn_row['rate_to_brl'])}, '{mxn_row['source_name']}', current_timestamp()
+{union_sql}
 ) AS s
 ON t.rate_date = s.rate_date AND t.currency_code = s.currency_code
 WHEN MATCHED THEN UPDATE SET *
@@ -123,14 +200,15 @@ WHERE rn = 1""",
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="BCB PTAX FX Sync -> Unity Catalog (BRL Base)")
+    parser = argparse.ArgumentParser(description="Historical FX Sync (BCB PTAX USD + Frankfurter/BCE MXN -> BRL)")
     parser.add_argument("--catalog", default="main")
     parser.add_argument("--mode", default="spark", choices=["spark", "dry-run"])
+    parser.add_argument("--lookback-days", type=int, default=365)
     args = parser.parse_args(argv)
 
-    usd_row = fetch_bcb_ptax_usd()
-    mxn_row = fetch_mxn_to_brl_rate(usd_row["rate_date"])
-    stmts = build_fx_ddl_and_merge_sql(args.catalog, usd_row, mxn_row)
+    usd_rows = fetch_bcb_ptax_usd_history(lookback_days=args.lookback_days)
+    mxn_rows = fetch_mxn_to_brl_history(lookback_days=args.lookback_days)
+    stmts = build_fx_ddl_and_merge_sql(args.catalog, usd_rows, mxn_rows)
 
     if args.mode == "spark":
         from pyspark.sql import SparkSession  # type: ignore
@@ -147,10 +225,12 @@ def main(argv: list[str] | None = None) -> int:
                 "catalog": args.catalog,
                 "table": f"{args.catalog}.reference_fx.bcb_ptax_daily_rates",
                 "latest_view": f"{args.catalog}.reference_fx.bcb_ptax_latest_rates",
-                "rates": [
+                "usd_history_rows": len(usd_rows),
+                "mxn_history_rows": len(mxn_rows),
+                "latest_rates": [
                     {"country_code": "BR", "currency_code": "BRL", "rate_to_brl": 1.0, "source_name": "NATIVE_BRL"},
-                    usd_row,
-                    mxn_row,
+                    usd_rows[-1],
+                    mxn_rows[-1],
                 ],
             },
             indent=2,

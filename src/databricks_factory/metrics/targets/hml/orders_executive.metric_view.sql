@@ -10,9 +10,9 @@ AS $$
   source: hml_analytics.orders_medallion_hml.gold_orders_daily
   joins:
     - name: dim_fx_ptax
-      source: hml_analytics.reference_fx.bcb_ptax_latest_rates
-      'on': source.country_code = dim_fx_ptax.country_code
-  comment: "Camada semântica governada migrada do Power BI OrdersExecutive para Databricks Unity Catalog. Política FX (Item 10): medidas sem sufixo preservam moeda nativa por Country Code (BR=BRL, US=USD, MX=MXN); consolidação multi-país em moeda base BRL (Real) via join governado com hml_analytics.reference_fx.bcb_ptax_latest_rates (BCB PTAX / fx_normalization.py)."
+      source: hml_analytics.reference_fx.bcb_ptax_daily_rates
+      'on': source.currency_code = dim_fx_ptax.currency_code AND source.fx_rate_date = dim_fx_ptax.rate_date
+  comment: "Camada semântica governada migrada do Power BI OrdersExecutive para Databricks Unity Catalog. Política FX (Item 10 / A1): medidas sem sufixo preservam moeda nativa por Country Code (BR=BRL, US=USD, MX=MXN); consolidação multi-país em moeda base BRL (Real) pela taxa histórica da data do pedido (ou última cotação anterior) via join governado com hml_analytics.reference_fx.bcb_ptax_daily_rates."
   dimensions:
     - name: Order Date
       expr: source.order_date
@@ -24,8 +24,11 @@ AS $$
       expr: source.country_code
       comment: "Código ISO-2 do país (BR, US, MX)"
     - name: Currency Code
-      expr: dim_fx_ptax.currency_code
+      expr: source.currency_code
       comment: "Código ISO-3 da moeda nativa do país (BRL, USD, MXN)"
+    - name: FX Rate Date
+      expr: source.fx_rate_date
+      comment: "Data da cotação histórica aplicada ao pedido (data do pedido ou última cotação anterior)"
   measures:
     - name: Gross Revenue
       expr: "COALESCE(SUM(source.gross_revenue), 0)"

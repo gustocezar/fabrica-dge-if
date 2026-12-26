@@ -38,8 +38,8 @@ def test_bcb_ptax_sync_job_and_metric_view_brl_fx_join_exist():
     assert set(job.get("tags", {}).keys()) >= {"cost_center", "project", "owner", "environment"}
 
     mv_sql = (REPO_ROOT / "src" / "databricks_factory" / "metrics" / "orders_executive.metric_view.sql").read_text(encoding="utf-8")
-    assert "dim_fx_ptax" in mv_sql and "bcb_ptax_latest_rates" in mv_sql, (
-        "orders_executive.metric_view.sql deve fazer join com dim_fx_ptax (bcb_ptax_latest_rates)"
+    assert "dim_fx_ptax" in mv_sql and "bcb_ptax_daily_rates" in mv_sql, (
+        "orders_executive.metric_view.sql deve fazer join histórico com dim_fx_ptax (bcb_ptax_daily_rates)"
     )
     for measure in ("Gross Revenue (BRL)", "Net Revenue (BRL)", "Discount Amount (BRL)", "Average Ticket (BRL)"):
         assert measure in mv_sql, f"Medida consolidada em BRL ausente na Metric View: {measure}"

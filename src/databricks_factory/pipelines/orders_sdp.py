@@ -20,10 +20,11 @@ except ImportError:  # pragma: no cover - local Spark test environment without L
     dp = None
 
 try:
-    from pyspark.sql import DataFrame
+    from pyspark.sql import DataFrame, Window
     from pyspark.sql import functions as F
 except ImportError:  # pragma: no cover - environment without pyspark
     DataFrame = object  # type: ignore[misc, assignment]
+    Window = None  # type: ignore[assignment]
     F = None
 
 ALLOWED_STATUSES = ("COMPLETED", "REFUNDED", "CANCELLED")
@@ -151,24 +152,119 @@ def build_gold_daily_orders_revenue(silver_df: DataFrame) -> DataFrame:
     )
 
 
-def build_gold_orders_daily(gold_daily_df: DataFrame) -> DataFrame:
-    """Projeta a tabela Gold executiva (`gold_orders_daily`) consumida pela Metric View e pelo BI."""
-    return (
+def build_gold_orders_daily(
+    gold_daily_df: DataFrame,
+    fx_daily_df: DataFrame | None = None,
+) -> DataFrame:
+    """Projeta a tabela Gold executiva (`gold_orders_daily`) com câmbio histórico por data do pedido.
+
+    Regra A1 (taxa da data do pedido):
+      - Para cada `(order_date, currency)`, seleciona a cotação com a maior `rate_date <= order_date`
+        (em fim de semana/feriado sem cotação, aplica automaticamente a última cotação anterior).
+      - Novas cotações futuras não alteram pedidos de datas anteriores.
+      - Se não houver cotação `<= order_date` para moeda estrangeira, `fx_rate_to_brl` e os valores em BRL
+        ficam `NULL` (nunca inventa taxa nem usa cotação futura).
+    """
+    base = (
         gold_daily_df.withColumn("order_date", F.to_date(F.col("order_date")))
+        .withColumn("currency_code", F.upper(F.trim(F.col("currency").cast("string"))))
         .withColumn(
             "country_code",
-            F.when(F.col("currency") == "BRL", F.lit("BR"))
-            .when(F.col("currency") == "USD", F.lit("US"))
-            .when(F.col("currency") == "MXN", F.lit("MX"))
-            .otherwise(F.col("currency")),
+            F.when(F.col("currency_code") == "BRL", F.lit("BR"))
+            .when(F.col("currency_code") == "USD", F.lit("US"))
+            .when(F.col("currency_code") == "MXN", F.lit("MX"))
+            .otherwise(F.col("currency_code")),
         )
         .select(
             "order_date",
             "country_code",
+            "currency_code",
             F.col("order_count").alias("completed_orders"),
             "gross_revenue",
             "net_revenue",
         )
+    )
+
+    if fx_daily_df is None:
+        return (
+            base.withColumn(
+                "fx_rate_date",
+                F.when(F.col("currency_code") == "BRL", F.col("order_date")).otherwise(F.lit(None).cast("date")),
+            )
+            .withColumn(
+                "fx_rate_to_brl",
+                F.when(F.col("currency_code") == "BRL", F.lit(1.0)).otherwise(F.lit(None).cast("double")),
+            )
+            .withColumn(
+                "fx_source",
+                F.when(F.col("currency_code") == "BRL", F.lit("NATIVE_BRL")).otherwise(F.lit(None).cast("string")),
+            )
+            .withColumn(
+                "gross_revenue_brl",
+                F.when(F.col("fx_rate_to_brl").isNotNull(), F.round(F.col("gross_revenue") * F.col("fx_rate_to_brl"), 2))
+                .otherwise(F.lit(None).cast("double")),
+            )
+            .withColumn(
+                "net_revenue_brl",
+                F.when(F.col("fx_rate_to_brl").isNotNull(), F.round(F.col("net_revenue") * F.col("fx_rate_to_brl"), 2))
+                .otherwise(F.lit(None).cast("double")),
+            )
+        )
+
+    fx_clean = (
+        fx_daily_df.select(
+            F.to_date(F.col("rate_date")).alias("_fx_rate_date"),
+            F.upper(F.trim(F.col("currency_code").cast("string"))).alias("_fx_currency_code"),
+            F.col("rate_to_brl").cast("double").alias("_fx_rate_to_brl"),
+            F.col("source_name").cast("string").alias("_fx_source_name"),
+        )
+        .filter(
+            F.col("_fx_rate_date").isNotNull()
+            & F.col("_fx_rate_to_brl").isNotNull()
+            & (~F.isnan(F.col("_fx_rate_to_brl")))
+            & (F.col("_fx_rate_to_brl") > 0)
+        )
+    )
+
+    joined = base.alias("g").join(
+        fx_clean.alias("fx"),
+        (F.col("g.currency_code") == F.col("fx._fx_currency_code"))
+        & (F.col("fx._fx_rate_date") <= F.col("g.order_date")),
+        how="left",
+    )
+
+    win = Window.partitionBy("g.order_date", "g.currency_code").orderBy(F.col("fx._fx_rate_date").desc_nulls_last())
+    as_of = joined.withColumn("_fx_rn", F.row_number().over(win)).filter(F.col("_fx_rn") == 1)
+
+    resolved_rate_date = F.coalesce(
+        F.col("fx._fx_rate_date"),
+        F.when(F.col("g.currency_code") == "BRL", F.col("g.order_date")).otherwise(F.lit(None).cast("date")),
+    )
+    resolved_rate = F.coalesce(
+        F.col("fx._fx_rate_to_brl"),
+        F.when(F.col("g.currency_code") == "BRL", F.lit(1.0)).otherwise(F.lit(None).cast("double")),
+    )
+    resolved_source = F.coalesce(
+        F.col("fx._fx_source_name"),
+        F.when(F.col("g.currency_code") == "BRL", F.lit("NATIVE_BRL")).otherwise(F.lit(None).cast("string")),
+    )
+
+    return as_of.select(
+        F.col("g.order_date").alias("order_date"),
+        F.col("g.country_code").alias("country_code"),
+        F.col("g.currency_code").alias("currency_code"),
+        F.col("g.completed_orders").alias("completed_orders"),
+        F.col("g.gross_revenue").alias("gross_revenue"),
+        F.col("g.net_revenue").alias("net_revenue"),
+        resolved_rate_date.alias("fx_rate_date"),
+        resolved_rate.alias("fx_rate_to_brl"),
+        resolved_source.alias("fx_source"),
+        F.when(resolved_rate.isNotNull(), F.round(F.col("g.gross_revenue") * resolved_rate, 2))
+        .otherwise(F.lit(None).cast("double"))
+        .alias("gross_revenue_brl"),
+        F.when(resolved_rate.isNotNull(), F.round(F.col("g.net_revenue") * resolved_rate, 2))
+        .otherwise(F.lit(None).cast("double"))
+        .alias("net_revenue_brl"),
     )
 
 
@@ -236,8 +332,10 @@ if dp is not None:  # pragma: no cover - executed on Databricks Serverless SDP
 
     @dp.materialized_view(
         name="gold_orders_daily",
-        comment="Executive Gold table feeding Unity Catalog Metric View (orders_executive_metrics) and Power BI.",
+        comment="Executive Gold table feeding Unity Catalog Metric View (orders_executive_metrics) with historical order-date FX rates.",
         cluster_by=["order_date", "country_code"],
     )
     def gold_orders_daily():
-        return build_gold_orders_daily(spark.read.table("gold_daily_orders_revenue"))  # noqa: F821
+        target_catalog = spark.conf.get("target_catalog", "main")  # noqa: F821
+        fx_daily = spark.read.table(f"{target_catalog}.reference_fx.bcb_ptax_daily_rates")  # noqa: F821
+        return build_gold_orders_daily(spark.read.table("gold_daily_orders_revenue"), fx_daily_df=fx_daily)  # noqa: F821
