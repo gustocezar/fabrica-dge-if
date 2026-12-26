@@ -8,7 +8,7 @@ LANGUAGE YAML
 AS $$
   version: 1.1
   source: main.orders_medallion_dev.gold_orders_daily
-  comment: "Camada semântica governada migrada do Power BI OrdersExecutive para Databricks Unity Catalog. Política FX (Item 10): receitas em moeda nativa por Country Code (BR=BRL, US=USD, MX=MXN); consolidação multi-país deve aplicar conversão cambial para moeda base USD via tabela governada main.reference_fx.ecb_bcb_daily_rates (fx_normalization.py)."
+  comment: "Camada semântica governada migrada do Power BI OrdersExecutive para Databricks Unity Catalog. Política FX (Item 10): receitas em moeda nativa por Country Code (BR=BRL, US=USD, MX=MXN); consolidação multi-país bloqueada até definição da fonte oficial de taxa FX para conversão em moeda base BRL (Real), ex.: main.reference_fx.bcb_ptax_daily_rates (fx_normalization.py)."
   dimensions:
     - name: Order Date
       expr: order_date

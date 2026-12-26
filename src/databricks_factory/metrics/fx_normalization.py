@@ -1,9 +1,9 @@
-"""Governança cambial (FX) para agregação multi-moeda (BRL/USD/MXN -> USD base).
+"""Governança cambial (FX) para agregação multi-moeda (BRL/USD/MXN -> BRL Real).
 
-Política recomendada (Item 10):
-  - Moeda de referência padrão: USD (`BASE_CURRENCY`)
-  - Fonte governada em produção: tabela Unity Catalog `main.reference_fx.ecb_bcb_daily_rates`
-    (alimentada por BCB PTAX / ECB Daily Reference Rates).
+Política definida pelo usuário (Item 10):
+  - Moeda de referência padrão: BRL — Real (`BASE_CURRENCY`)
+  - Fonte governada sugerida em produção (aguardando confirmação final do usuário):
+    tabela Unity Catalog `main.reference_fx.bcb_ptax_daily_rates` (Banco Central do Brasil — PTAX).
   - Fail-closed: nunca soma silenciosamente moedas distintas sem taxa de câmbio válida.
 """
 
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-BASE_CURRENCY = "USD"
-FX_RATE_SOURCE = "main.reference_fx.ecb_bcb_daily_rates"
+BASE_CURRENCY = "BRL"
+FX_RATE_SOURCE = "main.reference_fx.bcb_ptax_daily_rates"
 
 COUNTRY_TO_CURRENCY: dict[str, str] = {
     "US": "USD",
@@ -20,11 +20,12 @@ COUNTRY_TO_CURRENCY: dict[str, str] = {
     "MX": "MXN",
 }
 
-# Taxas de referência determinísticas para testes offline; produção consulta `FX_RATE_SOURCE`
+# Taxas de referência determinísticas em BRL por unidade de moeda para testes offline;
+# produção deve consultar `FX_RATE_SOURCE` após confirmação da fonte oficial.
 DEFAULT_FX_RATES: dict[str, float] = {
-    "USD": 1.0,
-    "BRL": 0.20,
-    "MXN": 0.058,
+    "BRL": 1.0,
+    "USD": 5.0,
+    "MXN": 0.29,
 }
 
 
@@ -33,7 +34,7 @@ def normalize_orders_to_base_currency(
     base_currency: str = BASE_CURRENCY,
     fx_rates: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Converte receitas multi-moeda para a moeda base com validação fail-closed."""
+    """Converte receitas multi-moeda para a moeda base (BRL) com validação fail-closed."""
     rates = fx_rates if fx_rates is not None else DEFAULT_FX_RATES
     if base_currency not in rates or float(rates[base_currency]) <= 0:
         raise ValueError(f"Moeda base '{base_currency}' ausente ou inválida na tabela de taxas FX.")
