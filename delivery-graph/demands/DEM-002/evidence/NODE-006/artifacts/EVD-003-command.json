@@ -1,0 +1,16 @@
+{
+  "kind": "command",
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_dem002_metric_view_and_app.py",
+    "tests/test_item2_metric_parity_mutations.py"
+  ],
+  "exit_code": 0,
+  "stdout": ".....                                                                    [100%]\n5 passed in 0.21s\n",
+  "stderr": "",
+  "created_at": "2026-12-26T12:55:23.317Z",
+  "artifacts": []
+}

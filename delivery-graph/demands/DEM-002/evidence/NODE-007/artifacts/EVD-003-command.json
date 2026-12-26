@@ -1,0 +1,13 @@
+{
+  "kind": "command",
+  "command": [
+    "sh",
+    "-c",
+    "cd apps/orders_bi_app && npx tsc --noEmit && npm run build"
+  ],
+  "exit_code": 0,
+  "stdout": "\n> orders-executive-databricks-app@1.0.0 build\n> vite build\n\nvite v6.4.6 building for production...\ntransforming...\n✓ 29 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.45 kB │ gzip:  0.31 kB\ndist/assets/index-B-h_0m4o.css    4.35 kB │ gzip:  1.45 kB\ndist/assets/index-DxiWxwQg.js   234.28 kB │ gzip: 72.69 kB\n✓ built in 292ms\n",
+  "stderr": "",
+  "created_at": "2026-12-26T12:55:24.520Z",
+  "artifacts": []
+}
