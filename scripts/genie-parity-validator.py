@@ -210,6 +210,29 @@ def validate_genie_live(
             if not row_cmp["passed"]:
                 discrepancies.append(row_cmp)
 
+    # 4b. Lê as linhas atuais de gold_orders_daily no Warehouse e compara com a cópia estática (B8)
+    gold_table = live_meta.get("gold_table") or (
+        f"{metric_view.rsplit('.', 1)[0]}.gold_orders_daily" if "." in metric_view else "gold_orders_daily"
+    )
+    gold_sql = (
+        "SELECT CAST(order_date AS STRING) AS order_date, YEAR(order_date) AS order_year, "
+        "country_code, completed_orders, gross_revenue, net_revenue "
+        f"FROM {gold_table} ORDER BY order_date, country_code"
+    )
+    _, gold_raw_rows = _query_warehouse_sql(profile, warehouse_id, gold_sql)
+    live_gold_rows = [
+        {
+            "order_date": str(r[0]),
+            "order_year": int(r[1]),
+            "country_code": str(r[2]).upper(),
+            "completed_orders": int(r[3]),
+            "gross_revenue": float(r[4]),
+            "net_revenue": float(r[5]),
+        }
+        for r in gold_raw_rows
+    ]
+    live_gold_vs_static_copy = compare_live_gold_rows_with_static_copy(live_gold_rows)
+
     # 5. Garante também que a 4-way local está 100% OK para selar 5 Pontas
     rec_mod = _load_mod(SCRIPTS_DIR / "bi-e2e-reconciliation.py", "bi_e2e_rec")
     four_way = rec_mod.run_four_way_reconciliation(repo_root)
@@ -250,6 +273,8 @@ def validate_genie_live(
         "discrepancies": discrepancies,
         "local_four_way_comparisons": four_way["total_comparisons"],
         "live_genie_comparisons": len(comparisons),
+        "live_gold_table": gold_table,
+        "live_gold_vs_static_copy": live_gold_vs_static_copy,
     }
 
     _write_proof_artifacts(repo_root, proof)
@@ -269,8 +294,51 @@ OFFICIAL_DATABRICKS_GOLD_ROWS: list[dict[str, Any]] = [
 ]
 
 
+def compare_live_gold_rows_with_static_copy(
+    live_rows: list[dict[str, Any]],
+    static_rows: list[dict[str, Any]] = OFFICIAL_DATABRICKS_GOLD_ROWS,
+    tolerance: float = 1e-2,
+) -> dict[str, Any]:
+    """Compara as linhas ao vivo de `gold_orders_daily` com a cópia estática local (9 linhas)."""
+    def _index(rows: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, Any]]:
+        out: dict[tuple[str, str], dict[str, Any]] = {}
+        for r in rows:
+            key = (str(r["order_date"])[:10], str(r["country_code"]).upper())
+            out[key] = {
+                "completed_orders": int(r["completed_orders"]),
+                "gross_revenue": round(float(r["gross_revenue"]), 2),
+                "net_revenue": round(float(r["net_revenue"]), 2),
+            }
+        return out
+
+    live_idx = _index(live_rows)
+    static_idx = _index(static_rows)
+    differences: list[dict[str, Any]] = []
+
+    for key in sorted(set(live_idx) | set(static_idx)):
+        lv = live_idx.get(key)
+        sv = static_idx.get(key)
+        if lv is None:
+            differences.append({"key": list(key), "kind": "missing_in_live_table", "static_copy": sv})
+        elif sv is None:
+            differences.append({"key": list(key), "kind": "extra_in_live_table", "live": lv})
+        else:
+            for field in ("completed_orders", "gross_revenue", "net_revenue"):
+                if abs(float(lv[field]) - float(sv[field])) > tolerance:
+                    differences.append(
+                        {"key": list(key), "field": field, "static_copy": sv[field], "live": lv[field]}
+                    )
+
+    return {
+        "matches_static_copy": len(differences) == 0,
+        "live_row_count": len(live_rows),
+        "static_copy_row_count": len(static_rows),
+        "differences": differences,
+    }
+
+
 def verify_five_way_on_official_dataset(repo_root: Path, tolerance_pct: float = 0.05) -> dict[str, Any]:
-    """Cruza todas as 5 pontas sobre a mesma massa oficial do Databricks (`main.orders_medallion_dev.gold_orders_daily`)."""
+    """Cruza todas as 5 pontas sobre a cópia estática local (9 linhas) de `main.orders_medallion_dev.gold_orders_daily`."""
     rec_mod = _load_mod(SCRIPTS_DIR / "bi-e2e-reconciliation.py", "bi_e2e_rec_official")
     reg_mod = _load_mod(SCRIPTS_DIR / "pbi-regression.py", "pbi_reg_official")
 
@@ -343,6 +411,11 @@ def verify_five_way_on_official_dataset(repo_root: Path, tolerance_pct: float = 
     total_net = round(sum(by_country_net.values()), 2)
     return {
         "ok": len(discrepancies) == 0 and len(genie_map) >= 9,
+        "official_dataset_kind": "static_snapshot_copy",
+        "official_dataset_description": (
+            "Cópia estática de 9 linhas de main.orders_medallion_dev.gold_orders_daily "
+            "(snapshot local; não consulta a tabela atual no modo offline)"
+        ),
         "official_dataset_source": "main.orders_medallion_dev.gold_orders_daily",
         "official_rows_count": len(OFFICIAL_DATABRICKS_GOLD_ROWS),
         "endpoints_cross_checked": 5,
@@ -416,7 +489,12 @@ def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01, max_age
                     dt = dt.replace(tzinfo=timezone.utc)
                 age_sec = (datetime.now(timezone.utc) - dt).total_seconds()
                 live_proof_age_days = round(age_sec / 86400.0, 4)
-                if live_proof_age_days > float(max_age_days):
+                if age_sec < 0:
+                    live_proof_status = "FUTURE_TIMESTAMP"
+                    live_proof_errors.append(
+                        f"Prova ao vivo com timestamp futuro (idade negativa: {live_proof_age_days:.4f} dias; validated_at={validated_at_raw})."
+                    )
+                elif live_proof_age_days > float(max_age_days):
                     live_proof_status = "EXPIRED"
                     live_proof_errors.append(
                         f"Prova ao vivo vencida ({live_proof_age_days:.2f} dias > limite de {max_age_days} dias)."
@@ -448,6 +526,8 @@ def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01, max_age
         "max_age_days": float(max_age_days),
         "live_proof_errors": live_proof_errors,
         "last_live_genie_max_diff_pct": (last_live or {}).get("genie_max_diff_pct"),
+        "official_dataset_kind": official_5way["official_dataset_kind"],
+        "official_dataset_description": official_5way["official_dataset_description"],
         "official_dataset_source": official_5way["official_dataset_source"],
         "official_dataset_5way_ok": official_5way["ok"],
         "local_four_way_comparisons": four_way["total_comparisons"],
@@ -471,6 +551,7 @@ def _write_proof_artifacts(repo_root: Path, proof: dict[str, Any]) -> None:
 - **Genie Space ID:** `{proof['genie_space']['space_id']}` ([Abrir no Databricks]({proof['genie_space']['space_url']}))
 - **Conversation ID:** `{proof['genie_space']['conversation_id']}` · **Statement ID:** `{proof['genie_space']['statement_id']}`
 - **Comparações (separadas, sem somar):** `{proof['local_four_way_comparisons']}` locais (4-way) | `{proof['live_genie_comparisons']}` ao vivo (Genie) · **Diferença máxima Genie:** `{proof['genie_max_diff_pct']}%`
+- **Tabela ao vivo vs. cópia estática (`gold_orders_daily`):** `{'idêntica à cópia estática (9 linhas)' if (proof.get('live_gold_vs_static_copy') or {}).get('matches_static_copy') else 'divergente da cópia estática — verificar live_gold_vs_static_copy'}`
 
 ## Pergunta em Português enviada à Genie
 > {proof['question_pt_br']}
