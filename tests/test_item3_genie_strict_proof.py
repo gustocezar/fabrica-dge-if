@@ -20,6 +20,7 @@ def _clone_repo_for_genie(tmp_path: Path) -> Path:
         "bi/orders_executive_rebuilt",
         "src/databricks_factory/metrics/orders_executive.metric_view.sql",
         "ontology",
+        "docs/ONTOLOGY-AND-GENIE-READINESS.md",
         "docs/architecture/pbi-rebuilt-fake-demo.html",
         "docs/GENIE-PARITY-PROOF.json",
         "apps/orders_bi_app",
