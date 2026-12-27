@@ -1011,7 +1011,7 @@ function shellQuote(val) {
   return `'${String(val).replace(/'/g, `'\\''`)}'`;
 }
 
-export function buildProposePrCommand(branch, title, changedFiles = [], versionLabel = 'v5.2.0') {
+export function buildProposePrCommand(branch, title, changedFiles = [], versionLabel = 'v5.3.0') {
   const qBranch = shellQuote(branch);
   const qTitle = shellQuote(title);
   const qBody = shellQuote(`Gerado via Portal da Fábrica Agêntica (${versionLabel})`);
@@ -1560,7 +1560,7 @@ print(r.stdout)
         const st = execFileSync('git', ['-C', REPO_ROOT, 'status', '--short'], { encoding: 'utf-8' });
         changedFiles = st.trim().split('\n').filter(Boolean);
       } catch {}
-      const ghPrCommand = buildProposePrCommand(branch, title, changedFiles, 'v5.2.0');
+      const ghPrCommand = buildProposePrCommand(branch, title, changedFiles, 'v5.3.0');
       return sendJson(res, 200, {
         ok: true,
         mode: 'safe-pr-proposal',
