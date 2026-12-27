@@ -18,10 +18,18 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+
 import yaml
 
+EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-def _resolve_vars(bundle_doc: dict[str, Any], target: str, cli_warehouse_id: str = "") -> dict[str, str]:
+
+def _resolve_vars(
+    bundle_doc: dict[str, Any],
+    target: str,
+    cli_warehouse_id: str = "",
+    cli_alert_email: str = "",
+) -> dict[str, str]:
     targets = bundle_doc.get("targets") or {}
     if target not in targets:
         raise ValueError(f"Target '{target}' não existe em databricks.yml (disponíveis: {sorted(targets.keys())}).")
@@ -42,6 +50,13 @@ def _resolve_vars(bundle_doc: dict[str, Any], target: str, cli_warehouse_id: str
     elif not resolved.get("warehouse_id") and os.environ.get("DATABRICKS_WAREHOUSE_ID"):
         resolved["warehouse_id"] = os.environ["DATABRICKS_WAREHOUSE_ID"]
 
+    if cli_alert_email:
+        resolved["alert_email"] = cli_alert_email
+    elif not resolved.get("alert_email"):
+        env_alert = os.environ.get("BUNDLE_VAR_alert_email") or os.environ.get("DATABRICKS_ALERT_EMAIL") or ""
+        if env_alert:
+            resolved["alert_email"] = env_alert
+
     return resolved
 
 
@@ -49,18 +64,20 @@ def resolve_target_config(
     repo_root: Path,
     target: str,
     warehouse_id: str = "",
+    alert_email: str = "",
     render_dir: Path | None = None,
 ) -> dict[str, Any]:
     root_bundle = yaml.safe_load((repo_root / "databricks.yml").read_text(encoding="utf-8"))
     portal_bundle = yaml.safe_load((repo_root / "apps" / "factory_portal" / "databricks.yml").read_text(encoding="utf-8"))
 
-    root_vars = _resolve_vars(root_bundle, target, cli_warehouse_id=warehouse_id)
-    portal_vars = _resolve_vars(portal_bundle, target, cli_warehouse_id=warehouse_id)
+    root_vars = _resolve_vars(root_bundle, target, cli_warehouse_id=warehouse_id, cli_alert_email=alert_email)
+    portal_vars = _resolve_vars(portal_bundle, target, cli_warehouse_id=warehouse_id, cli_alert_email=alert_email)
 
     catalog = portal_vars.get("catalog") or root_vars.get("catalog")
     schema = portal_vars.get("schema") or root_vars.get("schema")
     portal_state_volume = portal_vars.get("portal_state_volume") or root_vars.get("portal_state_volume") or "portal_state"
     wh_id = portal_vars.get("warehouse_id") or root_vars.get("warehouse_id") or ""
+    resolved_alert_email = (root_vars.get("alert_email") or portal_vars.get("alert_email") or "").strip()
     source_volume = root_vars.get("source_volume", "")
 
     if not catalog or not schema:
@@ -70,6 +87,20 @@ def resolve_target_config(
             f"warehouse_id obrigatório ausente para o target '{target}'. "
             f"Informe --warehouse-id <ID>, DATABRICKS_WAREHOUSE_ID=<ID> ou --var warehouse_id=<ID> (não invente IDs)."
         )
+    if target in ("hml", "prod"):
+        if not resolved_alert_email or not EMAIL_FORMAT_RE.fullmatch(resolved_alert_email):
+            raise ValueError(
+                f"alert_email obrigatório ausente ou inválido para o target '{target}'. "
+                f"Informe --alert-email <email>, BUNDLE_VAR_alert_email=<email> ou --var alert_email=<email> no deploy."
+            )
+        domain = resolved_alert_email.rsplit("@", 1)[-1].lower()
+        if domain == "example.com" or domain.endswith(".example.com"):
+            raise ValueError(
+                f"alert_email '{resolved_alert_email}' usa domínio proibido 'example.com' no target '{target}'. "
+                f"Configure um destinatário real via variável/secret de deploy."
+            )
+    elif resolved_alert_email and not EMAIL_FORMAT_RE.fullmatch(resolved_alert_email):
+        raise ValueError(f"alert_email inválido para o target '{target}': '{resolved_alert_email}'.")
     if "raw_landing" in portal_state_volume:
         raise ValueError(
             f"portal_state_volume ('{portal_state_volume}') não pode apontar para raw_landing (reservado ao Auto Loader)."
@@ -129,6 +160,7 @@ def resolve_target_config(
         "catalog": catalog,
         "schema": schema,
         "warehouse_id": wh_id,
+        "alert_email": resolved_alert_email,
         "source_volume": source_volume,
         "portal_state_volume": portal_state_volume,
         "portal_state_dir": portal_state_dir,
@@ -143,6 +175,7 @@ def main() -> int:
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--target", required=True, choices=["dev", "hml", "prod"])
     parser.add_argument("--warehouse-id", default="")
+    parser.add_argument("--alert-email", default="")
     parser.add_argument("--render-dir", default="")
     args = parser.parse_args()
     try:
@@ -150,6 +183,7 @@ def main() -> int:
             Path(args.repo_root).resolve(),
             target=args.target,
             warehouse_id=args.warehouse_id,
+            alert_email=args.alert_email,
             render_dir=Path(args.render_dir) if args.render_dir else None,
         )
         print(json.dumps(out, indent=2, ensure_ascii=False))
