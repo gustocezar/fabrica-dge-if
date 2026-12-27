@@ -32,6 +32,15 @@ ALLOWED_CURRENCIES = ("BRL", "USD", "MXN")
 AUTO_CDC_KEYS = ["order_id"]
 AUTO_CDC_SEQUENCE_BY = "updated_at"
 DEFAULT_MAX_FX_AGE_DAYS = 7
+ISO_DATE_OR_TS_SQL_REGEX = (
+    "^[0-9]{4}-[0-9]{2}-[0-9]{2}"
+    "([T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\\\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+)
+ISO_DATE_OR_TS_JAVA_REGEX = (
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}"
+    r"([T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+)
+EMAIL_JAVA_REGEX = r"(?i)[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
 
 # Regras canônicas executadas diretamente no Spark SQL pelo pipeline
 SILVER_VALIDATION_RULES: dict[str, str] = {
@@ -61,12 +70,22 @@ SILVER_VALIDATION_RULES: dict[str, str] = {
         "coalesce(try_cast(discount_amount AS DOUBLE), 0.0), 2) < 0"
     ),
     "invalid_order_date": (
-        "order_date IS NULL OR "
-        "NOT (trim(cast(order_date AS STRING)) RLIKE '^[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\\\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$') OR "
-        "try_cast(substring(trim(cast(order_date AS STRING)), 1, 10) AS DATE) IS NULL"
+        f"order_date IS NULL OR "
+        f"NOT (trim(cast(order_date AS STRING)) RLIKE '{ISO_DATE_OR_TS_SQL_REGEX}') OR "
+        f"try_cast(substring(trim(cast(order_date AS STRING)), 1, 10) AS DATE) IS NULL"
+    ),
+    "future_order_date": (
+        "try_cast(substring(trim(cast(order_date AS STRING)), 1, 10) AS DATE) > date_add(current_date(), 1)"
     ),
     "invalid_updated_at": (
-        "try_cast(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) AS TIMESTAMP) IS NULL"
+        f"coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) IS NULL OR "
+        f"NOT (coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) RLIKE '{ISO_DATE_OR_TS_SQL_REGEX}') OR "
+        f"try_cast(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) AS TIMESTAMP) IS NULL"
+    ),
+    "future_updated_at": (
+        f"(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) RLIKE '{ISO_DATE_OR_TS_SQL_REGEX}') AND "
+        f"try_cast(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) AS TIMESTAMP) > "
+        f"(current_timestamp() + INTERVAL 1 DAY)"
     ),
 }
 
@@ -111,38 +130,50 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
     non_numeric = F.expr(SILVER_VALIDATION_RULES["non_numeric_amount"])
     non_finite = F.expr(SILVER_VALIDATION_RULES["non_finite_amount"])
 
-    norm_status = F.upper(F.trim(F.coalesce(F.col("status").cast("string"), F.lit(""))))
-    norm_currency = F.upper(F.trim(F.coalesce(F.col("currency").cast("string"), F.lit(""))))
+    norm_status_raw = F.upper(F.trim(F.coalesce(F.col("status").cast("string"), F.lit(""))))
+    norm_currency_raw = F.upper(F.trim(F.coalesce(F.col("currency").cast("string"), F.lit(""))))
     norm_order_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
-    norm_customer_id = F.trim(F.coalesce(F.col("customer_id").cast("string"), F.lit("")))
+    norm_customer_id_raw = F.trim(F.coalesce(F.col("customer_id").cast("string"), F.lit("")))
+
+    # A5: Mascarar textos com formato de e-mail em customer_id, status e currency (Silver e Quarentena)
+    norm_customer_id = F.when(
+        norm_customer_id_raw.rlike(f"^{EMAIL_JAVA_REGEX}$"),
+        F.concat(F.lit("email_sha256:"), F.substring(F.sha2(F.lower(norm_customer_id_raw), 256), 1, 16)),
+    ).otherwise(F.regexp_replace(norm_customer_id_raw, EMAIL_JAVA_REGEX, "[REDACTED_EMAIL]"))
+    norm_status = F.regexp_replace(norm_status_raw, EMAIL_JAVA_REGEX, "[REDACTED_EMAIL]")
+    norm_currency = F.regexp_replace(norm_currency_raw, EMAIL_JAVA_REGEX, "[REDACTED_EMAIL]")
+
     norm_order_date = F.substring(F.trim(F.coalesce(F.col("order_date").cast("string"), F.lit(""))), 1, 10)
-    norm_updated_at = F.expr(
-        "try_cast(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) AS TIMESTAMP)"
+    raw_effective_updated = F.expr(
+        "coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING)))"
     )
+    norm_updated_at = F.when(
+        raw_effective_updated.rlike(ISO_DATE_OR_TS_JAVA_REGEX),
+        F.expr(
+            "try_cast(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) AS TIMESTAMP)"
+        ),
+    ).otherwise(F.lit(None).cast("timestamp"))
 
     gross_rounded = F.when(non_finite, F.lit(None).cast("double")).otherwise(F.round(gross_num, 2))
     disc_rounded = F.when(non_finite, F.lit(None).cast("double")).otherwise(F.round(F.coalesce(disc_num, F.lit(0.0)), 2))
     net_rounded = F.when(non_finite, F.lit(None).cast("double")).otherwise(F.round(gross_rounded - disc_rounded, 2))
 
+    # A5: _quarantine_reason usa códigos categóricos fixos (nunca copia valor bruto recebido)
     reasons_arr = F.array_compact(
         F.array(
             F.when(missing_gross, F.lit("missing_gross_amount")),
             F.when(F.expr(SILVER_VALIDATION_RULES["missing_order_id"]), F.lit("missing_order_id")),
             F.when(F.expr(SILVER_VALIDATION_RULES["missing_customer_id"]), F.lit("missing_customer_id")),
             F.when(F.expr(SILVER_VALIDATION_RULES["missing_currency"]), F.lit("missing_currency")),
-            F.when(
-                F.expr(SILVER_VALIDATION_RULES["unsupported_currency"]),
-                F.concat(F.lit("unsupported_currency:"), norm_currency),
-            ),
-            F.when(
-                F.expr(SILVER_VALIDATION_RULES["invalid_status"]),
-                F.concat(F.lit("invalid_status:"), norm_status),
-            ),
+            F.when(F.expr(SILVER_VALIDATION_RULES["unsupported_currency"]), F.lit("unsupported_currency")),
+            F.when(F.expr(SILVER_VALIDATION_RULES["invalid_status"]), F.lit("invalid_status")),
             F.when(F.expr(SILVER_VALIDATION_RULES["negative_gross_amount"]), F.lit("negative_gross_amount")),
             F.when(F.expr(SILVER_VALIDATION_RULES["negative_discount_amount"]), F.lit("negative_discount_amount")),
             F.when(F.expr(SILVER_VALIDATION_RULES["negative_net_amount"]), F.lit("negative_net_amount")),
             F.when(F.expr(SILVER_VALIDATION_RULES["invalid_order_date"]), F.lit("invalid_order_date")),
+            F.when(F.expr(SILVER_VALIDATION_RULES["future_order_date"]), F.lit("future_order_date")),
             F.when(F.expr(SILVER_VALIDATION_RULES["invalid_updated_at"]), F.lit("invalid_updated_at")),
+            F.when(F.expr(SILVER_VALIDATION_RULES["future_updated_at"]), F.lit("future_updated_at")),
         )
     )
     quarantine_reason = (
