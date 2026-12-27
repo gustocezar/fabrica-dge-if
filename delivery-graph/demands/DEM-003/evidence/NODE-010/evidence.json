@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-010",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a3_a4_fx_age_and_orchestrator.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a3_a4_fx_age_and_orchestrator.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_r4_a3_a4_fx_age_and_orchestrator.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-27T14:25:18.936Z"
+    }
+  ]
+}

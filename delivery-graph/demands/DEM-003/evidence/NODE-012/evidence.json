@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-012",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a6_parity_counts_and_brl.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a6_parity_counts_and_brl.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_r4_a6_parity_counts_and_brl.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-27T14:25:28.964Z"
+    }
+  ]
+}

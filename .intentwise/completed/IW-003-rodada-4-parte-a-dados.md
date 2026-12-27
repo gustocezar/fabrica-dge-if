@@ -9,7 +9,7 @@ timestamp: 2026-12-26T23:55:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -107,7 +107,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -131,9 +131,11 @@ Required evidence: L2
 
 Planned verification: Teste PySpark dedicado com as 4 sabotagens reprovando no `dq_runner.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
+
+Evidence: tests/test_r4_a1_a2_dq_brl_and_completeness.py (EVD-001 em NODE-009): 4 sabotagens BRL/FX reprovam em PySpark.
 
 ### AC02 — DQ Gate verifica completude Bronze → Silver + Quarentena (A2)
 
@@ -145,9 +147,11 @@ Required evidence: L2
 
 Planned verification: Teste PySpark com 5 de 6 pedidos ausentes reprovando no `dq_runner.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
+
+Evidence: tests/test_r4_a1_a2_dq_brl_and_completeness.py (EVD-001 em NODE-009): 5 de 6 pedidos ausentes e order_id nulo validados.
 
 ### AC03 — Limite de idade de cotação FX no join da Gold (A3)
 
@@ -159,9 +163,11 @@ Required evidence: L2
 
 Planned verification: Teste PySpark com pedido em 30/11 e cotação em 02/01 reprovando conversão e gate.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
+
+Evidence: tests/test_r4_a3_a4_fx_age_and_orchestrator.py (EVD-001 em NODE-010): cotação de 332 dias gera BRL nulo e falha DQ Gate.
 
 ### AC04 — Câmbio encadeado antes do pipeline no `orders_medallion_orchestrator` (A4)
 
@@ -173,9 +179,11 @@ Required evidence: L1
 
 Planned verification: Teste estrutural do YAML do job verificando ordem e `depends_on` entre FX, SDP e DQ Gate.
 
-Observed evidence: NONE
+Observed evidence: L1
 
-Result: UNPROVEN
+Result: PASS
+
+Evidence: tests/test_r4_a3_a4_fx_age_and_orchestrator.py (EVD-001 em NODE-010): ensure_fx_reference_tables encadeada antes de run_orders_sdp.
 
 ### AC05 — Datas ISO estritas, bloqueio de futuro e mascaramento de e-mail em campos livres (A5)
 
@@ -187,9 +195,11 @@ Required evidence: L2
 
 Planned verification: Teste PySpark + Python cobrindo todas as 6 entradas da tabela A5.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
+
+Evidence: tests/test_r4_a5_input_dates_and_pii_masking.py (EVD-001 em NODE-011): datas ISO/futuro rejeitadas e e-mails mascarados em Spark e Python.
 
 ### AC06 — Paridade E2E conta só comparações efetivas e inclui as 4 medidas BRL (A6)
 
@@ -201,9 +211,11 @@ Required evidence: L2
 
 Planned verification: Teste unitário e execução de `bi-e2e-reconciliation.py` validando contagens separadas e presença das 4 medidas BRL.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
+
+Evidence: tests/test_r4_a6_parity_counts_and_brl.py (EVD-001 em NODE-012): 127 executadas (99 nativas + 28 BRL) e 16 puladas B3 em separado.
 
 ### AC07 — `alert_email` obrigatório no deploy sem `example.com` em `hml`/`prod` (A7)
 
@@ -215,6 +227,49 @@ Required evidence: L1
 
 Planned verification: Teste em `tests/test_r4_a6_a7_parity_counts_and_alert_email.py` reprovando `example.com` e vazio em `hml`/`prod` e aceitando override via variável/secret.
 
-Observed evidence: NONE
+Observed evidence: L1
 
-Result: UNPROVEN
+Result: PASS
+
+Evidence: tests/test_r4_a7_alert_email_enforcement.py (EVD-001 em NODE-013): alert_email obrigatório no deploy, example.com bloqueado em hml/prod.
+
+## Actual Change Surface
+
+- `src/databricks_factory/quality/dq_runner.py` (A1 BRL/FX + A2 completude Bronze → Silver/Quarentena)
+- `src/databricks_factory/pipelines/orders_sdp.py` (A3 idade máxima FX 7d + A5 datas ISO/futuro e mascaramento de e-mail)
+- `src/databricks_factory/transformations/orders_medallion.py` (A5 equivalência Python)
+- `resources/orders_quality_job.job.yml` (A4 encadeamento FX → SDP)
+- `scripts/bi-e2e-reconciliation.py`, `apps/factory_portal/public/index.html`, `README.md`, `docs/DATA-GOVERNANCE-CATALOG.md`, `docs/architecture/*.html` (A6 contagem honesta 127 executadas + 16 puladas B3 + 4 medidas BRL)
+- `databricks.yml`, `scripts/resolve-target-config.py`, `.github/workflows/ci-dge-if.yml` (A7 `alert_email` obrigatório no deploy sem `example.com` em `hml`/`prod`)
+- `tests/test_r4_a1_a2_dq_brl_and_completeness.py`, `tests/test_r4_a3_a4_fx_age_and_orchestrator.py`, `tests/test_r4_a5_input_dates_and_pii_masking.py`, `tests/test_r4_a6_parity_counts_and_brl.py`, `tests/test_r4_a7_alert_email_enforcement.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Todos os 7 itens da Parte A (`A1`–`A7`) foram registrados antes do código (`DEM-003` + `IW-003`), aprovados pelo usuário, implementados com TDD (RED → GREEN) na branch `fix/rodada-4-parte-a` e provados por evidências físicas `EVD-001` em `NODE-009..NODE-013`.
+
+### How It Works
+
+`dq_runner.py` valida BRL (`*_brl = native * fx_rate_to_brl`), taxa/data contra `bcb_ptax_daily_rates` e completude Bronze → Silver/Quarentena; `orders_sdp.py` aplica janela máxima de 7 dias no join *as-of* da Gold e bloqueia datas parciais/futuras e e-mails em campos livres (espelhado em `orders_medallion.py`); `orders_quality_job.job.yml` encadeia FX antes de SDP; `bi-e2e-reconciliation.py` separa `127` comparações executadas (`99` nativas + `28` BRL) de `16` puladas B3; `resolve-target-config.py` e `databricks.yml` exigem `alert_email` real em `hml`/`prod`.
+
+### Autonomous Decisions
+
+- Fixtures legadas de teste do DQ Gate (`test_item5`, `test_r2_a4`, `test_r3_a7`) foram atualizadas para manter consistência real Bronze → Silver/Quarentena e tabela FX sem enfraquecer nenhuma asserção.
+- Caminhos absolutos emitidos por `npx dge` em `delivery-graph/` foram sanitizados para preservar o gate de privacidade.
+
+### Drawbacks and Residual Risks
+
+- Execução ao vivo no workspace Databricks (`dev`, `hml`, `prod`) e CI remoto no GitHub Actions não foram executados nesta rodada (Regra 1: aguardando revisão e autorização explícita).
+- A prova da Genie (`docs/GENIE-PARITY-PROOF.json`) permanece intocada (Regra 5) e vence em `2027-01-02T13:11:24Z`.
+
+### Verification Summary
+
+- `NODE-009..NODE-013`: 5/5 verificados e encerrados via `npx --no-install dge evidence run`, `dge verify` e `dge done` (`13/13 done` no grafo).
+- Suíte local completa (`pytest -q`, `ruff`, `validate-factory-spec.py`, `ontology-engine.py validate`, `dge validate`, `test_privacy_sanitization.py`) executada e verde.
+
+## Knowledge Promotion
+
+- `F.col(...).rlike()` e `F.regexp_replace()` no PySpark recebem regex Java crua (`\.`), diferente de `F.expr("... RLIKE '...'")` que exige escape SQL (`\\\\.`).
+- Fixtures de teste do DQ Gate precisam manter completude real Bronze → Silver/Quarentena e tabela `bcb_ptax_daily_rates` para não mascarar regressões de A1/A2.
+- `npx --no-install dge` grava o caminho local absoluto em `delivery-graph/view/index.html`; sempre sanitizar antes de commitar (validado por `tests/test_privacy_sanitization.py`).
