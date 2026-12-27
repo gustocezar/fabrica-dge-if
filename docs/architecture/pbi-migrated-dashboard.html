@@ -69,8 +69,8 @@
       <h3>Mapa Auditável de Tradução: DAX (Power BI) → Databricks SQL / Metric View</h3>
       <table>
         <thead><tr><th>Medida Power BI</th><th>Tabela</th><th>Expressão DAX Original</th><th>Tradução Databricks SQL</th></tr></thead>
-        <tbody><tr><td><strong>Gross Revenue</strong></td><td><code>gold_orders_daily</code></td><td><code>COALESCE(SUM(gold_orders_daily[gross_revenue]), 0)</code></td><td><code class='sql'>COALESCE(SUM(gross_revenue), 0)</code></td></tr>
-<tr><td><strong>Net Revenue</strong></td><td><code>gold_orders_daily</code></td><td><code>COALESCE(SUM(gold_orders_daily[net_revenue]), 0)</code></td><td><code class='sql'>COALESCE(SUM(net_revenue), 0)</code></td></tr>
+        <tbody><tr><td><strong>Gross Revenue</strong></td><td><code>gold_orders_daily</code></td><td><code>IF(HASONEVALUE(gold_orders_daily[country_code]), COALESCE(SUM(gold_orders_daily[gross_revenue]), 0), BLANK())</code></td><td><code class='sql'>COALESCE(SUM(gross_revenue), 0)</code></td></tr>
+<tr><td><strong>Net Revenue</strong></td><td><code>gold_orders_daily</code></td><td><code>IF(HASONEVALUE(gold_orders_daily[country_code]), COALESCE(SUM(gold_orders_daily[net_revenue]), 0), BLANK())</code></td><td><code class='sql'>COALESCE(SUM(net_revenue), 0)</code></td></tr>
 <tr><td><strong>Completed Orders</strong></td><td><code>gold_orders_daily</code></td><td><code>COALESCE(SUM(gold_orders_daily[completed_orders]), 0)</code></td><td><code class='sql'>COALESCE(SUM(completed_orders), 0)</code></td></tr>
 <tr><td><strong>Average Ticket</strong></td><td><code>gold_orders_daily</code></td><td><code>DIVIDE([Net Revenue], [Completed Orders], 0)</code></td><td><code class='sql'>COALESCE(TRY_DIVIDE(MEASURE(net_revenue), MEASURE(completed_orders)), 0)</code></td></tr>
 <tr><td><strong>Net Margin %</strong></td><td><code>gold_orders_daily</code></td><td><code>DIVIDE([Net Revenue], [Gross Revenue], 0)</code></td><td><code class='sql'>COALESCE(TRY_DIVIDE(MEASURE(net_revenue), MEASURE(gross_revenue)), 0)</code></td></tr>
