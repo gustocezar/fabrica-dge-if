@@ -31,6 +31,7 @@ ALLOWED_STATUSES = ("COMPLETED", "REFUNDED", "CANCELLED")
 ALLOWED_CURRENCIES = ("BRL", "USD", "MXN")
 AUTO_CDC_KEYS = ["order_id"]
 AUTO_CDC_SEQUENCE_BY = "updated_at"
+DEFAULT_MAX_FX_AGE_DAYS = 7
 
 # Regras canônicas executadas diretamente no Spark SQL pelo pipeline
 SILVER_VALIDATION_RULES: dict[str, str] = {
@@ -205,15 +206,16 @@ def build_gold_daily_orders_revenue(silver_df: DataFrame) -> DataFrame:
 def build_gold_orders_daily(
     gold_daily_df: DataFrame,
     fx_daily_df: DataFrame | None = None,
+    max_fx_age_days: int = DEFAULT_MAX_FX_AGE_DAYS,
 ) -> DataFrame:
     """Projeta a tabela Gold executiva (`gold_orders_daily`) com câmbio histórico por data do pedido.
 
-    Regra A1 (taxa da data do pedido):
+    Regras A1 + A3 (taxa da data do pedido com idade máxima governada):
       - Para cada `(order_date, currency)`, seleciona a cotação com a maior `rate_date <= order_date`
-        (em fim de semana/feriado sem cotação, aplica automaticamente a última cotação anterior).
+        dentro da janela máxima `datediff(order_date, rate_date) <= max_fx_age_days` (padrão 7 dias).
       - Novas cotações futuras não alteram pedidos de datas anteriores.
-      - Se não houver cotação `<= order_date` para moeda estrangeira, `fx_rate_to_brl` e os valores em BRL
-        ficam `NULL` (nunca inventa taxa nem usa cotação futura).
+      - Se não houver cotação `<= order_date` dentro do limite de idade para moeda estrangeira,
+        `fx_rate_to_brl`, `fx_rate_date` e os valores em BRL ficam `NULL` e o DQ Gate reprova.
     """
     base = (
         gold_daily_df.withColumn("order_date", F.to_date(F.col("order_date")))
@@ -279,7 +281,8 @@ def build_gold_orders_daily(
     joined = base.alias("g").join(
         fx_clean.alias("fx"),
         (F.col("g.currency_code") == F.col("fx._fx_currency_code"))
-        & (F.col("fx._fx_rate_date") <= F.col("g.order_date")),
+        & (F.col("fx._fx_rate_date") <= F.col("g.order_date"))
+        & (F.datediff(F.col("g.order_date"), F.col("fx._fx_rate_date")) <= F.lit(int(max_fx_age_days))),
         how="left",
     )
 
