@@ -1,0 +1,17 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_r4_a1_a2_dq_brl_and_completeness.py"
+  ],
+  "exit_code": 0,
+  "stdout": ".......                                                                  [100%]\n7 passed in 15.84s\n",
+  "stderr": "",
+  "created_at": "2026-12-27T14:25:09.569Z",
+  "artifacts": []
+}
