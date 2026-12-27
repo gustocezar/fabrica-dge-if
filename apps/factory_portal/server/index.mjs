@@ -138,7 +138,7 @@ export function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleY
         netRevenue: Math.round(totalNetBrl * 100) / 100,
         discountAmount: Math.round((totalGrossBrl - totalNetBrl) * 100) / 100,
         completedOrders: totalOrders,
-        averageTicket: totalOrders ? Math.round((totalNetBrl / totalOrders) * 100) / 100 : 0,
+        averageTicket: totalOrders ? totalNetBrl / totalOrders : 0,
         netMarginPct: totalGrossBrl ? totalNetBrl / totalGrossBrl : 0,
       }
     : null;
