@@ -47,8 +47,20 @@ jobs:
       - name: L1 — Ruff Lint Check (src & tests)
         run: ruff check src tests
 
-      - name: L1 — Validate Delivery Graph
-        run: npx dge validate
+      - name: L1 — Validate Delivery Graph & Audit Physical Evidences (B3)
+        run: |
+          npx --no-install dge validate
+          python scripts/validate-dge-evidences.py --repo-root . --allow-legacy-demands DEM-001 DEM-002
+          python scripts/validate-dge-evidences.py --repo-root . --demands DEM-003 DEM-005 --rerun
+
+      - name: L1 — Factory Workflow Governance Gate (B2)
+        run: |
+          BASE_REF="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -n "$BASE_REF" ] && [ "$BASE_REF" != "0000000000000000000000000000000000000000" ]; then
+            python scripts/validate-factory-flow-gate.py --repo-root . --base-ref "$BASE_REF" --head-ref HEAD
+          else
+            python scripts/validate-factory-flow-gate.py --repo-root . --head-ref HEAD
+          fi
 
       - name: L1 — Validate Factory Spec Blueprint
         run: python scripts/validate-factory-spec.py
