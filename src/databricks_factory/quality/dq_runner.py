@@ -21,6 +21,13 @@ CURRENCY_TO_COUNTRY: dict[str, str] = {
     "MXN": "MX",
 }
 
+COUNTRY_TO_CURRENCY: dict[str, str] = {
+    "BR": "BRL",
+    "US": "USD",
+    "MX": "MXN",
+}
+DEFAULT_MAX_FX_AGE_DAYS = 7
+
 SAMPLE_BRONZE_BATCH: list[dict[str, Any]] = [
     {
         "order_id": "ORD-1001",
@@ -233,8 +240,12 @@ def _extract_stats_from_spark_dfs(
     gold_bi_df: Any,
     quarantine_df: Any,
     contract: dict[str, Any] | None = None,
+    fx_df: Any | None = None,
+    max_fx_age_days: int = DEFAULT_MAX_FX_AGE_DAYS,
+    tolerance: float = 0.01,
 ) -> dict[str, Any]:
     """Calcula todas as estatísticas de qualidade e contrato via agregações no Spark (zero coleta de linhas brutas)."""
+    from pyspark.sql import Window  # type: ignore
     from pyspark.sql import functions as F  # type: ignore
 
     schema_cfg = (contract or {}).get("schema") or {}
@@ -382,8 +393,120 @@ def _extract_stats_from_spark_dfs(
     non_finite_count = (
         _count_non_finite_spark(silver_df, ("gross_amount", "discount_amount", "net_amount"))
         + _count_non_finite_spark(gold_df, ("gross_revenue", "net_revenue"))
-        + _count_non_finite_spark(gold_bi_df, ("gross_revenue", "net_revenue", "gross_revenue_brl", "net_revenue_brl"))
+        + _count_non_finite_spark(
+            gold_bi_df, ("gross_revenue", "net_revenue", "fx_rate_to_brl", "gross_revenue_brl", "net_revenue_brl")
+        )
     )
+
+    # A2: Completude Bronze -> Silver ou Quarentena por order_id distinto + tratamento separado de order_id nulo/vazio
+    b_norm_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
+    s_norm_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
+    q_norm_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
+
+    bronze_non_empty_ids = bronze_df.select(b_norm_id.alias("order_id")).filter(F.length("order_id") > 0).distinct()
+    silver_non_empty_ids = silver_df.select(s_norm_id.alias("order_id")).filter(F.length("order_id") > 0).distinct()
+    quarantine_non_empty_ids = quarantine_df.select(q_norm_id.alias("order_id")).filter(F.length("order_id") > 0).distinct()
+    accounted_ids = silver_non_empty_ids.union(quarantine_non_empty_ids).distinct()
+    missing_bronze_order_ids_count = int(
+        bronze_non_empty_ids.join(accounted_ids, on="order_id", how="left_anti").count()
+    )
+
+    bronze_null_order_id_count = int(bronze_df.filter(F.length(b_norm_id) == 0).count())
+    quarantine_null_order_id_count = int(quarantine_df.filter(F.length(q_norm_id) == 0).count())
+    unaccounted_null_order_id_count = max(0, bronze_null_order_id_count - quarantine_null_order_id_count)
+
+    # A1: Conferência de valores em reais (*_brl = valor nativo * fx_rate_to_brl) e taxas/datas contra bcb_ptax_daily_rates
+    required_brl_cols = ("fx_rate_date", "fx_rate_to_brl", "gross_revenue_brl", "net_revenue_brl")
+    brl_mismatch_count = 0
+    fx_rate_mismatch_count = 0
+    if gold_bi_count > 0:
+        if not all(c in gold_bi_df.columns for c in required_brl_cols):
+            brl_mismatch_count = gold_bi_count
+            fx_rate_mismatch_count = gold_bi_count
+        else:
+            ccy_col = (
+                F.upper(F.trim(F.col("currency_code").cast("string")))
+                if "currency_code" in gold_bi_df.columns
+                else F.when(F.upper(F.trim(F.col("country_code").cast("string"))) == "BR", F.lit("BRL"))
+                .when(F.upper(F.trim(F.col("country_code").cast("string"))) == "US", F.lit("USD"))
+                .when(F.upper(F.trim(F.col("country_code").cast("string"))) == "MX", F.lit("MXN"))
+                .otherwise(F.upper(F.trim(F.col("country_code").cast("string"))))
+            )
+            bi_norm = gold_bi_df.select(
+                F.to_date(F.col("order_date")).alias("_od"),
+                ccy_col.alias("_ccy"),
+                F.col("gross_revenue").cast("double").alias("_gross"),
+                F.col("net_revenue").cast("double").alias("_net"),
+                F.to_date(F.col("fx_rate_date")).alias("_fx_date"),
+                F.col("fx_rate_to_brl").cast("double").alias("_fx_rate"),
+                F.col("gross_revenue_brl").cast("double").alias("_gross_brl"),
+                F.col("net_revenue_brl").cast("double").alias("_net_brl"),
+            )
+
+            brl_bad = bi_norm.filter(
+                F.col("_fx_rate").isNull()
+                | F.isnan(F.col("_fx_rate"))
+                | (F.col("_fx_rate") <= F.lit(0.0))
+                | F.col("_gross_brl").isNull()
+                | F.isnan(F.col("_gross_brl"))
+                | F.col("_net_brl").isNull()
+                | F.isnan(F.col("_net_brl"))
+                | (F.abs(F.round(F.col("_gross") * F.col("_fx_rate"), 2) - F.round(F.col("_gross_brl"), 2)) > F.lit(tolerance))
+                | (F.abs(F.round(F.col("_net") * F.col("_fx_rate"), 2) - F.round(F.col("_net_brl"), 2)) > F.lit(tolerance))
+            )
+            brl_mismatch_count = int(brl_bad.count())
+
+            brl_native_bad = bi_norm.filter(
+                (F.col("_ccy") == "BRL")
+                & (
+                    F.col("_fx_date").isNull()
+                    | F.col("_fx_rate").isNull()
+                    | F.isnan(F.col("_fx_rate"))
+                    | (F.abs(F.col("_fx_rate") - F.lit(1.0)) > F.lit(1e-6))
+                )
+            )
+            fx_rate_mismatch_count += int(brl_native_bad.count())
+
+            foreign_bi = bi_norm.filter(F.col("_ccy") != "BRL")
+            foreign_count = int(foreign_bi.count())
+            if foreign_count > 0:
+                if fx_df is None:
+                    fx_rate_mismatch_count += foreign_count
+                else:
+                    fx_clean = (
+                        fx_df.select(
+                            F.to_date(F.col("rate_date")).alias("_ref_date"),
+                            F.upper(F.trim(F.col("currency_code").cast("string"))).alias("_ref_ccy"),
+                            F.col("rate_to_brl").cast("double").alias("_ref_rate"),
+                        )
+                        .filter(
+                            F.col("_ref_date").isNotNull()
+                            & F.col("_ref_rate").isNotNull()
+                            & (~F.isnan(F.col("_ref_rate")))
+                            & (F.col("_ref_rate") > F.lit(0.0))
+                        )
+                    )
+                    joined_fx = foreign_bi.alias("b").join(
+                        fx_clean.alias("r"),
+                        (F.col("b._ccy") == F.col("r._ref_ccy"))
+                        & (F.col("r._ref_date") <= F.col("b._od"))
+                        & (F.datediff(F.col("b._od"), F.col("r._ref_date")) <= F.lit(max_fx_age_days)),
+                        how="left",
+                    )
+                    w_fx = Window.partitionBy("b._od", "b._ccy").orderBy(F.col("r._ref_date").desc_nulls_last())
+                    best_fx = joined_fx.withColumn("_rn", F.row_number().over(w_fx)).filter(F.col("_rn") == 1)
+                    foreign_bad = best_fx.filter(
+                        F.col("b._fx_date").isNull()
+                        | F.col("b._fx_rate").isNull()
+                        | F.isnan(F.col("b._fx_rate"))
+                        | F.col("r._ref_date").isNull()
+                        | F.col("r._ref_rate").isNull()
+                        | (F.col("b._fx_date") != F.col("r._ref_date"))
+                        | (F.abs(F.col("b._fx_rate") - F.col("r._ref_rate")) > F.lit(1e-6))
+                        | (F.datediff(F.col("b._od"), F.col("b._fx_date")) < F.lit(0))
+                        | (F.datediff(F.col("b._od"), F.col("b._fx_date")) > F.lit(max_fx_age_days))
+                    )
+                    fx_rate_mismatch_count += int(foreign_bad.count())
 
     return {
         "bronze_count": bronze_count,
@@ -396,6 +519,11 @@ def _extract_stats_from_spark_dfs(
         "gold_buckets": gold_buckets,
         "gold_bi_buckets": gold_bi_buckets,
         "non_finite_count": non_finite_count,
+        "missing_bronze_order_ids_count": missing_bronze_order_ids_count,
+        "bronze_null_order_id_count": bronze_null_order_id_count,
+        "unaccounted_null_order_id_count": unaccounted_null_order_id_count,
+        "brl_mismatch_count": brl_mismatch_count,
+        "fx_rate_mismatch_count": fx_rate_mismatch_count,
         "contract_violations": {
             "silver_pk_duplicates": silver_pk_dups,
             "gold_pk_duplicates": gold_pk_dups,
@@ -422,6 +550,9 @@ def _extract_stats_from_dict_tables(
     gold_bi_tbl: dict[str, Any],
     quarantine_tbl: dict[str, Any],
     contract: dict[str, Any] | None = None,
+    fx_tbl: dict[str, Any] | None = None,
+    max_fx_age_days: int = DEFAULT_MAX_FX_AGE_DAYS,
+    tolerance: float = 0.01,
 ) -> dict[str, Any]:
     schema_cfg = (contract or {}).get("schema") or {}
     silver_cfg = schema_cfg.get("silver") or {}
@@ -524,8 +655,95 @@ def _extract_stats_from_dict_tables(
     non_finite_count = (
         _count_non_finite_rows(silver_rows, ("gross_amount", "discount_amount", "net_amount"))
         + _count_non_finite_rows(gold_rows, ("gross_revenue", "net_revenue"))
-        + _count_non_finite_rows(gold_bi_rows, ("gross_revenue", "net_revenue", "gross_revenue_brl", "net_revenue_brl"))
+        + _count_non_finite_rows(
+            gold_bi_rows, ("gross_revenue", "net_revenue", "fx_rate_to_brl", "gross_revenue_brl", "net_revenue_brl")
+        )
     )
+
+    # A2: Completude Bronze -> Silver ou Quarentena (dict mode)
+    bronze_non_empty_ids = {str(r.get("order_id") or "").strip() for r in bronze_rows if str(r.get("order_id") or "").strip()}
+    accounted_ids = {str(r.get("order_id") or "").strip() for r in silver_rows if str(r.get("order_id") or "").strip()} | {
+        str(r.get("order_id") or "").strip() for r in quarantine_rows if str(r.get("order_id") or "").strip()
+    }
+    missing_bronze_order_ids_count = len(bronze_non_empty_ids - accounted_ids)
+    bronze_null_order_id_count = sum(1 for r in bronze_rows if not str(r.get("order_id") or "").strip())
+    quarantine_null_order_id_count = sum(1 for r in quarantine_rows if not str(r.get("order_id") or "").strip())
+    unaccounted_null_order_id_count = max(0, bronze_null_order_id_count - quarantine_null_order_id_count)
+
+    # A1: Conferência BRL + taxas/datas contra bcb_ptax_daily_rates (dict mode)
+    from datetime import date as _date
+
+    fx_rows = (fx_tbl or {}).get("rows") or []
+    fx_index: dict[str, list[tuple[_date, float]]] = defaultdict(list)
+    for fr in fx_rows:
+        rd_raw = str(fr.get("rate_date") or "")[:10]
+        ccy_raw = str(fr.get("currency_code") or "").strip().upper()
+        try:
+            rd = _date.fromisoformat(rd_raw)
+            rt = float(fr.get("rate_to_brl"))
+        except (TypeError, ValueError):
+            continue
+        if ccy_raw and math.isfinite(rt) and rt > 0:
+            fx_index[ccy_raw].append((rd, rt))
+    for rates_list in fx_index.values():
+        rates_list.sort(key=lambda item: item[0], reverse=True)
+
+    brl_mismatch_count = 0
+    fx_rate_mismatch_count = 0
+    for br in gold_bi_rows:
+        od_raw = str(br.get("order_date") or "")[:10]
+        ccy = str(br.get("currency_code") or "").strip().upper() or COUNTRY_TO_CURRENCY.get(
+            str(br.get("country_code") or "").strip().upper(), str(br.get("country_code") or "").strip().upper()
+        )
+        fx_date_raw = str(br.get("fx_rate_date") or "")[:10] if br.get("fx_rate_date") is not None else ""
+        try:
+            fx_rate = float(br["fx_rate_to_brl"]) if br.get("fx_rate_to_brl") is not None else None
+            gross_v = float(br.get("gross_revenue") or 0.0)
+            net_v = float(br.get("net_revenue") or 0.0)
+            gross_brl = float(br["gross_revenue_brl"]) if br.get("gross_revenue_brl") is not None else None
+            net_brl = float(br["net_revenue_brl"]) if br.get("net_revenue_brl") is not None else None
+        except (TypeError, ValueError):
+            brl_mismatch_count += 1
+            fx_rate_mismatch_count += 1
+            continue
+
+        if (
+            fx_rate is None
+            or not math.isfinite(fx_rate)
+            or fx_rate <= 0
+            or gross_brl is None
+            or not math.isfinite(gross_brl)
+            or net_brl is None
+            or not math.isfinite(net_brl)
+            or abs(round(gross_v * fx_rate, 2) - round(gross_brl, 2)) > tolerance
+            or abs(round(net_v * fx_rate, 2) - round(net_brl, 2)) > tolerance
+        ):
+            brl_mismatch_count += 1
+
+        if ccy == "BRL":
+            if not fx_date_raw or fx_rate is None or abs(fx_rate - 1.0) > 1e-6:
+                fx_rate_mismatch_count += 1
+        else:
+            try:
+                od = _date.fromisoformat(od_raw)
+                fxd = _date.fromisoformat(fx_date_raw) if fx_date_raw else None
+            except ValueError:
+                fx_rate_mismatch_count += 1
+                continue
+            expected_pair = next(
+                ((d, r) for d, r in fx_index.get(ccy, []) if d <= od and (od - d).days <= max_fx_age_days),
+                None,
+            )
+            if (
+                fxd is None
+                or fx_rate is None
+                or expected_pair is None
+                or fxd != expected_pair[0]
+                or abs(fx_rate - expected_pair[1]) > 1e-6
+                or (od - fxd).days < 0
+                or (od - fxd).days > max_fx_age_days
+            ):
+                fx_rate_mismatch_count += 1
 
     return {
         "bronze_count": len(bronze_rows),
@@ -538,6 +756,11 @@ def _extract_stats_from_dict_tables(
         "gold_buckets": dict(gold_buckets),
         "gold_bi_buckets": dict(gold_bi_buckets),
         "non_finite_count": non_finite_count,
+        "missing_bronze_order_ids_count": missing_bronze_order_ids_count,
+        "bronze_null_order_id_count": bronze_null_order_id_count,
+        "unaccounted_null_order_id_count": unaccounted_null_order_id_count,
+        "brl_mismatch_count": brl_mismatch_count,
+        "fx_rate_mismatch_count": fx_rate_mismatch_count,
         "contract_violations": {
             "silver_pk_duplicates": silver_pk_dups,
             "gold_pk_duplicates": gold_pk_dups,
@@ -588,8 +811,15 @@ def evaluate_tables_contract(
     gold_fqn = f"{catalog}.{schema}.{layers['gold']}"
     gold_bi_fqn = f"{catalog}.{schema}.{layers.get('gold_bi', 'gold_orders_daily')}"
     quarantine_fqn = f"{catalog}.{schema}.{layers.get('quarantine', 'silver_orders_quarantine')}"
+    fx_fqn = f"{catalog}.reference_fx.bcb_ptax_daily_rates"
+    tolerance = float(contract["quality_thresholds"]["reconciliation_tolerance"])
+    max_fx_age_days = int(contract.get("quality_thresholds", {}).get("max_fx_age_days", DEFAULT_MAX_FX_AGE_DAYS))
 
     if table_loader is not None:
+        try:
+            fx_tbl = table_loader(fx_fqn)
+        except (KeyError, AssertionError):
+            fx_tbl = None
         stats = _extract_stats_from_dict_tables(
             table_loader(bronze_fqn),
             table_loader(silver_fqn),
@@ -597,9 +827,16 @@ def evaluate_tables_contract(
             table_loader(gold_bi_fqn),
             table_loader(quarantine_fqn),
             contract=contract,
+            fx_tbl=fx_tbl,
+            max_fx_age_days=max_fx_age_days,
+            tolerance=tolerance,
         )
     else:
         spark_loader = df_loader or _spark_df_loader
+        try:
+            fx_df = spark_loader(fx_fqn)
+        except (KeyError, AssertionError):
+            fx_df = None
         stats = _extract_stats_from_spark_dfs(
             spark_loader(bronze_fqn),
             spark_loader(silver_fqn),
@@ -607,13 +844,15 @@ def evaluate_tables_contract(
             spark_loader(gold_bi_fqn),
             spark_loader(quarantine_fqn),
             contract=contract,
+            fx_df=fx_df,
+            max_fx_age_days=max_fx_age_days,
+            tolerance=tolerance,
         )
 
     bronze_count = stats["bronze_count"]
     quarantine_count = stats["quarantine_count"]
     quarantine_ratio = (quarantine_count / bronze_count) if bronze_count > 0 else (1.0 if quarantine_count > 0 else 0.0)
     max_q = float(contract["quality_thresholds"]["max_quarantine_ratio"])
-    tolerance = float(contract["quality_thresholds"]["reconciliation_tolerance"])
 
     # Conciliação completa das 3 medidas (order_count, gross_revenue, net_revenue) por (order_date, currency)
     silver_gold_ok, silver_gold_mismatches = _reconcile_measure_buckets(
@@ -675,10 +914,18 @@ def evaluate_tables_contract(
     )
 
     cv = stats.get("contract_violations") or {}
+    missing_bronze_order_ids_count = int(stats.get("missing_bronze_order_ids_count", 0))
+    unaccounted_null_order_id_count = int(stats.get("unaccounted_null_order_id_count", 0))
+    brl_mismatch_count = int(stats.get("brl_mismatch_count", 0))
+    fx_rate_mismatch_count = int(stats.get("fx_rate_mismatch_count", 0))
+
     checks = {
         "quarantine_within_threshold": quarantine_ratio <= max_q,
+        "bronze_orders_accounted": missing_bronze_order_ids_count == 0 and unaccounted_null_order_id_count == 0,
         "silver_to_gold_reconciled": silver_gold_ok,
         "gold_bi_reconciled": gold_bi_ok,
+        "gold_bi_brl_reconciled": brl_mismatch_count == 0,
+        "gold_bi_fx_rates_verified": fx_rate_mismatch_count == 0,
         "silver_primary_key_unique": int(cv.get("silver_pk_duplicates", 0)) == 0,
         "gold_primary_key_unique": (
             int(cv.get("gold_pk_duplicates", 0)) == 0 and int(cv.get("gold_bi_pk_duplicates", 0)) == 0
@@ -703,6 +950,7 @@ def evaluate_tables_contract(
             "quarantine": quarantine_fqn,
             "gold": gold_fqn,
             "gold_bi": gold_bi_fqn,
+            "fx_daily": fx_fqn,
         },
         "passed": all(checks.values()),
         "checks": checks,
@@ -717,6 +965,11 @@ def evaluate_tables_contract(
             "silver_valid_rows": stats["silver_count"],
             "quarantined_rows": quarantine_count,
             "quarantine_ratio": round(quarantine_ratio, 6),
+            "missing_bronze_order_ids_count": missing_bronze_order_ids_count,
+            "bronze_null_order_id_count": int(stats.get("bronze_null_order_id_count", 0)),
+            "unaccounted_null_order_id_count": unaccounted_null_order_id_count,
+            "brl_mismatch_count": brl_mismatch_count,
+            "fx_rate_mismatch_count": fx_rate_mismatch_count,
             "gold_rows": stats["gold_count"],
             "gold_bi_rows": stats["gold_bi_count"],
             "silver_completed_net": silver_completed_net,
