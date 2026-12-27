@@ -9,7 +9,7 @@ timestamp: 2026-12-26T23:55:00Z
 
 # Intentwise Delivery Contract
 
-Status: DRAFT
+Status: APPROVED
 
 ## Intent
 
