@@ -1438,7 +1438,7 @@ print(r.stdout)
       } catch {}
       const qBranch = shellQuote(branch);
       const qTitle = shellQuote(title);
-      const qBody = shellQuote('Gerado via Portal da Fábrica Agêntica (v4.4.0)');
+      const qBody = shellQuote('Gerado via Portal da Fábrica Agêntica (v5.2.0)');
       return sendJson(res, 200, {
         ok: true,
         mode: 'safe-pr-proposal',

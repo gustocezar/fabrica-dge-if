@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v4.4.0 Enterprise)</title>
+  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v5.2.0)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -255,7 +255,7 @@
 <body>
   <aside>
     <div class="brand">
-      <div class="brand-eyebrow">Plataforma Dual • v4.4 Enterprise</div>
+      <div class="brand-eyebrow">Plataforma Dual • v5.2.0</div>
       <h1 id="brandTitle">Fábrica Agêntica</h1>
       <span class="runtime-pill"><span class="dot"></span><span id="runtimeText">Carregando...</span></span>
     </div>
@@ -1813,17 +1813,18 @@
         let parsed = null;
         try { parsed = JSON.parse(out.stdout); } catch {}
         if (out.ok) {
-          const cmp = parsed?.comparisons_count ?? parsed?.total_comparisons ?? 103;
+          const cmp = parsed?.comparisons_count ?? parsed?.total_comparisons ?? parsed?.local_comparisons_count ?? null;
+          const cmpLabel = cmp === null ? 'N/D' : `${cmp}/${cmp}`;
           const diff = parsed?.max_diff_pct ?? 0;
           const kpis = document.getElementById('reconcileKpis');
           kpis.style.display = 'grid';
           kpis.innerHTML = `
-            <div class="kpi-tile"><div class="lbl">Comparações</div><div class="val">${cmp}/${cmp}</div><div class="sub">100% aprovadas</div></div>
+            <div class="kpi-tile"><div class="lbl">Comparações</div><div class="val">${cmpLabel}</div><div class="sub">Local 4-way</div></div>
             <div class="kpi-tile"><div class="lbl">Diferença Máxima</div><div class="val" style="color:var(--green)">${Number(diff).toFixed(2)}%</div><div class="sub">Paridade exata</div></div>
             <div class="kpi-tile"><div class="lbl">Origens Validadas</div><div class="val">4 Pontas</div><div class="sub">PBI • UC • React • HTML</div></div>
             <div class="kpi-tile"><div class="lbl">Tempo</div><div class="val">${(out.durationMs/1000).toFixed(1)}s</div><div class="sub">Prova autônoma</div></div>
           `;
-          showBanner('reconcileBanner', 'ok', `✅ <strong>Prova aprovada!</strong> ${cmp} comparações entre Power BI, Databricks UC, React e HTML com <strong>0,00%</strong> de divergência.`);
+          showBanner('reconcileBanner', 'ok', `✅ <strong>Prova aprovada!</strong> ${cmp === null ? 'Comparações concluídas' : `${cmp} comparações`} entre Power BI, Databricks UC, React e HTML com <strong>0,00%</strong> de divergência.`);
           markDone('pbi-4');
         } else {
           showBanner('reconcileBanner', 'err', '❌ Divergência encontrada. Abra o relatório técnico.');

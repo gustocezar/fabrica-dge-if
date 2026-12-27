@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -35,5 +36,8 @@ def test_weekly_workflow_runs_within_7d_genie_ttl_and_checks_freshness():
 
 def test_readme_reflects_v5_1_factual_status():
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "v5.1.0" in readme, "README.md deve refletir release v5.1.0"
+    versions = [tuple(int(x) for x in m) for m in re.findall(r"\bv(\d+)\.(\d+)\.(\d+)\b", readme)]
+    assert any(v >= (5, 1, 0) for v in versions), (
+        f"README.md deve refletir release >= v5.1.0 (encontradas: {versions})"
+    )
     assert "40/40 Pytest" not in readme, "README.md não deve manter contagem desatualizada '40/40 Pytest'"
