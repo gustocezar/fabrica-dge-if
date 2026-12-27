@@ -22,10 +22,11 @@ def _make_fake_tables(
     hours_old: float = 1.0,
 ):
     ingested_ts = (datetime.now(UTC) - timedelta(hours=hours_old)).isoformat()
-    bronze = [
-        {"order_id": f"ORD-{i}", "_ingested_at": ingested_ts}
-        for i in range(1, 21)
-    ]
+    bronze = (
+        [{"order_id": f"ORD-{i}", "_ingested_at": ingested_ts} for i in range(1, 4)]
+        + [{"order_id": "ORD-1", "_ingested_at": ingested_ts} for _ in range(17 - quarantine_count)]
+        + [{"order_id": f"BAD-{i}", "_ingested_at": ingested_ts} for i in range(quarantine_count)]
+    )
     silver_cols = ["order_id", "customer_id", "customer_email_hash", "order_date", "updated_at", "currency", "status", "gross_amount", "discount_amount", "net_amount"]
     if silver_has_pii:
         silver_cols.append("customer_email")
@@ -38,7 +39,19 @@ def _make_fake_tables(
         {"order_date": "2026-12-20", "currency": "BRL", "order_count": 2, "gross_revenue": 350.0, "net_revenue": gold_net},
     ]
     gold_bi = [
-        {"order_date": "2026-12-20", "country_code": "BR", "completed_orders": 2, "gross_revenue": 350.0, "net_revenue": gold_net},
+        {
+            "order_date": "2026-12-20",
+            "country_code": "BR",
+            "currency_code": "BRL",
+            "completed_orders": 2,
+            "gross_revenue": 350.0,
+            "net_revenue": gold_net,
+            "fx_rate_date": "2026-12-20",
+            "fx_rate_to_brl": 1.0,
+            "fx_source": "NATIVE_BRL",
+            "gross_revenue_brl": 350.0,
+            "net_revenue_brl": gold_net,
+        },
     ]
     quarantine = [{"order_id": f"BAD-{i}", "_quarantine_reason": "invalid_status:BAD"} for i in range(quarantine_count)]
 
@@ -46,8 +59,12 @@ def _make_fake_tables(
         "prod_cat.prod_sch.bronze_orders_raw": {"columns": ["order_id", "_ingested_at"], "rows": bronze},
         "prod_cat.prod_sch.silver_orders_clean": {"columns": silver_cols, "rows": silver},
         "prod_cat.prod_sch.gold_daily_orders_revenue": {"columns": ["order_date", "currency", "order_count", "gross_revenue", "net_revenue"], "rows": gold},
-        "prod_cat.prod_sch.gold_orders_daily": {"columns": ["order_date", "country_code", "completed_orders", "gross_revenue", "net_revenue"], "rows": gold_bi},
+        "prod_cat.prod_sch.gold_orders_daily": {
+            "columns": ["order_date", "country_code", "currency_code", "completed_orders", "gross_revenue", "net_revenue", "fx_rate_date", "fx_rate_to_brl", "fx_source", "gross_revenue_brl", "net_revenue_brl"],
+            "rows": gold_bi,
+        },
         "prod_cat.prod_sch.silver_orders_quarantine": {"columns": ["order_id", "_quarantine_reason"], "rows": quarantine},
+        "prod_cat.reference_fx.bcb_ptax_daily_rates": {"columns": ["rate_date", "currency_code", "rate_to_brl", "source_name"], "rows": []},
     }
 
     def _loader(fqn: str):

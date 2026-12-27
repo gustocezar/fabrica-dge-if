@@ -57,7 +57,8 @@ def _make_spark_loader(
 ):
     upd = silver_updated_at or ingested_ts
     bronze_df = spark.createDataFrame(
-        [(f"ORD-{i}", ingested_ts) for i in range(1, 21)],
+        [("ORD-1", ingested_ts), ("ORD-2", ingested_ts), ("ORD-3", ingested_ts), ("BAD-1", ingested_ts)]
+        + [("ORD-1", ingested_ts) for _ in range(16)],
         ["order_id", "_ingested_at"],
     )
     silver_df = spark.createDataFrame(
@@ -79,14 +80,30 @@ def _make_spark_loader(
     )
     gold_bi_df = spark.createDataFrame(
         [
-            ("2026-12-20", "BR", 1, 220.0, gold_bi_br_net),
-            ("2026-12-20", "US", 1, 110.0, 100.0),
+            ("2026-12-20", "BR", "BRL", 1, 220.0, gold_bi_br_net, "2026-12-20", 1.0, "NATIVE_BRL", 220.0, gold_bi_br_net),
+            ("2026-12-20", "US", "USD", 1, 110.0, 100.0, "2026-12-18", 5.5, "BCB_PTAX_OLINDA", 605.0, 550.0),
         ],
-        ["order_date", "country_code", "completed_orders", "gross_revenue", "net_revenue"],
+        [
+            "order_date",
+            "country_code",
+            "currency_code",
+            "completed_orders",
+            "gross_revenue",
+            "net_revenue",
+            "fx_rate_date",
+            "fx_rate_to_brl",
+            "fx_source",
+            "gross_revenue_brl",
+            "net_revenue_brl",
+        ],
     )
     quarantine_df = spark.createDataFrame(
         [("BAD-1", "invalid_status:BAD")],
         ["order_id", "_quarantine_reason"],
+    )
+    fx_df = spark.createDataFrame(
+        [("2026-12-18", "USD", 5.5, "BCB_PTAX_OLINDA")],
+        ["rate_date", "currency_code", "rate_to_brl", "source_name"],
     )
 
     dfs = {
@@ -95,6 +112,7 @@ def _make_spark_loader(
         "cat.sch.gold_daily_orders_revenue": gold_df,
         "cat.sch.gold_orders_daily": gold_bi_df,
         "cat.sch.silver_orders_quarantine": quarantine_df,
+        "cat.reference_fx.bcb_ptax_daily_rates": fx_df,
     }
 
     def _df_loader(fqn: str):
