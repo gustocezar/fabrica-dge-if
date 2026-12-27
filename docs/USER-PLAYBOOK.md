@@ -1,4 +1,4 @@
-# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v4.4.0 Enterprise`)
+# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.2.0`)
 
 Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) opera a plataforma no dia a dia.
 
@@ -91,5 +91,5 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 | Monitorar Cron Semanal, FinOps Budget e Drift de BI | I | C | **R / A** |
 
 - **Nunca commite `.pbit` ou `.pbix` privados** — use sempre o modo em memória do Estúdio Power BI.
-- **Em Databricks Apps**, `FACTORY_STATE_DIR` aponta para um **Unity Catalog Volume** (`/Volumes/main/orders_medallion_dev/raw_landing/factory_state`) sincronizado automaticamente via **Databricks Files API** (`uc_securable: VOLUME` / `WRITE_VOLUME`), garantindo persistência durável e hidratação automática de notas e backlog após restarts do container.
+- **Em Databricks Apps**, `FACTORY_STATE_DIR` aponta para um **Unity Catalog Volume exclusivo** (`/Volumes/main/orders_medallion_<target>/portal_state`) sincronizado automaticamente via **Databricks Files API** (`uc_securable: VOLUME` / `WRITE_VOLUME`), separado de `raw_landing` e garantindo persistência durável após restarts do container.
 - **Mantenha a Ontologia como fonte única de verdade** — novos indicadores entram primeiro em `ontology/orders_ontology.yaml` e na Unity Catalog Metric View, propagando para Power BI, React, HTML e Genie.
