@@ -4,12 +4,12 @@ schema: intentwise/v0.4
 title: DEM-005 Rodada 4 Parte B — Fluxo da Intenção à Entrega, Gates de Fluxo, Evidências, Status Semanal, Portal Cloud e Apresentações
 description: Enforce end-to-end factory workflow harmony (B1–B6): retroactive ledger for Rodadas 1-3, CI flow gate, DGE evidence command verifier, dynamic weekly status, Databricks App portal path/capability hardening, and v5.3.0 presentation alignment.
 tags: [intentwise, delivery, governance, ci, dge, portal, weekly-status, rodada-4]
-timestamp: 2026-12-27T14:40:00Z
+timestamp: 2026-12-27T14:55:00Z
 ---
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -23,8 +23,8 @@ O CI bloqueia mudanças de código sem demanda/tarefa ou com evidência vazia (`
 
 ```text
 docs/raw_notes/DEM-004-rodada-4-parte-b-fluxo-governanca.md
-  -> .intentwise/ready/IW-004-rodada-4-parte-b-fluxo.md
-  -> delivery-graph DEM-004 (retroativo R1-R3) + DEM-005 (REQ-015..REQ-020, NODE-014..NODE-019)
+  -> .intentwise/completed/IW-004-rodada-4-parte-b-fluxo.md
+  -> delivery-graph DEM-004 (retroativo R1-R3) + DEM-005 (REQ-015..REQ-020, NODE-014..NODE-018 done)
   -> scripts/validate-factory-flow-gate.py + scripts/validate-dge-evidences.py
   -> scripts/generate-weekly-status.py + Portal cloud hardening + decks v5.3.0
 ```
@@ -47,7 +47,7 @@ docs/raw_notes/DEM-004-rodada-4-parte-b-fluxo-governanca.md
 
 ## Success Scenario
 
-Todos os 6 itens (`B1`–`B6`) possuem testes RED → GREEN provados localmente, evidências `EVD-001` reais em `NODE-014..NODE-019` verificadas pelo próprio `validate-dge-evidences.py`, e zero regressões na suíte completa.
+Todos os 6 itens (`B1`–`B6`) possuem testes RED → GREEN provados localmente, evidências `EVD-001` reais em `NODE-014..NODE-018` verificadas e reexecutadas pelo próprio `validate-dge-evidences.py`, e zero regressões na suíte completa.
 
 ## Consequential Decisions
 
@@ -90,7 +90,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -113,9 +113,11 @@ Required evidence: L1
 
 Planned verification: `tests/test_r4_b1_b2_retroactive_and_flow_gate.py`.
 
-Observed evidence: NONE
+Observed evidence: L1
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-005/evidence/NODE-014/EVD-001.json` (4 passed em `tests/test_r4_b1_b2_retroactive_and_flow_gate.py`).
+
+Result: PASS
 
 ### AC02 — CI exige demanda/tarefa aprovada ou `FLOW-WAIVER:` (B2)
 
@@ -127,9 +129,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r4_b1_b2_retroactive_and_flow_gate.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-005/evidence/NODE-014/EVD-001.json` (4 passed).
+
+Result: PASS
 
 ### AC03 — Verificador de evidências bloqueia `echo ok` e reexecuta provas no CI (B3)
 
@@ -141,9 +145,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r4_b3_dge_evidence_integrity.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-005/evidence/NODE-015/EVD-001.json` (3 passed) + reexecução completa via `scripts/validate-dge-evidences.py --demands DEM-003 DEM-005 --rerun`.
+
+Result: PASS
 
 ### AC04 — Status semanal lê `tasks/_state.yaml` no EDD, calcula marco dinâmico e lista commits sem demanda (B4)
 
@@ -155,9 +161,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r4_b4_weekly_status_reality.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-005/evidence/NODE-016/EVD-001.json` (2 passed) + `docs/reports/weekly/2026-W52/` regenerado.
+
+Result: PASS
 
 ### AC05 — Portal seguro no Databricks App (`FACTORY_STATE_DIR`, `npx --no-install`, capacidades cloud, PR real) (B5)
 
@@ -169,9 +177,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r4_b5_portal_cloud_paths_and_pr.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-005/evidence/NODE-017/EVD-001.json` (4 passed) + 23 testes de Portal/Intake verdes.
+
+Result: PASS
 
 ### AC06 — Apresentações, `spec_version: 5.3.0` e transparência de capacidades EDD (B6)
 
@@ -183,6 +193,45 @@ Required evidence: L1
 
 Planned verification: `tests/test_r4_b6_presentations_and_versioning.py`.
 
-Observed evidence: NONE
+Observed evidence: L1
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-005/evidence/NODE-018/EVD-001.json` (3 passed) + `validate-factory-spec.py` (`spec_version: 5.3.0`).
+
+Result: PASS
+
+## Actual Change Surface
+
+- `docs/RETROACTIVE-WORK-LEDGER.md`
+- `scripts/validate-factory-flow-gate.py` e `scripts/validate-dge-evidences.py`
+- `.github/workflows/ci-dge-if.yml`
+- `scripts/generate-weekly-status.py` e `docs/reports/weekly/`
+- `scripts/intake-inventory.py`, `apps/factory_portal/server/index.mjs`, `apps/factory_portal/public/index.html`
+- `docs/spec/factory-blueprint.yaml`, `README.md`, `docs/USER-PLAYBOOK.md`, `docs/RELEASE-v5.0-AUDIT.md`, `docs/architecture/01-*.html`, `03-*.html`
+- `tests/test_r4_b1_b2_retroactive_and_flow_gate.py`, `tests/test_r4_b3_dge_evidence_integrity.py`, `tests/test_r4_b4_weekly_status_reality.py`, `tests/test_r4_b5_portal_cloud_paths_and_pr.py`, `tests/test_r4_b6_presentations_and_versioning.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Fechamos todos os 6 itens de governança e fluxo (B1–B6) em TDD estrito (RED → GREEN), garantindo que o próprio fluxo DGE-IF e EDD seja exigido e reexecutado no CI.
+
+### How It Works
+
+`validate-factory-flow-gate.py` audita commits em caminhos protegidos exigindo `DEM-###` aprovado, `T-*` selada ou `FLOW-WAIVER:`; `validate-dge-evidences.py` impede provas vazias (`echo ok`) e reexecuta comandos das evidências no CI; `generate-weekly-status.py` suporta DGE e EDD com marco dinâmico e auditoria de commits sem ID; o Portal expõe `capabilities` cloud, varre `FACTORY_STATE_DIR` e monta PR com arquivos reais alterados.
+
+### Autonomous Decisions
+
+Mantivemos a tag `v5.2.0` intacta (avançando `spec_version` para `5.3.0` sem criar nova tag até autorização) e mantivemos `docs/GENIE-PARITY-PROOF.json` 100% inalterado.
+
+### Drawbacks and Residual Risks
+
+Execução remota no GitHub Actions/Azure Pipelines, deploy no Databricks Apps e aceite independente no EDD permanecem como `não verificado` até autorização explícita do usuário.
+
+### Verification Summary
+
+18/18 nós `done` no `delivery-graph/graph.json`, `validate-dge-evidences.py --demands DEM-003 DEM-005 --rerun` verde, `validate-factory-spec.py` (`5.3.0`) verde e suíte completa `pytest` verde na branch `fix/rodada-4-parte-a`.
+
+## Knowledge Promotion
+
+- Sempre rodar `validate-dge-evidences.py --rerun` em novas demandas DGE-IF para garantir que evidências gravadas não sejam comandos triviais.
+- Sempre sincronizar `../apresentacoes/` ao atualizar `docs/architecture/` e nunca mover tags já publicadas.

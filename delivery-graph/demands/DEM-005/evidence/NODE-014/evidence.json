@@ -1,0 +1,19 @@
+{
+  "node_id": "NODE-014",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "bash -lc PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b1_b2_retroactive_and_flow_gate.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b1_b2_retroactive_and_flow_gate.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "bash",
+        "-lc",
+        "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b1_b2_retroactive_and_flow_gate.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-27T14:52:02.422Z"
+    }
+  ]
+}

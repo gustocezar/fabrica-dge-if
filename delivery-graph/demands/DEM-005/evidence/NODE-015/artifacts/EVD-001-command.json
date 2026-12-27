@@ -1,0 +1,13 @@
+{
+  "kind": "command",
+  "command": [
+    "bash",
+    "-lc",
+    "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b3_dge_evidence_integrity.py"
+  ],
+  "exit_code": 0,
+  "stdout": "...                                                                      [100%]\n3 passed in 0.16s\n",
+  "stderr": "",
+  "created_at": "2026-12-27T14:52:03.266Z",
+  "artifacts": []
+}

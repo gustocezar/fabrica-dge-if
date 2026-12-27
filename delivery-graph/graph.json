@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-27T14:36:09.198Z",
-    "rev": 76
+    "updated_at": "2026-12-27T14:52:05.986Z",
+    "rev": 86
   },
   "demands": [
     {
@@ -683,7 +683,7 @@
         "REQ-016"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b1_b2_retroactive_and_flow_gate.py"
@@ -704,7 +704,7 @@
         "REQ-017"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b3_dge_evidence_integrity.py"
@@ -725,7 +725,7 @@
         "REQ-018"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b4_weekly_status_reality.py"
@@ -746,7 +746,7 @@
         "REQ-019"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b5_portal_cloud_paths_and_pr.py"
@@ -767,7 +767,7 @@
         "REQ-020"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b6_presentations_and_versioning.py"
