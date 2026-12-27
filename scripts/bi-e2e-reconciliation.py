@@ -118,13 +118,34 @@ def sync_metrics_from_pbip(repo_root: Path, pbip_rel: str = "bi/orders_executive
     }
 
 
-def _eval_uc_measure(name: str, uc_measures: dict[str, dict[str, Any]], rows: list[dict[str, Any]], _stack: set[str] | None = None) -> float:
+def _eval_uc_measure(
+    name: str,
+    uc_measures: dict[str, dict[str, Any]],
+    rows: list[dict[str, Any]],
+    _stack: set[str] | None = None,
+) -> float | None:
     stack = set(_stack or set())
     if name in stack:
         raise ValueError(f"Ciclo em Metric View: {name}")
     stack.add(name)
     mdef = uc_measures[name]
     expr = str(mdef["expr"]).strip()
+
+    # Suporte direto às expressões CASE WHEN ... SUM(source.<col> * dim_fx_ptax.rate_to_brl) das medidas em BRL
+    m_brl_case = re.fullmatch(
+        r"CASE\s+WHEN\s+COUNT\(\*\)\s*=\s*0\s+THEN\s+0\s+"
+        r"WHEN\s+COUNT\(dim_fx_ptax\.rate_to_brl\)\s*<\s*COUNT\(\*\)\s+THEN\s+NULL\s+"
+        r"ELSE\s+SUM\(\s*(?:source\.)?([A-Za-z0-9_]+)\s*\*\s*dim_fx_ptax\.rate_to_brl\s*\)\s+END",
+        expr,
+        flags=re.IGNORECASE,
+    )
+    if m_brl_case:
+        col = m_brl_case.group(1)
+        if not rows:
+            return 0.0
+        if any(r.get("rate_to_brl") is None for r in rows):
+            return None
+        return round(sum(float(r.get(col, 0.0)) * float(r["rate_to_brl"]) for r in rows), 6)
 
     if mdef.get("window"):
         if not rows:
@@ -186,7 +207,9 @@ def _eval_uc_measure(name: str, uc_measures: dict[str, dict[str, Any]], rows: li
                 return float(v)
         return 0.0
 
-    def _try_divide(a: float, b: float) -> float | None:
+    def _try_divide(a: float | None, b: float | None) -> float | None:
+        if a is None or b is None:
+            return None
         return (float(a) / float(b)) if float(b) != 0.0 else None
 
     tree = ast.parse(py_expr, mode="eval")
@@ -197,10 +220,16 @@ def _eval_uc_measure(name: str, uc_measures: dict[str, dict[str, Any]], rows: li
         if isinstance(node, ast.Constant):
             return node.value
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
-            v = float(_ev(node.operand))
+            operand = _ev(node.operand)
+            if operand is None:
+                return None
+            v = float(operand)
             return v if isinstance(node.op, ast.UAdd) else -v
         if isinstance(node, ast.BinOp):
-            l, r = float(_ev(node.left)), float(_ev(node.right))
+            lv, rv = _ev(node.left), _ev(node.right)
+            if lv is None or rv is None:
+                return None
+            l, r = float(lv), float(rv)
             if isinstance(node.op, ast.Add):
                 return l + r
             if isinstance(node.op, ast.Sub):
@@ -217,7 +246,46 @@ def _eval_uc_measure(name: str, uc_measures: dict[str, dict[str, Any]], rows: li
                 return _try_divide(*args)
         raise ValueError(f"Expressão UC não suportada: {expr}")
 
-    return round(float(_ev(tree)), 6)
+    val = _ev(tree)
+    return None if val is None else round(float(val), 6)
+
+
+def _extract_html_demo_fx(html_path: Path) -> dict[str, float]:
+    text = html_path.read_text(encoding="utf-8")
+    m = re.search(r"const\s+DEMO_FX_EXAMPLE\s*=\s*\{([^}]+)\}", text)
+    if not m:
+        return {"BR": 1.0, "US": 5.0, "MX": 0.29}
+    out: dict[str, float] = {}
+    for k, v in re.findall(r"([A-Z]{2})\s*:\s*([0-9.]+)", m.group(1)):
+        out[k] = float(v)
+    return out
+
+
+def _eval_html_brl_kpis(rows: list[dict[str, Any]], fx_map: dict[str, float]) -> dict[str, float | None]:
+    if not rows:
+        return {
+            "Gross Revenue (BRL)": 0.0,
+            "Net Revenue (BRL)": 0.0,
+            "Discount Amount (BRL)": 0.0,
+            "Average Ticket (BRL)": None,
+        }
+    if any(r["country_code"] not in fx_map for r in rows):
+        return {
+            "Gross Revenue (BRL)": None,
+            "Net Revenue (BRL)": None,
+            "Discount Amount (BRL)": None,
+            "Average Ticket (BRL)": None,
+        }
+    gross_brl = sum(r["gross_revenue"] * fx_map[r["country_code"]] for r in rows)
+    net_brl = sum(r["net_revenue"] * fx_map[r["country_code"]] for r in rows)
+    disc_brl = gross_brl - net_brl
+    orders = sum(r["completed_orders"] for r in rows)
+    return {
+        "Gross Revenue (BRL)": round(gross_brl, 6),
+        "Net Revenue (BRL)": round(net_brl, 6),
+        "Discount Amount (BRL)": round(disc_brl, 6),
+        "Average Ticket (BRL)": round(net_brl / orders, 6) if orders else None,
+    }
 
 
 def _extract_html_fake_rows(html_path: Path) -> list[dict[str, Any]]:
@@ -339,21 +407,34 @@ def run_four_way_reconciliation(
     missing_in_uc = sorted(set(pbi_measures) - set(uc_measures))
     discrepancies: list[dict[str, Any]] = []
     comparisons = 0
+    skipped_comparisons = 0
+    brl_comparisons = 0
+    brl_measures_verified: set[str] = set()
     max_diff_pct = 0.0
+
+    demo_fx_map = _extract_html_demo_fx(html_path)
+    brl_measure_names = [
+        "Gross Revenue (BRL)",
+        "Net Revenue (BRL)",
+        "Discount Amount (BRL)",
+        "Average Ticket (BRL)",
+    ]
 
     # 1. Power BI DAX vs UC Metric View vs HTML across all 5 slices × all 9 measures (com o mesmo filtro de período!)
     for slice_name, flt in reg.SLICES:
         srows = [r for r in ref_rows if all(r.get(k) == v for k, v in flt.items())]
         hrows = [r for r in html_rows if all(r.get(k) == v for k, v in flt.items())]
         hkpis = _eval_html_kpis(hrows)
+        hbrl = _eval_html_brl_kpis(hrows, demo_fx_map)
+        srows_with_fx = [{**r, "rate_to_brl": demo_fx_map.get(r["country_code"])} for r in srows]
 
         for mname in sorted(pbi_measures):
             pbi_val = reg._eval_dax_measure(mname, pbi_measures, srows)
             is_mixed_slice = len({r["country_code"] for r in srows}) > 1
             if mname in uc_measures:
                 if is_mixed_slice and pbi_val is None:
-                    # B3: medidas monetárias nativas são bloqueadas no Power BI quando há moedas mistas (UC exige GROUP BY Country Code)
-                    comparisons += 1
+                    # A6: não somar comparações puladas em `comparisons` — contabilizar separadamente
+                    skipped_comparisons += 1
                 else:
                     uc_val = _eval_uc_measure(mname, uc_measures, srows)
                     d_uc = _pct_diff(pbi_val, uc_val)
@@ -369,6 +450,47 @@ def run_four_way_reconciliation(
                 max_diff_pct = max(max_diff_pct, d_html)
                 if d_html > tolerance_pct:
                     discrepancies.append({"pair": "PBI_vs_HTML_DEMO", "slice": slice_name, "measure": mname, "origin": pbi_val, "target": h_val, "diff_pct": d_html})
+
+        # A6: incluir as 4 medidas consolidadas em BRL (UC Metric View <-> HTML demo) em todas as 5 fatias
+        for brl_m in brl_measure_names:
+            if brl_m in uc_measures:
+                uc_brl = _eval_uc_measure(brl_m, uc_measures, srows_with_fx)
+                h_brl = hbrl[brl_m]
+                d_brl = _pct_diff(uc_brl, h_brl)
+                comparisons += 1
+                brl_comparisons += 1
+                brl_measures_verified.add(brl_m)
+                max_diff_pct = max(max_diff_pct, d_brl)
+                if d_brl > tolerance_pct:
+                    discrepancies.append({"pair": "UC_BRL_vs_HTML_DEMO", "slice": slice_name, "measure": brl_m, "origin": uc_brl, "target": h_brl, "diff_pct": d_brl})
+
+    # 1b. A6: 4 medidas BRL (UC Metric View <-> React App API consolidatedBrl em ALL e BR)
+    react_brl_map = {
+        "Gross Revenue (BRL)": "grossRevenue",
+        "Net Revenue (BRL)": "netRevenue",
+        "Discount Amount (BRL)": "discountAmount",
+        "Average Ticket (BRL)": "averageTicket",
+    }
+    for slice_key, flt, react_brl_bucket in (
+        ("ALL", {}, react_smoke["all"].get("consolidatedBrl") or {}),
+        ("BR", {"country_code": "BR"}, react_smoke["br"].get("consolidatedBrl") or {}),
+    ):
+        srows_fx = [
+            {**r, "rate_to_brl": demo_fx_map.get(r["country_code"])}
+            for r in reg.REFERENCE_ROWS
+            if all(r.get(k) == v for k, v in flt.items())
+        ]
+        for brl_m, rkey in react_brl_map.items():
+            if brl_m in uc_measures and rkey in react_brl_bucket:
+                uc_brl = _eval_uc_measure(brl_m, uc_measures, srows_fx)
+                r_brl = round(float(react_brl_bucket[rkey]), 6)
+                d_rbrl = _pct_diff(uc_brl, r_brl)
+                comparisons += 1
+                brl_comparisons += 1
+                brl_measures_verified.add(brl_m)
+                max_diff_pct = max(max_diff_pct, d_rbrl)
+                if d_rbrl > tolerance_pct:
+                    discrepancies.append({"pair": "UC_BRL_vs_REACT_API", "slice": slice_key, "measure": brl_m, "origin": uc_brl, "target": r_brl, "diff_pct": d_rbrl})
 
     # 2. Power BI DAX vs React App API (por moeda nativa em ALL + fatia única BR, sem soma multi-moeda)
     react_map = {
@@ -444,6 +566,9 @@ def run_four_way_reconciliation(
         "uc_measures_count": len(uc_measures),
         "missing_in_uc": missing_in_uc,
         "total_comparisons": comparisons,
+        "skipped_comparisons_count": skipped_comparisons,
+        "brl_comparisons_count": brl_comparisons,
+        "brl_measures_verified": sorted(brl_measures_verified),
         "max_diff_pct": max_diff_pct,
         "tolerance_pct": tolerance_pct,
         "discrepancies": discrepancies,
