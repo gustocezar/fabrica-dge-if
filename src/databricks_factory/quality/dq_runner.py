@@ -3,17 +3,52 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import inspect
 import json
 import math
+import re
 import sys
 from collections import defaultdict
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+ISO_DATE_OR_TS_JAVA_REGEX = (
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}"
+    r"([T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$"
+)
+ISO_DATE_OR_TS_PY_RE = re.compile(ISO_DATE_OR_TS_JAVA_REGEX)
+EMAIL_JAVA_REGEX = r"(?i)[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+EMAIL_PY_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", re.IGNORECASE)
+
+
+def _normalize_order_id_py(raw_id: Any) -> str:
+    """Normaliza order_id e aplica a mesma máscara determinística de A6 caso contenha e-mail."""
+    s = str(raw_id or "").strip()
+    if not s:
+        return ""
+    if EMAIL_PY_RE.fullmatch(s):
+        digest = hashlib.sha256(s.lower().encode("utf-8")).hexdigest()[:16]
+        return f"email_sha256:{digest}"
+    if EMAIL_PY_RE.search(s):
+        digest = hashlib.sha256(s.lower().encode("utf-8")).hexdigest()[:16]
+        return f"email_sha256:{digest}"
+    return s
+
+
+def _normalize_order_id_spark(col_expr: Any) -> Any:
+    """Normaliza order_id no Spark alinhando IDs mascarados por e-mail (A6) entre Bronze e Quarentena."""
+    from pyspark.sql import functions as F  # type: ignore
+
+    trimmed = F.trim(F.coalesce(col_expr.cast("string"), F.lit("")))
+    return F.when(
+        trimmed.rlike(EMAIL_JAVA_REGEX),
+        F.concat(F.lit("email_sha256:"), F.substring(F.sha2(F.lower(trimmed), 256), 1, 16)),
+    ).otherwise(trimmed)
 
 CURRENCY_TO_COUNTRY: dict[str, str] = {
     "BRL": "BR",
@@ -398,10 +433,10 @@ def _extract_stats_from_spark_dfs(
         )
     )
 
-    # A2: Completude Bronze -> Silver ou Quarentena por order_id distinto + tratamento separado de order_id nulo/vazio
-    b_norm_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
-    s_norm_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
-    q_norm_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
+    # A2 + A6: Completude Bronze -> Silver ou Quarentena por order_id distinto (com alinhamento de e-mail mascarado)
+    b_norm_id = _normalize_order_id_spark(F.col("order_id"))
+    s_norm_id = _normalize_order_id_spark(F.col("order_id"))
+    q_norm_id = _normalize_order_id_spark(F.col("order_id"))
 
     bronze_non_empty_ids = bronze_df.select(b_norm_id.alias("order_id")).filter(F.length("order_id") > 0).distinct()
     silver_non_empty_ids = silver_df.select(s_norm_id.alias("order_id")).filter(F.length("order_id") > 0).distinct()
@@ -414,6 +449,133 @@ def _extract_stats_from_spark_dfs(
     bronze_null_order_id_count = int(bronze_df.filter(F.length(b_norm_id) == 0).count())
     quarantine_null_order_id_count = int(quarantine_df.filter(F.length(q_norm_id) == 0).count())
     unaccounted_null_order_id_count = max(0, bronze_null_order_id_count - quarantine_null_order_id_count)
+
+    # Rodada 5 — A2: Comparar cada order_id da Silver com a versão válida mais recente da Bronze
+    # (updated_at, status, currency, order_date, gross_amount, discount_amount, net_amount),
+    # de forma independente do código do pipeline SDP.
+    bronze_silver_mismatch_count = 0
+    required_bronze_biz = {"order_id", "order_date", "currency", "status", "gross_amount"}
+    if required_bronze_biz.issubset(set(bronze_df.columns)):
+        b_df = bronze_df
+        for opt_c in ("customer_id", "updated_at", "discount_amount"):
+            if opt_c not in b_df.columns:
+                b_df = b_df.withColumn(opt_c, F.lit(None).cast("string"))
+
+        b_raw_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
+        b_raw_cust = F.trim(F.coalesce(F.col("customer_id").cast("string"), F.lit("")))
+        b_raw_status = F.upper(F.trim(F.coalesce(F.col("status").cast("string"), F.lit(""))))
+        b_raw_ccy = F.upper(F.trim(F.coalesce(F.col("currency").cast("string"), F.lit(""))))
+        b_raw_od = F.trim(F.coalesce(F.col("order_date").cast("string"), F.lit("")))
+        b_raw_upd = F.expr(
+            "coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING)))"
+        )
+        b_gross_raw = F.expr("try_cast(gross_amount AS DOUBLE)")
+        b_disc_raw = F.when(
+            F.col("discount_amount").isNull() | (F.length(F.trim(F.col("discount_amount").cast("string"))) == 0),
+            F.lit(0.0),
+        ).otherwise(F.expr("try_cast(discount_amount AS DOUBLE)"))
+        b_od_date = F.when(
+            b_raw_od.rlike(ISO_DATE_OR_TS_JAVA_REGEX),
+            F.expr("try_cast(substring(trim(cast(order_date AS STRING)), 1, 10) AS DATE)"),
+        ).otherwise(F.lit(None).cast("date"))
+        b_upd_ts = F.when(
+            b_raw_upd.rlike(ISO_DATE_OR_TS_JAVA_REGEX),
+            F.expr(
+                "try_cast(coalesce(nullif(trim(cast(updated_at AS STRING)), ''), trim(cast(order_date AS STRING))) AS TIMESTAMP)"
+            ),
+        ).otherwise(F.lit(None).cast("timestamp"))
+
+        b_gross = F.round(b_gross_raw, 2)
+        b_disc = F.round(b_disc_raw, 2)
+        b_net = F.round(b_gross - b_disc, 2)
+
+        min_gross = float(silver_cfg.get("min_gross_amount", 0.0))
+        min_disc = float(silver_cfg.get("min_discount_amount", 0.0))
+
+        b_valid_cond = (
+            (F.length(b_raw_id) > 0)
+            & (~b_raw_id.rlike(EMAIL_JAVA_REGEX))
+            & ((F.length(b_raw_cust) > 0) if "customer_id" in bronze_df.columns else F.lit(True))
+            & b_raw_status.isin(allowed_statuses)
+            & b_raw_ccy.isin(allowed_currencies)
+            & b_gross_raw.isNotNull()
+            & (~F.isnan(b_gross_raw))
+            & (F.abs(b_gross_raw) != F.expr("double('Infinity')"))
+            & b_disc_raw.isNotNull()
+            & (~F.isnan(b_disc_raw))
+            & (F.abs(b_disc_raw) != F.expr("double('Infinity')"))
+            & (b_gross >= F.lit(min_gross))
+            & (b_disc >= F.lit(min_disc))
+            & (b_net >= F.lit(min_net))
+            & b_od_date.isNotNull()
+            & (b_od_date <= F.date_add(F.current_date(), 1))
+            & b_upd_ts.isNotNull()
+            & (b_upd_ts <= F.expr("current_timestamp() + INTERVAL 1 DAY"))
+        )
+
+        order_cols = [F.col("_b_updated_ts").desc()]
+        if "_ingested_at" in b_df.columns:
+            order_cols.append(F.col("_ingested_at").desc_nulls_last())
+        w_latest_valid = Window.partitionBy("_b_order_id").orderBy(*order_cols)
+
+        expected_silver = (
+            b_df.filter(b_valid_cond)
+            .select(
+                b_raw_id.alias("_b_order_id"),
+                b_od_date.alias("_b_order_date"),
+                b_upd_ts.alias("_b_updated_ts"),
+                b_raw_status.alias("_b_status"),
+                b_raw_ccy.alias("_b_currency"),
+                b_gross.alias("_b_gross"),
+                b_disc.alias("_b_disc"),
+                b_net.alias("_b_net"),
+                *(
+                    [F.col("_ingested_at")]
+                    if "_ingested_at" in b_df.columns
+                    else []
+                ),
+            )
+            .withColumn("_rn", F.row_number().over(w_latest_valid))
+            .filter(F.col("_rn") == 1)
+            .drop("_rn")
+        )
+
+        s_proj = silver_df.select(
+            F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit(""))).alias("_s_order_id"),
+            F.to_date(F.col("order_date")).alias("_s_order_date"),
+            F.expr("try_cast(updated_at AS TIMESTAMP)").alias("_s_updated_ts"),
+            F.upper(F.trim(F.coalesce(F.col("status").cast("string"), F.lit("")))).alias("_s_status"),
+            F.upper(F.trim(F.coalesce(F.col("currency").cast("string"), F.lit("")))).alias("_s_currency"),
+            F.round(F.col("gross_amount").cast("double"), 2).alias("_s_gross"),
+            F.round(F.col("discount_amount").cast("double"), 2).alias("_s_disc"),
+            F.round(F.col("net_amount").cast("double"), 2).alias("_s_net"),
+        )
+
+        compared = expected_silver.alias("e").join(
+            s_proj.alias("s"),
+            F.col("e._b_order_id") == F.col("s._s_order_id"),
+            how="full_outer",
+        )
+        bs_bad = compared.filter(
+            F.col("e._b_order_id").isNull()
+            | F.col("s._s_order_id").isNull()
+            | F.col("s._s_updated_ts").isNull()
+            | (F.col("e._b_updated_ts") != F.col("s._s_updated_ts"))
+            | (F.col("e._b_status") != F.col("s._s_status"))
+            | (F.col("e._b_currency") != F.col("s._s_currency"))
+            | F.col("s._s_order_date").isNull()
+            | (F.col("e._b_order_date") != F.col("s._s_order_date"))
+            | F.col("s._s_gross").isNull()
+            | F.isnan(F.col("s._s_gross"))
+            | (F.abs(F.col("e._b_gross") - F.col("s._s_gross")) > F.lit(tolerance))
+            | F.col("s._s_disc").isNull()
+            | F.isnan(F.col("s._s_disc"))
+            | (F.abs(F.col("e._b_disc") - F.col("s._s_disc")) > F.lit(tolerance))
+            | F.col("s._s_net").isNull()
+            | F.isnan(F.col("s._s_net"))
+            | (F.abs(F.col("e._b_net") - F.col("s._s_net")) > F.lit(tolerance))
+        )
+        bronze_silver_mismatch_count = int(bs_bad.count())
 
     # A1: Conferência de valores em reais (*_brl = valor nativo * fx_rate_to_brl) e taxas/datas contra bcb_ptax_daily_rates
     required_brl_cols = ("fx_rate_date", "fx_rate_to_brl", "gross_revenue_brl", "net_revenue_brl")
@@ -522,6 +684,7 @@ def _extract_stats_from_spark_dfs(
         "missing_bronze_order_ids_count": missing_bronze_order_ids_count,
         "bronze_null_order_id_count": bronze_null_order_id_count,
         "unaccounted_null_order_id_count": unaccounted_null_order_id_count,
+        "bronze_silver_mismatch_count": bronze_silver_mismatch_count,
         "brl_mismatch_count": brl_mismatch_count,
         "fx_rate_mismatch_count": fx_rate_mismatch_count,
         "contract_violations": {
@@ -660,15 +823,102 @@ def _extract_stats_from_dict_tables(
         )
     )
 
-    # A2: Completude Bronze -> Silver ou Quarentena (dict mode)
-    bronze_non_empty_ids = {str(r.get("order_id") or "").strip() for r in bronze_rows if str(r.get("order_id") or "").strip()}
-    accounted_ids = {str(r.get("order_id") or "").strip() for r in silver_rows if str(r.get("order_id") or "").strip()} | {
-        str(r.get("order_id") or "").strip() for r in quarantine_rows if str(r.get("order_id") or "").strip()
+    # A2 + A6: Completude Bronze -> Silver ou Quarentena (dict mode, com alinhamento de e-mail mascarado)
+    bronze_non_empty_ids = {_normalize_order_id_py(r.get("order_id")) for r in bronze_rows if _normalize_order_id_py(r.get("order_id"))}
+    accounted_ids = {_normalize_order_id_py(r.get("order_id")) for r in silver_rows if _normalize_order_id_py(r.get("order_id"))} | {
+        _normalize_order_id_py(r.get("order_id")) for r in quarantine_rows if _normalize_order_id_py(r.get("order_id"))
     }
     missing_bronze_order_ids_count = len(bronze_non_empty_ids - accounted_ids)
     bronze_null_order_id_count = sum(1 for r in bronze_rows if not str(r.get("order_id") or "").strip())
     quarantine_null_order_id_count = sum(1 for r in quarantine_rows if not str(r.get("order_id") or "").strip())
     unaccounted_null_order_id_count = max(0, bronze_null_order_id_count - quarantine_null_order_id_count)
+
+    # Rodada 5 — A2 (dict mode): comparar versão válida mais recente da Bronze vs Silver
+    bronze_silver_mismatch_count = 0
+    if bronze_rows and {"order_id", "order_date", "currency", "status", "gross_amount"}.issubset(
+        set(bronze_rows[0].keys())
+    ):
+        now_lim_ts = datetime.now(UTC) + timedelta(days=1)
+        now_lim_date = now_lim_ts.date()
+        min_gross = float(silver_cfg.get("min_gross_amount", 0.0))
+        min_disc = float(silver_cfg.get("min_discount_amount", 0.0))
+        expected_map: dict[str, tuple[datetime, dict[str, Any]]] = {}
+        for r in bronze_rows:
+            oid = str(r.get("order_id") or "").strip()
+            if not oid or EMAIL_PY_RE.search(oid):
+                continue
+            if "customer_id" in r and not str(r.get("customer_id") or "").strip():
+                continue
+            st = str(r.get("status") or "").strip().upper()
+            ccy = str(r.get("currency") or "").strip().upper()
+            if st not in allowed_statuses or ccy not in allowed_currencies:
+                continue
+            try:
+                g = float(r["gross_amount"])
+                d = float(0.0 if r.get("discount_amount") in (None, "") else r["discount_amount"])
+            except (TypeError, ValueError, KeyError):
+                continue
+            if not (math.isfinite(g) and math.isfinite(d)):
+                continue
+            g, d = round(g, 2), round(d, 2)
+            n = round(g - d, 2)
+            if g < min_gross or d < min_disc or n < min_net:
+                continue
+            od_raw = str(r.get("order_date") or "").strip()
+            if not ISO_DATE_OR_TS_PY_RE.fullmatch(od_raw):
+                continue
+            try:
+                od = date.fromisoformat(od_raw[:10])
+            except ValueError:
+                continue
+            if od > now_lim_date:
+                continue
+            upd_raw = str(r.get("updated_at") or od_raw).strip()
+            if not ISO_DATE_OR_TS_PY_RE.fullmatch(upd_raw):
+                continue
+            upd_ts = _parse_ts_utc(upd_raw)
+            if upd_ts is None or upd_ts > now_lim_ts:
+                continue
+            prev = expected_map.get(oid)
+            if prev is None or upd_ts >= prev[0]:
+                expected_map[oid] = (
+                    upd_ts,
+                    {
+                        "order_date": od.isoformat(),
+                        "updated_at": upd_ts,
+                        "status": st,
+                        "currency": ccy,
+                        "gross_amount": g,
+                        "discount_amount": d,
+                        "net_amount": n,
+                    },
+                )
+        silver_by_id = {str(r.get("order_id") or "").strip(): r for r in silver_rows}
+        for oid in set(expected_map.keys()) | set(silver_by_id.keys()):
+            exp_entry = expected_map.get(oid)
+            sr = silver_by_id.get(oid)
+            if exp_entry is None or sr is None:
+                bronze_silver_mismatch_count += 1
+                continue
+            exp = exp_entry[1]
+            s_upd = _parse_ts_utc(sr.get("updated_at"))
+            try:
+                sg = round(float(sr.get("gross_amount")), 2)
+                sd = round(float(sr.get("discount_amount", 0.0)), 2)
+                sn = round(float(sr.get("net_amount")), 2)
+            except (TypeError, ValueError):
+                bronze_silver_mismatch_count += 1
+                continue
+            if (
+                s_upd != exp["updated_at"]
+                or str(sr.get("status") or "").strip().upper() != exp["status"]
+                or str(sr.get("currency") or "").strip().upper() != exp["currency"]
+                or str(sr.get("order_date") or "")[:10] != exp["order_date"]
+                or abs(sg - exp["gross_amount"]) > tolerance
+                or abs(sd - exp["discount_amount"]) > tolerance
+                or abs(sn - exp["net_amount"]) > tolerance
+            ):
+                bronze_silver_mismatch_count += 1
 
     # A1: Conferência BRL + taxas/datas contra bcb_ptax_daily_rates (dict mode)
     from datetime import date as _date
@@ -759,6 +1009,7 @@ def _extract_stats_from_dict_tables(
         "missing_bronze_order_ids_count": missing_bronze_order_ids_count,
         "bronze_null_order_id_count": bronze_null_order_id_count,
         "unaccounted_null_order_id_count": unaccounted_null_order_id_count,
+        "bronze_silver_mismatch_count": bronze_silver_mismatch_count,
         "brl_mismatch_count": brl_mismatch_count,
         "fx_rate_mismatch_count": fx_rate_mismatch_count,
         "contract_violations": {
@@ -916,12 +1167,14 @@ def evaluate_tables_contract(
     cv = stats.get("contract_violations") or {}
     missing_bronze_order_ids_count = int(stats.get("missing_bronze_order_ids_count", 0))
     unaccounted_null_order_id_count = int(stats.get("unaccounted_null_order_id_count", 0))
+    bronze_silver_mismatch_count = int(stats.get("bronze_silver_mismatch_count", 0))
     brl_mismatch_count = int(stats.get("brl_mismatch_count", 0))
     fx_rate_mismatch_count = int(stats.get("fx_rate_mismatch_count", 0))
 
     checks = {
         "quarantine_within_threshold": quarantine_ratio <= max_q,
         "bronze_orders_accounted": missing_bronze_order_ids_count == 0 and unaccounted_null_order_id_count == 0,
+        "bronze_silver_latest_values_reconciled": bronze_silver_mismatch_count == 0,
         "silver_to_gold_reconciled": silver_gold_ok,
         "gold_bi_reconciled": gold_bi_ok,
         "gold_bi_brl_reconciled": brl_mismatch_count == 0,
@@ -968,6 +1221,7 @@ def evaluate_tables_contract(
             "missing_bronze_order_ids_count": missing_bronze_order_ids_count,
             "bronze_null_order_id_count": int(stats.get("bronze_null_order_id_count", 0)),
             "unaccounted_null_order_id_count": unaccounted_null_order_id_count,
+            "bronze_silver_mismatch_count": bronze_silver_mismatch_count,
             "brl_mismatch_count": brl_mismatch_count,
             "fx_rate_mismatch_count": fx_rate_mismatch_count,
             "gold_rows": stats["gold_count"],
