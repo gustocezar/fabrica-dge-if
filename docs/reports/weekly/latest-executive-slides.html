@@ -10,7 +10,7 @@
     html,body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif; scroll-snap-type:y mandatory; scroll-behavior:smooth; }
     .bar { position:fixed; top:0; left:0; right:0; z-index:20; display:flex; justify-content:space-between; align-items:center; padding:12px 24px; background:rgba(8,12,18,.9); border-bottom:1px solid var(--border); backdrop-filter:blur(8px); }
     .bar strong { color:var(--cyan); font-size:13px; letter-spacing:.04em; }
-    .pill { padding:4px 10px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(63,185,80,.16); color:#3fb950; border:1px solid #3fb950; }
+    .pill { padding:4px 10px; border-radius:999px; font-size:11px; font-weight:800; background:rgba(63,185,80,.16); color:#f5b042; border:1px solid #f5b042; }
     section { min-height:100vh; scroll-snap-align:start; padding:82px 44px 36px; max-width:1180px; margin:0 auto; display:flex; flex-direction:column; justify-content:center; }
     .eyebrow { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--cyan); margin-bottom:8px; }
     h1 { font-size:clamp(28px,4vw,46px); margin:0 0 12px; }
@@ -33,35 +33,35 @@
 </head>
 <body>
   <header class="bar">
-    <strong>STATUS SEMANAL EXECUTIVO • Fabrica Agentica DGE-IF — Databricks (2026-W52)</strong>
-    <span class="pill">NO PRAZO • SAUDÁVEL</span>
+    <strong>STATUS SEMANAL EXECUTIVO • Fabrica Agentica DGE-IF — Databricks (2026-W52) • Grafo DGE</strong>
+    <span class="pill">ATENÇÃO NECESSÁRIA</span>
   </header>
 
   <section>
-    <div class="eyebrow">Resumo para Gestão • 2026-12-23 11:41 UTC</div>
+    <div class="eyebrow">Resumo para Gestão • 2026-12-27 14:53 UTC</div>
     <h1>Andamento Semanal da Fábrica de Dados</h1>
     <p class="lead">
-      Relatório gerado automaticamente direto das provas físicas do repositório (zero preenchimento manual):
-      consolidamos entregas comprovadas, qualidade dos números, controle de custos FinOps e próximos passos.
+      Relatório gerado automaticamente a partir da verdade versionada no Git (Grafo DGE, qualidade,
+      FinOps e histórico de commits): zero preenchimento manual.
     </p>
     <div class="kpis">
-      <div class="kpi"><div class="v">100%</div><div class="l">Progresso Geral (8/8 atividades provadas)</div></div>
+      <div class="kpi"><div class="v">100%</div><div class="l">Progresso Geral (18/18 atividades concluídas)</div></div>
       <div class="kpi"><div class="v" style="color:#3fb950">OK</div><div class="l">Qualidade de Dados &amp; Reconciliação</div></div>
       <div class="kpi"><div class="v" style="color:#3fb950">OK</div><div class="l">FinOps (Teto Dev: US$ 300/mês)</div></div>
-      <div class="kpi"><div class="v" style="color:var(--cyan)">0</div><div class="l">Bloqueios Críticos • Azure Boards: Dry-Run (pronto p/ vincular)</div></div>
+      <div class="kpi"><div class="v" style="color:#f5b042">16</div><div class="l">Commits sem Demanda/Tarefa • Azure Boards: Dry-Run (pronto p/ vincular)</div></div>
     </div>
   </section>
 
   <section>
     <div class="eyebrow">Entregas &amp; Pendências da Semana</div>
-    <h2>O que Ficou Pronto com Prova vs. O que Vem a Seguir</h2>
+    <h2>O que Ficou Pronto vs. O que Vem a Seguir</h2>
     <div class="grid-2">
       <div class="card">
-        <h3>Concluído e Comprovado (8)</h3>
-        <ul><li><strong>NODE-001</strong> — Validar Contrato Intentwise e Bundle DABs (L1) <span class='tag ok'>Provado</span></li><li><strong>NODE-002</strong> — Provar Transformacoes Medallion Bronze-&gt;Silver-&gt;Gold (L2) <span class='tag ok'>Provado</span></li><li><strong>NODE-003</strong> — Executar Data Quality Gate &amp; Reconciliacao Financeira (L2) <span class='tag ok'>Provado</span></li><li><strong>NODE-004</strong> — Consolidar Whyloom, Auditoria e Outcome Brief (L2) <span class='tag ok'>Provado</span></li><li><strong>NODE-005</strong> — Criar UC Metric View YAML 1.1 e DABs SQL Job (L1) <span class='tag ok'>Provado</span></li><li><strong>NODE-006</strong> — Provar paridade numerica DAX vs UC Metric View (L2) <span class='tag ok'>Provado</span></li><li><strong>NODE-007</strong> — Construir Databricks App React migrado do Power BI (L2) <span class='tag ok'>Provado</span></li><li><strong>NODE-008</strong> — Fechar IW-002, Outcome Brief e Status Semanal (DEM-002) <span class='tag ok'>Provado</span></li></ul>
+        <h3>Concluído (18)</h3>
+        <ul><li><strong>NODE-001</strong> — Validar Contrato Intentwise e Bundle DABs (L1) <span class='tag ok'>Concluído</span></li><li><strong>NODE-002</strong> — Provar Transformacoes Medallion Bronze-&gt;Silver-&gt;Gold (L2) <span class='tag ok'>Concluído</span></li><li><strong>NODE-003</strong> — Executar Data Quality Gate &amp; Reconciliacao Financeira (L2) <span class='tag ok'>Concluído</span></li><li><strong>NODE-004</strong> — Consolidar Whyloom, Auditoria e Outcome Brief (L2) <span class='tag ok'>Concluído</span></li><li><strong>NODE-005</strong> — Criar UC Metric View YAML 1.1 e DABs SQL Job (L1) <span class='tag ok'>Concluído</span></li><li><strong>NODE-006</strong> — Provar paridade numerica DAX vs UC Metric View (L2) <span class='tag ok'>Concluído</span></li><li><strong>NODE-007</strong> — Construir Databricks App React migrado do Power BI (L2) <span class='tag ok'>Concluído</span></li><li><strong>NODE-008</strong> — Fechar IW-002, Outcome Brief e Status Semanal (DEM-002) <span class='tag ok'>Concluído</span></li><li><strong>NODE-009</strong> — A1-A2: Validar BRL/taxas e completude Bronze-&gt;Silver+Quarentena no DQ Gate <span class='tag ok'>Concluído</span></li><li><strong>NODE-010</strong> — A3-A4: Limite de idade FX no join da Gold e encadeamento FX-&gt;SDP no orquestrador <span class='tag ok'>Concluído</span></li><li><strong>NODE-011</strong> — A5: Endurecer datas ISO/futuro, _quarantine_reason e mascaramento de e-mail (Spark+Python) <span class='tag ok'>Concluído</span></li><li><strong>NODE-012</strong> — A6: Contagem honesta de paridade (puladas separadas) + 4 medidas BRL + docs/UI/slides <span class='tag ok'>Concluído</span></li><li><strong>NODE-013</strong> — A7: Exigir alert_email real no deploy e bloquear example.com em hml/prod <span class='tag ok'>Concluído</span></li><li><strong>NODE-014</strong> — B1-B2: Registro retroativo R1-R3 e gate de fluxo obrigatorio no CI <span class='tag ok'>Concluído</span></li><li><strong>NODE-015</strong> — B3: Auditor de evidencias DGE (bloqueio echo ok + reexecucao CI) <span class='tag ok'>Concluído</span></li><li><strong>NODE-016</strong> — B4: Status semanal real (tasks/_state.yaml EDD, marco dinamico, commits sem demanda) <span class='tag ok'>Concluído</span></li><li><strong>NODE-017</strong> — B5: Portal cloud-safe (FACTORY_STATE_DIR, npx --no-install, capabilities, propose-pr real) <span class='tag ok'>Concluído</span></li><li><strong>NODE-018</strong> — B6: Alinhar v5.3.0, sincronizar /apresentacoes e transparencia EDD <span class='tag ok'>Concluído</span></li></ul>
       </div>
       <div class="card">
-        <h3>Em Andamento / Decisões Pendentes (0)</h3>
+        <h3>Em Andamento / Aguardando Fechamento (0)</h3>
         <ul><li>Nenhuma atividade pendente ou bloqueada — fila limpa!</li></ul>
       </div>
     </div>
@@ -69,22 +69,22 @@
 
   <section>
     <div class="eyebrow">Governança, Memória &amp; FinOps</div>
-    <h2>Decisões Registradas, Aprendizados &amp; Custos Controlados</h2>
+    <h2>Decisões, Pendências de Fluxo &amp; Próximo Marco</h2>
     <div class="grid-2">
       <div class="card">
-        <h3>Decisões Arquiteturais (Whyloom)</h3>
-        <ul><li><code>0001-serverless-medallion-pure-transforms.md</code></li></ul>
-        <h3 style="margin-top:16px">Aprendizados Reaproveitados (DGE)</h3>
-        <ul><li><code>dabs-strict-mode-deprecated-development.md</code></li></ul>
+        <h3>Pendências de Governança (Commits sem ID)</h3>
+        <ul><li><code>257fb57</code> (2026-12-27) — fix(r4-a5-a6): preserve full precision on consolidatedBrl.averageTicket (0.00% diff) and align A3 currency test with A5 clean quarantine reason <span class='tag warn'>sem ID</span></li><li><code>175d7cb</code> (2026-12-27) — fix(r4-a6): exclude skipped B3 checks from parity count, report skipped separately, and verify all 4 BRL measures <span class='tag warn'>sem ID</span></li><li><code>0defd0c</code> (2026-12-27) — fix(r4-a5): enforce strict ISO updated_at, future date bounds, clean quarantine reasons, and email masking in Spark &amp; Python <span class='tag warn'>sem ID</span></li><li><code>2f073db</code> (2026-12-27) — fix(r4-a3-a4): enforce 7-day max FX age in build_gold_orders_daily and chain FX sync before SDP in orchestrator <span class='tag warn'>sem ID</span></li><li><code>f21053a</code> (2026-12-27) — fix(r4-a1-a2): validate BRL values/FX rates against bcb_ptax_daily_rates and Bronze-&gt;Silver/Quarantine completeness in DQ gate <span class='tag warn'>sem ID</span></li><li><code>213e487</code> (2026-12-26) — docs(v5.2.0): align README, playbook, decks, blueprint &amp; portal labels + add version consistency test <span class='tag warn'>sem ID</span></li></ul>
+        <h3 style="margin-top:16px">Decisões (Whyloom) &amp; Aprendizados</h3>
+        <ul><li><code>0001-serverless-medallion-pure-transforms.md</code></li><li><code>dabs-strict-mode-deprecated-development.md</code></li></ul>
       </div>
       <div class="card">
-        <h3>Resumo FinOps &amp; Próximo Passo</h3>
+        <h3>Resumo FinOps &amp; Próximo Marco Calculado</h3>
         <ul>
           <li><strong>Centro de Custo:</strong> <code>CC-DATA-ANALYTICS</code></li>
           <li><strong>Teto DBU Dev:</strong> 25 DBUs/dia (Serverless obrigatório)</li>
           <li><strong>Teto Tokens IA / Demanda:</strong> US$ 15.0</li>
-          <li><strong>Commits auditados na semana:</strong> 20 commit(s)</li>
-          <li><strong>Próximo marco recomendado:</strong> Conectar <code>warehouse_id</code> e aprovar deploy em <code>dev</code> via Azure DevOps / GitHub Actions.</li>
+          <li><strong>Commits auditados na semana:</strong> 20 commit(s) (16 sem ID de fluxo)</li>
+          <li><strong>Próximo marco calculado:</strong> Regularizar 16 commit(s) em caminhos protegidos sem ID de demanda/tarefa na janela (registrar no fluxo ou no ledger retroativo).</li>
         </ul>
       </div>
     </div>

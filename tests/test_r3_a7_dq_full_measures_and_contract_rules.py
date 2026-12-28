@@ -83,9 +83,15 @@ def _make_tables(
         [
             StructField("order_date", StringType(), True),
             StructField("country_code", StringType(), True),
+            StructField("currency_code", StringType(), True),
             StructField("completed_orders", LongType(), True),
             StructField("gross_revenue", DoubleType(), True),
             StructField("net_revenue", DoubleType(), True),
+            StructField("fx_rate_date", StringType(), True),
+            StructField("fx_rate_to_brl", DoubleType(), True),
+            StructField("fx_source", StringType(), True),
+            StructField("gross_revenue_brl", DoubleType(), True),
+            StructField("net_revenue_brl", DoubleType(), True),
         ]
     )
 
@@ -97,12 +103,37 @@ def _make_tables(
         ("2026-12-20", "BRL", 1, 220.0, 200.0),
         ("2026-12-20", "USD", 1, 110.0, 100.0),
     ]
-    bi_rows = gold_bi_rows or [
-        ("2026-12-20", "BR", 1, 220.0, 200.0),
-        ("2026-12-20", "US", 1, 110.0, 100.0),
-    ]
-    bronze_df = spark.createDataFrame([(f"ORD-{i}", ts) for i in range(1, 21)], ["order_id", "_ingested_at"])
+    if gold_bi_rows is not None and gold_bi_rows and len(gold_bi_rows[0]) == 5:
+        bi_rows = [
+            (
+                od,
+                cc,
+                "BRL" if cc == "BR" else "USD",
+                co,
+                gr,
+                nr,
+                "2026-12-20" if cc == "BR" else "2026-12-18",
+                1.0 if cc == "BR" else 5.5,
+                "NATIVE_BRL" if cc == "BR" else "BCB_PTAX_OLINDA",
+                round(gr * (1.0 if cc == "BR" else 5.5), 2),
+                round(nr * (1.0 if cc == "BR" else 5.5), 2),
+            )
+            for (od, cc, co, gr, nr) in gold_bi_rows
+        ]
+    else:
+        bi_rows = gold_bi_rows or [
+            ("2026-12-20", "BR", "BRL", 1, 220.0, 200.0, "2026-12-20", 1.0, "NATIVE_BRL", 220.0, 200.0),
+            ("2026-12-20", "US", "USD", 1, 110.0, 100.0, "2026-12-18", 5.5, "BCB_PTAX_OLINDA", 605.0, 550.0),
+        ]
+    bronze_df = spark.createDataFrame(
+        [("ORD-1", ts), ("ORD-2", ts), ("BAD-1", ts)] + [("ORD-1", ts) for _ in range(17)],
+        ["order_id", "_ingested_at"],
+    )
     q_df = spark.createDataFrame([("BAD-1", "invalid_status:BAD")], ["order_id", "_quarantine_reason"])
+    fx_df = spark.createDataFrame(
+        [("2026-12-18", "USD", 5.5, "BCB_PTAX_OLINDA")],
+        ["rate_date", "currency_code", "rate_to_brl", "source_name"],
+    )
 
     dfs = {
         "cat.sch.bronze_orders_raw": bronze_df,
@@ -110,6 +141,7 @@ def _make_tables(
         "cat.sch.gold_daily_orders_revenue": spark.createDataFrame(g_rows, schema=gold_schema),
         "cat.sch.gold_orders_daily": spark.createDataFrame(bi_rows, schema=gold_bi_schema),
         "cat.sch.silver_orders_quarantine": q_df,
+        "cat.reference_fx.bcb_ptax_daily_rates": fx_df,
     }
     return lambda fqn: dfs[fqn]
 

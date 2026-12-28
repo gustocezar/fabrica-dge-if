@@ -255,7 +255,7 @@
     </div>
     <div class="kpi-strip">
       <div class="kpi"><div class="val">2 Gates</div><div class="lbl">Aprovação humana enxuta (Demand Brief + Graph Brief)</div></div>
-      <div class="kpi"><div class="val">L1 → L3</div><div class="lbl">Nenhum nó fecha como done sem prova física no disco</div></div>
+      <div class="kpi"><div class="val">L1 → L3</div><div class="lbl">Nenhum nó fecha como done sem prova física verificada e reexecutada no CI (<code>scripts/validate-dge-evidences.py</code>)</div></div>
       <div class="kpi"><div class="val">100% Git</div><div class="lbl">graph.json, contratos e slides versionados por demanda</div></div>
       <div class="kpi"><div class="val">Cockpit</div><div class="lbl">App Web local (React + Vite + Node) em localhost:4175</div></div>
     </div>
@@ -460,9 +460,9 @@
   </section>
 
   <section class="slide" data-slide="6">
-    <div class="eyebrow">Release v5.2.0 • FX Histórico 730d + PII Allowlist + RBAC Server-Side + Paridade 5 Pontas</div>
+    <div class="eyebrow">Release v5.3.0 • Fluxo Governado no CI + DQ BRL/Completude + FX Histórico 730d + Paridade 5 Pontas</div>
     <h2>Da Ideia à Produção 24/7: Portal Dual, Power BI Universal &amp; Homologação 5 Pontas</h2>
-    <p class="lead">Além dos pilotos <code>DEM-001</code> e <code>DEM-002</code>, a fábrica opera <strong>ao vivo em <code>dev</code> no Databricks Apps</strong> com persistência durável em <strong>UC Volume exclusivo (<code>portal_state</code>)</strong>, Ontologia <code>100/100 A+</code>, FX histórico 730d (<strong>BCB PTAX USD + Frankfurter/BCE MXN</strong>) e paridade <strong>5 pontas (115 locais 4-way + 9 ao vivo Genie)</strong> com expiração governada de 7 dias.</p>
+    <p class="lead">Além dos pilotos <code>DEM-001</code> e <code>DEM-002</code>, a fábrica opera <strong>ao vivo em <code>dev</code> no Databricks Apps</strong> com persistência durável em <strong>UC Volume exclusivo (<code>portal_state</code>)</strong>, Ontologia <code>100/100 A+</code>, FX histórico 730d (<strong>BCB PTAX USD + Frankfurter/BCE MXN</strong>) e paridade <strong>5 pontas (127 locais executadas [99 nativas + 28 BRL; 16 puladas B3] + 9 ao vivo Genie)</strong> com expiração governada de 7 dias.</p>
     <div class="grid-2" style="margin-bottom:16px">
       <div class="card">
         <h3>1. Portal Dual 24/7 (Databricks Apps + RBAC + UC Volume)</h3>
@@ -478,11 +478,11 @@
     <div class="grid-2">
       <div class="card">
         <h3>3. FX Histórico 730d &amp; Paridade 5 Pontas (Separada)</h3>
-        <p><strong>UC Metric View (YAML 1.1)</strong> com join histórico <code>bcb_ptax_daily_rates</code> na data do pedido (sem soma de moedas mistas) e paridade verificada separadamente: <strong>115 comparações locais (4-way) + 9 ao vivo (Genie <code>&lt;GENIE_SPACE_ID&gt;</code>)</strong>.</p>
+        <p><strong>UC Metric View (YAML 1.1)</strong> com join histórico <code>bcb_ptax_daily_rates</code> na data do pedido (sem soma de moedas mistas) e paridade verificada separadamente: <strong>127 comparações locais executadas (99 nativas + 28 BRL; 16 puladas B3) + 9 ao vivo (Genie <code>&lt;GENIE_SPACE_ID&gt;</code>)</strong>.</p>
       </div>
       <div class="card">
-        <h3>4. Qualidade &amp; Hardening v5.2.0 — CI/CD &amp; Docker QA</h3>
-        <p><strong>140+ testes <code>pytest</code></strong> (PySpark 4.0.5 real, allowlist PII em Silver/Quarentena, <code>NaN</code>/<code>Infinity</code>, DQ 13/13 checks, FinOps DBU), <strong>Gitleaks v8.30.1</strong>, <code>bundle validate --strict</code> (<code>dev/hml/prod</code>) e <strong>12/12 Docker Linux QA</strong>.</p>
+        <h3>4. Qualidade &amp; Hardening v5.3.0 — Fluxo no CI, Evidências &amp; Docker QA</h3>
+        <p><strong>175+ testes <code>pytest</code></strong> (PySpark 4.0.5 real, DQ aritmético BRL + completude Bronze→Silver/Quarentena, idade máxima FX 7d no join, allowlist/máscara PII, ISO estrito), <strong>gate de fluxo (<code>validate-factory-flow-gate.py</code>)</strong>, <strong>auditoria/reexecução de provas DGE (<code>validate-dge-evidences.py</code>)</strong>, <strong>Gitleaks v8.30.1</strong> e <code>bundle validate --strict</code> (<code>dev/hml/prod</code>).</p>
       </div>
     </div>
   </section>

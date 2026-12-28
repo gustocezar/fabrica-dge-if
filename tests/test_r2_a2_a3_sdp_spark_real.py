@@ -94,7 +94,7 @@ def test_real_spark_sdp_transforms_catch_all_four_mutations_and_null_gross(spark
     # 1. Quarentena deve conter EXATAMENTE ORD-BOGUS e ORD-NULL-GROSS (sem nenhum pedido válido)
     q_rows = {r["order_id"]: r["_quarantine_reason"] for r in quarantine.collect()}
     assert set(q_rows.keys()) == {"ORD-BOGUS", "ORD-NULL-GROSS"}, f"Quarentena incorreta: {q_rows}"
-    assert "invalid_status:BOGUS" in q_rows["ORD-BOGUS"]
+    assert "invalid_status" in q_rows["ORD-BOGUS"] and "BOGUS" not in q_rows["ORD-BOGUS"]
     assert "gross" in q_rows["ORD-NULL-GROSS"]
 
     # 2. Valid stream deve conter EXATAMENTE os 4 pedidos válidos, sem customer_email e com SHA-256

@@ -66,6 +66,7 @@ def test_resolve_target_config_fails_without_warehouse_id_in_prod_and_has_zero_d
             "--repo-root", str(REPO_ROOT),
             "--target", "prod",
             "--warehouse-id", "wh-prod-explicit-id",
+            "--alert-email", "alerts@corp-platform.internal",
             "--render-dir", str(render_dir),
         ],
         capture_output=True,

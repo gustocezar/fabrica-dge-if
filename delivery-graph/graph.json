@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-23T03:54:00.126Z",
-    "rev": 35
+    "updated_at": "2026-12-27T14:52:05.986Z",
+    "rev": 86
   },
   "demands": [
     {
@@ -22,6 +22,33 @@
       "title": "Power BI to Unity Catalog Metric View and Databricks React App (DEM-002)",
       "source": "docs/raw_notes/bi_migration/DEM-002-pbi-to-databricks-app.md",
       "outcome": "UC Metric View YAML 1.1 deployed via DABs strict SQL Job, 0.00% DAX-to-SQL parity, and Databricks React App live",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-003",
+      "title": "Rodada 4 Parte A — Integridade de Dados, FX, Paridade e Alertas (DEM-003)",
+      "source": "docs/raw_notes/DEM-003-rodada-4-parte-a-integridade-dados.md",
+      "summary": "Hardening Rodada 4 Parte A (A1-A7) governado por Intentwise + Delivery Graph antes do codigo.",
+      "outcome": "Fechar A1-A7 com TDD: DQ valida BRL e completude Bronze->Silver+Quarentena, join FX <=7d, FX antes de SDP no orquestrador, datas ISO/futuro e mascara de e-mail, contagem honesta de paridade com 4 medidas BRL, e alert_email obrigatorio sem example.com em hml/prod.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-004",
+      "title": "[RETROATIVO] Hardening Rodadas 1-3 (v5.0.0-v5.2.0, sem aprovacao previa no grafo) (DEM-004)",
+      "source": "docs/RETROACTIVE-WORK-LEDGER.md",
+      "summary": "Registro retroativo honesto das Rodadas 1-3 (sem simulacao de aprovacao previa).",
+      "outcome": "Registro estritamente retroativo dos commits das Rodadas 1, 2 e 3 (v5.0.0 a v5.2.0) que foram implementados fora do grafo antes da obrigatoriedade de fluxo no CI.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-005",
+      "title": "Rodada 4 Parte B — Fluxo, Gates de CI, Evidencias, Status Semanal, Portal Cloud e Decks (DEM-005)",
+      "source": "docs/raw_notes/DEM-004-rodada-4-parte-b-fluxo-governanca.md",
+      "summary": "Hardening Rodada 4 Parte B (B1-B6) governado por IW-004 + DEM-005 antes do codigo.",
+      "outcome": "Fechar B1-B6: registro retroativo honesto, gate de fluxo no CI, auditor de evidencias DGE contra echo ok, status semanal real (incl. EDD tasks/_state.yaml), Portal cloud-safe (FACTORY_STATE_DIR, npx --no-install, capabilities, propose-pr real) e apresentacoes v5.3.0.",
       "constraints": [],
       "non_goals": []
     }
@@ -130,6 +157,211 @@
         "method": "manual-review",
         "required_evidence": [
           "L2 React build + live check"
+        ]
+      }
+    },
+    {
+      "id": "REQ-008",
+      "demand_id": "DEM-003",
+      "statement": "A1: DQ Gate valida *_brl, fx_rate_to_brl e fx_rate_date contra bcb_ptax_daily_rates e reprova linhas sem taxa",
+      "priority": "must",
+      "acceptance": [
+        "Quatro sabotagens (BRL x10",
+        "taxas nulas",
+        "USD=0.3",
+        "USD sem cotacao) reprovam em dq_runner.py --mode tables"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 PySpark test_r4_a1_a4_dq_fx_and_completeness.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-009",
+      "demand_id": "DEM-003",
+      "statement": "A2: DQ Gate garante completude de order_id da Bronze para Silver ou Quarentena tratando registros sem order_id",
+      "priority": "must",
+      "acceptance": [
+        "Perda de 5 de 6 pedidos entre Bronze e Silver+Quarentena reprova o DQ Gate"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 PySpark test_r4_a1_a4_dq_fx_and_completeness.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-010",
+      "demand_id": "DEM-003",
+      "statement": "A3: build_gold_orders_daily aplica idade maxima de cotacao (7 dias) no join as-of da Gold",
+      "priority": "must",
+      "acceptance": [
+        "Cotacao com 332 dias de diferenca gera valor BRL nulo e reprova no DQ Gate"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 PySpark test_r4_a1_a4_dq_fx_and_completeness.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-011",
+      "demand_id": "DEM-003",
+      "statement": "A4: orders_medallion_orchestrator executa sincronizacao FX antes do pipeline SDP em resources/orders_quality_job.job.yml",
+      "priority": "must",
+      "acceptance": [
+        "Task de cambio precede a task SDP via depends_on em resources/orders_medallion_orchestrator.job.yml"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 YAML contract test_r4_a1_a4_dq_fx_and_completeness.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-012",
+      "demand_id": "DEM-003",
+      "statement": "A5: Datas ISO completas, limite futuro, _quarantine_reason sem valor bruto e mascaramento de e-mail em campos livres",
+      "priority": "must",
+      "acceptance": [
+        "updated_at 12:30/2026/9999 e order_date 2099 rejeitados em Spark e Python; e-mails mascarados em status/currency/customer_id"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 PySpark+Python test_r4_a5_input_dates_and_pii_masking.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-013",
+      "demand_id": "DEM-003",
+      "statement": "A6: bi-e2e-reconciliation conta apenas comparacoes executadas, exibe puladas a parte e inclui 4 medidas BRL",
+      "priority": "must",
+      "acceptance": [
+        "comparisons_count exclui puladas",
+        "skipped_comparisons_count reportado separado",
+        "4 medidas BRL verificadas e docs/UI/slides atualizados"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r4_a6_a7_parity_counts_and_alert_email.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-014",
+      "demand_id": "DEM-003",
+      "statement": "A7: alert_email obrigatorio via variavel/secret no deploy, reprovando example.com ou vazio em hml/prod sem e-mail pessoal no Git",
+      "priority": "must",
+      "acceptance": [
+        "resolve-target-config.py e validacao de deploy reprovam example.com e vazio em hml/prod e aceitam override"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 test_r4_a6_a7_parity_counts_and_alert_email.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-015",
+      "demand_id": "DEM-005",
+      "statement": "B1: Registrar Rodadas 1-3 como retroativas sem simular aprovacao previa",
+      "priority": "must",
+      "acceptance": [
+        "docs/RETROACTIVE-WORK-LEDGER.md e DEM-004 documentam explicitamente o historico retroativo"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 test_r4_b1_b2_retroactive_and_flow_gate.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-016",
+      "demand_id": "DEM-005",
+      "statement": "B2: Gate de fluxo no CI exige demanda/contrato ou Task-Spec aprovada (ou FLOW-WAIVER:) para src/, resources/, apps/, ontology/",
+      "priority": "must",
+      "acceptance": [
+        "scripts/validate-factory-flow-gate.py reprova mudanca sem demanda/tarefa e roda no CI"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r4_b1_b2_retroactive_and_flow_gate.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-017",
+      "demand_id": "DEM-005",
+      "statement": "B3: Auditor de evidencias DGE bloqueia provas vazias (echo ok) e reexecuta provas no CI",
+      "priority": "must",
+      "acceptance": [
+        "scripts/validate-dge-evidences.py reprova echo ok quando validacao exige pytest e roda no CI"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r4_b3_dge_evidence_integrity.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-018",
+      "demand_id": "DEM-005",
+      "statement": "B4: Status semanal le tasks/_state.yaml no EDD, calcula proximo marco dinamico e lista commits sem demanda",
+      "priority": "must",
+      "acceptance": [
+        "generate-weekly-status.py elimina 0/0 no EDD",
+        "remove marco fixo e atualiza docs/reports/weekly/"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r4_b4_weekly_status_reality.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-019",
+      "demand_id": "DEM-005",
+      "statement": "B5: Portal cloud-safe (FACTORY_STATE_DIR no intake-scan, npx --no-install, capabilities cloud, propose-pr com arquivos reais)",
+      "priority": "must",
+      "acceptance": [
+        "Testes cobrem intake-scan em FACTORY_STATE_DIR",
+        "bloqueio npx sem --no-install",
+        "501 em acao indisponivel e propose-pr real"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r4_b5_portal_cloud_paths_and_pr.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-020",
+      "demand_id": "DEM-005",
+      "statement": "B6: Apresentacoes sincronizadas (/apresentacoes), spec_version 5.3.0 sem mover v5.2.0 e transparencia EDD",
+      "priority": "must",
+      "acceptance": [
+        "spec_version 5.3.0",
+        "/apresentacoes atualizado",
+        "tag v5.2.0 intacta e slides honestos"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 test_r4_b6_presentations_and_versioning.py"
         ]
       }
     }
@@ -328,6 +560,219 @@
           "validate_contract + dge validate"
         ],
         "evidence_path": "delivery-graph/demands/DEM-002/evidence/NODE-008/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-009",
+      "title": "A1-A2: Validar BRL/taxas e completude Bronze->Silver+Quarentena no DQ Gate",
+      "type": "implementation",
+      "track": "TRK-data-quality-gate",
+      "requirement_ids": [
+        "REQ-008",
+        "REQ-009"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a1_a2_dq_brl_and_completeness.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-003/evidence/NODE-009/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-010",
+      "title": "A3-A4: Limite de idade FX no join da Gold e encadeamento FX->SDP no orquestrador",
+      "type": "implementation",
+      "track": "TRK-medallion-transforms",
+      "requirement_ids": [
+        "REQ-010",
+        "REQ-011"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a3_a4_fx_age_and_orchestrator.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-003/evidence/NODE-010/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-011",
+      "title": "A5: Endurecer datas ISO/futuro, _quarantine_reason e mascaramento de e-mail (Spark+Python)",
+      "type": "implementation",
+      "track": "TRK-medallion-transforms",
+      "requirement_ids": [
+        "REQ-012"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a5_input_dates_and_pii_masking.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-003/evidence/NODE-011/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-012",
+      "title": "A6: Contagem honesta de paridade (puladas separadas) + 4 medidas BRL + docs/UI/slides",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-013"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a6_parity_counts_and_brl.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-003/evidence/NODE-012/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-013",
+      "title": "A7: Exigir alert_email real no deploy e bloquear example.com em hml/prod",
+      "type": "implementation",
+      "track": "TRK-dabs-contracts",
+      "requirement_ids": [
+        "REQ-014"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a7_alert_email_enforcement.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-003/evidence/NODE-013/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-014",
+      "title": "B1-B2: Registro retroativo R1-R3 e gate de fluxo obrigatorio no CI",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-015",
+        "REQ-016"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b1_b2_retroactive_and_flow_gate.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-005/evidence/NODE-014/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-015",
+      "title": "B3: Auditor de evidencias DGE (bloqueio echo ok + reexecucao CI)",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-017"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b3_dge_evidence_integrity.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-005/evidence/NODE-015/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-016",
+      "title": "B4: Status semanal real (tasks/_state.yaml EDD, marco dinamico, commits sem demanda)",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-018"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b4_weekly_status_reality.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-005/evidence/NODE-016/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-017",
+      "title": "B5: Portal cloud-safe (FACTORY_STATE_DIR, npx --no-install, capabilities, propose-pr real)",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-019"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b5_portal_cloud_paths_and_pr.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-005/evidence/NODE-017/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-018",
+      "title": "B6: Alinhar v5.3.0, sincronizar /apresentacoes e transparencia EDD",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-020"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b6_presentations_and_versioning.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-005/evidence/NODE-018/"
       },
       "sync": {
         "linear_issue_id": null,

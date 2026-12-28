@@ -1,0 +1,19 @@
+{
+  "node_id": "NODE-017",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "bash -lc PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b5_portal_cloud_paths_and_pr.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b5_portal_cloud_paths_and_pr.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "bash",
+        "-lc",
+        "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b5_portal_cloud_paths_and_pr.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-27T14:52:04.905Z"
+    }
+  ]
+}
