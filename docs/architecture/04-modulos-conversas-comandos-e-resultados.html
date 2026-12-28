@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa Completo de Módulos, Conversas, Comandos &amp; Resultados — Fábrica Agêntica (v5.3.0)</title>
+  <style>
+    :root {
+      --bg:#070b12; --surface:#0e1523; --s2:#162033; --border:#24334b;
+      --text:#e8eef8; --muted:#91a4c0; --cyan:#00d4ff; --green:#3fb950;
+      --amber:#f5b042; --purple:#a78bfa; --red:#f87171; --blue:#60a5fa;
+    }
+    [data-theme="light"] {
+      --bg:#f4f7fb; --surface:#ffffff; --s2:#ebf1f9; --border:#cfdbe9;
+      --text:#0f172a; --muted:#475569; --cyan:#0284c7; --green:#15803d;
+      --amber:#b45309; --purple:#7c3aed; --red:#dc2626; --blue:#2563eb;
+    }
+    * { box-sizing:border-box; }
+    html, body { margin:0; padding:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif; scroll-snap-type:y mandatory; scroll-behavior:smooth; }
+    .topbar { position:fixed; top:0; left:0; right:0; z-index:40; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 22px; background:rgba(7,11,18,.92); border-bottom:1px solid var(--border); backdrop-filter:blur(10px); }
+    [data-theme="light"] .topbar { background:rgba(255,255,255,.94); }
+    .topbar .brand { font-size:13px; font-weight:800; color:var(--cyan); letter-spacing:.04em; display:flex; align-items:center; gap:8px; }
+    .topbar .nav { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .btn { background:var(--s2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 11px; font-size:12px; font-weight:600; cursor:pointer; transition:.15s; }
+    .btn:hover { border-color:var(--cyan); color:var(--cyan); }
+    .btn.active { background:rgba(0,212,255,.15); border-color:var(--cyan); color:var(--cyan); }
+    .progress { position:fixed; top:48px; left:0; height:3px; background:linear-gradient(90deg,var(--cyan),var(--green)); z-index:41; transition:width .2s; }
+    section.slide { min-height:100vh; scroll-snap-align:start; padding:78px 36px 40px; max-width:1280px; margin:0 auto; display:flex; flex-direction:column; justify-content:center; }
+    .eyebrow { font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--cyan); margin-bottom:6px; }
+    h1 { font-size:clamp(28px,4vw,46px); margin:0 0 12px; line-height:1.12; }
+    h2 { font-size:clamp(22px,3vw,32px); margin:0 0 10px; line-height:1.18; }
+    h3 { font-size:15px; margin:0 0 8px; color:var(--cyan); }
+    .lead { color:var(--muted); font-size:15.5px; line-height:1.55; max-width:960px; margin:0 0 18px; }
+    .pill-row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+    .pill { padding:4px 11px; border-radius:999px; font-size:11.5px; font-weight:700; border:1px solid var(--border); background:var(--surface); }
+    .pill.green { color:var(--green); border-color:rgba(63,185,80,.45); background:rgba(63,185,80,.1); }
+    .pill.cyan { color:var(--cyan); border-color:rgba(0,212,255,.45); background:rgba(0,212,255,.1); }
+    .pill.amber { color:var(--amber); border-color:rgba(245,176,66,.45); background:rgba(245,176,66,.1); }
+    .pill.purple { color:var(--purple); border-color:rgba(167,139,250,.45); background:rgba(167,139,250,.1); }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(195px,1fr)); gap:12px; margin-top:8px; }
+    .kpi { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:15px; }
+    .kpi .v { font-size:26px; font-weight:800; color:var(--green); }
+    .kpi .l { font-size:12px; color:var(--muted); margin-top:4px; line-height:1.4; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:14px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:12px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .card p, .card li { font-size:13.5px; line-height:1.55; color:var(--muted); margin:4px 0; }
+    .card strong { color:var(--text); }
+    code { font-family:'JetBrains Mono','Fira Code',ui-monospace,monospace; background:var(--s2); color:var(--cyan); padding:2px 6px; border-radius:5px; font-size:11.8px; word-break:break-word; }
+    .cmd-box { position:relative; background:var(--s2); border:1px solid var(--border); border-radius:8px; padding:8px 54px 8px 10px; font-family:'JetBrains Mono',ui-monospace,monospace; font-size:11.5px; color:var(--text); overflow-x:auto; white-space:pre-wrap; word-break:break-word; }
+    .copy-btn { position:absolute; top:6px; right:6px; background:var(--surface); color:var(--cyan); border:1px solid var(--border); border-radius:6px; padding:3px 7px; font-size:10.5px; font-weight:700; cursor:pointer; }
+    .copy-btn:hover { border-color:var(--cyan); }
+    table { width:100%; border-collapse:collapse; font-size:12.5px; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+    th, td { padding:9px 11px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+    th { background:var(--s2); color:var(--cyan); font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; }
+    tr:last-child td { border-bottom:none; }
+    .badge { display:inline-block; padding:2px 7px; border-radius:999px; font-size:10.5px; font-weight:800; }
+    .badge.ok { background:rgba(63,185,80,.18); color:var(--green); }
+    .badge.warn { background:rgba(245,176,66,.18); color:var(--amber); }
+    .badge.err { background:rgba(248,113,113,.18); color:var(--red); }
+    .badge.info { background:rgba(0,212,255,.16); color:var(--cyan); }
+    .mod-layout { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; align-items:start; }
+    @media (max-width: 920px) { .mod-layout { grid-template-columns:1fr; } }
+    .mod-node { cursor:pointer; transition:opacity .18s; }
+    .mod-node rect { transition:stroke-width .15s, filter .15s; }
+    .mod-node:hover rect { filter:brightness(1.18); }
+    .mod-node.selected rect { stroke-width:3; filter:drop-shadow(0 0 10px rgba(0,212,255,.45)); }
+    .flow-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+    .step-box { background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--cyan); border-radius:10px; padding:12px; }
+    .step-box .num { font-size:11px; font-weight:800; color:var(--cyan); text-transform:uppercase; }
+    .step-box h4 { margin:4px 0 6px; font-size:14px; }
+    .step-box p { margin:0; font-size:12px; color:var(--muted); line-height:1.45; }
+    .search-bar { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center; }
+    .search-bar input { flex:1; min-width:220px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 12px; font-size:13px; }
+    @media print { .topbar, .progress, .copy-btn { display:none !important; } section.slide { page-break-after:always; min-height:auto; padding:24px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🧭 FÁBRICA AGÊNTICA DATABRICKS • MAPA DE MÓDULOS, COMANDOS &amp; RESULTADOS (v5.3.0)</div>
+    <div class="nav">
+      <button class="btn" onclick="goSlide(-1)">← Anterior</button>
+      <span id="slideCounter" style="font-size:12px;color:var(--muted);min-width:56px;text-align:center">1 / 8</span>
+      <button class="btn" onclick="goSlide(1)">Próximo →</button>
+      <button class="btn" onclick="toggleTheme()">🌗 Tema</button>
+    </div>
+  </header>
+  <div class="progress" id="progressBar" style="width:12.5%"></div>
+
+  <!-- SLIDE 1: CAPA -->
+  <section class="slide" data-slide="0">
+    <div class="eyebrow">Guia Arquitetural &amp; Operacional Interativo • Release v5.3.0</div>
+    <h1>Todos os Módulos do Projeto, Como se Conversam, Comandos &amp; Resultados Esperados</h1>
+    <p class="lead">
+      Referência técnica viva dos dois repositórios irmãos (<code>fabrica-dge-if</code> e <code>fabrica-edd-converge</code>):
+      mapa clicável de comunicação entre os <strong>7 subsistemas</strong>, contratos de entrada/saída, catálogo copiável de comandos
+      (Local, CI, Databricks Serverless e Power BI) e os resultados exatos esperados em <code>PASS</code> e <code>FAIL</code>.
+    </p>
+    <div class="pill-row">
+      <span class="pill green">fabrica-dge-if • 10 Gates • 187 Pytest</span>
+      <span class="pill purple">fabrica-edd-converge • 9 Gates • 189 Pytest</span>
+      <span class="pill cyan">Paridade 5 Pontas Separada: 127 Locais (99 nat + 28 BRL; 16 puladas B3) + 9 Ao Vivo Genie</span>
+      <span class="pill amber">hml/prod ao vivo, 9 Passes Converge e aceite EDD: não verificado / pendente</span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="v">7 Subsistemas</div><div class="l">Intake/Memória, Fluxo/CI, Medallion/FX, DQ/FinOps, Ontologia/Genie, Power BI Universal e Portal/Cockpit</div></div>
+      <div class="kpi"><div class="v" style="color:var(--cyan)">16 Checks DQ</div><div class="l">Aritmética BRL, taxas vs. <code>bcb_ptax_daily_rates</code>, completude Bronze→Silver/Quarentena, PII e SLA 24h</div></div>
+      <div class="kpi"><div class="v">12/12 Docker</div><div class="l">Suíte Linux reproduzível + Gitleaks v8.30.1 + <code>bundle validate --strict</code> (<code>dev/hml/prod</code>)</div></div>
+      <div class="kpi"><div class="v" style="color:var(--purple)">Zero Hallucination</div><div class="l">Todo comando tem saída JSON/exit code determinística; o que não foi executado consta como <code>não verificado</code></div></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: MAPA INTERATIVO DE MÓDULOS -->
+  <section class="slide" data-slide="1">
+    <div class="eyebrow">Arquitetura Viva • Clique em Qualquer Módulo para Ver Entradas, Saídas e Conexões</div>
+    <h2>Como os 7 Subsistemas se Conversam Ponta a Ponta</h2>
+    <div class="mod-layout">
+      <div class="card" style="padding:12px">
+        <svg viewBox="0 0 680 430" width="100%" style="display:block">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#00d4ff" />
+            </marker>
+            <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#3fb950" />
+            </marker>
+          </defs>
+          <!-- Conexões -->
+          <line x1="205" y1="55" x2="245" y2="55" stroke="#00d4ff" stroke-width="2" marker-end="url(#arr)" />
+          <line x1="445" y1="55" x2="480" y2="55" stroke="#00d4ff" stroke-width="2" marker-end="url(#arr)" />
+          <line x1="575" y1="95" x2="575" y2="145" stroke="#3fb950" stroke-width="2" marker-end="url(#arrG)" />
+          <line x1="480" y1="190" x2="445" y2="190" stroke="#3fb950" stroke-width="2" marker-end="url(#arrG)" />
+          <line x1="245" y1="190" x2="205" y2="190" stroke="#00d4ff" stroke-width="2" marker-end="url(#arr)" />
+          <line x1="345" y1="235" x2="345" y2="285" stroke="#00d4ff" stroke-width="2" marker-end="url(#arr)" />
+          <line x1="115" y1="235" x2="245" y2="310" stroke="#00d4ff" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arr)" />
+          <line x1="575" y1="235" x2="445" y2="310" stroke="#3fb950" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrG)" />
+          <line x1="345" y1="95" x2="345" y2="145" stroke="#a78bfa" stroke-width="1.8" stroke-dasharray="4,4" marker-end="url(#arr)" />
+
+          <!-- M1 -->
+          <g class="mod-node selected" data-mod="m1" onclick="selectMod('m1')">
+            <rect x="20" y="18" width="185" height="76" rx="10" fill="#132238" stroke="#00d4ff" stroke-width="2" />
+            <text x="32" y="40" fill="#00d4ff" font-size="11" font-weight="800">1. INTAKE &amp; MEMÓRIA</text>
+            <text x="32" y="58" fill="#e8eef8" font-size="11.5" font-weight="700">intake-inventory + Whyloom</text>
+            <text x="32" y="76" fill="#91a4c0" font-size="10">docs/raw_notes + STATE_DIR</text>
+          </g>
+          <!-- M2 -->
+          <g class="mod-node" data-mod="m2" onclick="selectMod('m2')">
+            <rect x="245" y="18" width="200" height="76" rx="10" fill="#1d1836" stroke="#a78bfa" stroke-width="2" />
+            <text x="257" y="40" fill="#a78bfa" font-size="11" font-weight="800">2. FLUXO &amp; GATES CI</text>
+            <text x="257" y="58" fill="#e8eef8" font-size="11.5" font-weight="700">DGE / Task-Spec + Flow/Evd</text>
+            <text x="257" y="76" fill="#91a4c0" font-size="10">Intentwise, HMAC, --rerun</text>
+          </g>
+          <!-- M3 -->
+          <g class="mod-node" data-mod="m3" onclick="selectMod('m3')">
+            <rect x="480" y="18" width="185" height="76" rx="10" fill="#12271e" stroke="#3fb950" stroke-width="2" />
+            <text x="492" y="40" fill="#3fb950" font-size="11" font-weight="800">3. MEDALLION &amp; FX</text>
+            <text x="492" y="58" fill="#e8eef8" font-size="11.5" font-weight="700">SDP Auto CDC + PTAX 730d</text>
+            <text x="492" y="76" fill="#91a4c0" font-size="10">Bronze→Silver/Quar→Gold BRL</text>
+          </g>
+          <!-- M4 -->
+          <g class="mod-node" data-mod="m4" onclick="selectMod('m4')">
+            <rect x="480" y="148" width="185" height="84" rx="10" fill="#291f10" stroke="#f5b042" stroke-width="2" />
+            <text x="492" y="170" fill="#f5b042" font-size="11" font-weight="800">4. DQ, FINOPS &amp; DABs</text>
+            <text x="492" y="188" fill="#e8eef8" font-size="11.5" font-weight="700">dq_runner + finops + alerts</text>
+            <text x="492" y="206" fill="#91a4c0" font-size="10">16 checks DQ, DBU, dev/hml/prod</text>
+          </g>
+          <!-- M5 -->
+          <g class="mod-node" data-mod="m5" onclick="selectMod('m5')">
+            <rect x="245" y="148" width="200" height="84" rx="10" fill="#102534" stroke="#00d4ff" stroke-width="2" />
+            <text x="257" y="170" fill="#00d4ff" font-size="11" font-weight="800">5. SEMÂNTICA &amp; GENIE</text>
+            <text x="257" y="188" fill="#e8eef8" font-size="11.5" font-weight="700">UC Metric View + Ontologia</text>
+            <text x="257" y="206" fill="#91a4c0" font-size="10">13 MEASURE(), 100/100, Genie</text>
+          </g>
+          <!-- M6 -->
+          <g class="mod-node" data-mod="m6" onclick="selectMod('m6')">
+            <rect x="20" y="148" width="185" height="84" rx="10" fill="#27142b" stroke="#ec4899" stroke-width="2" />
+            <text x="32" y="170" fill="#f472b6" font-size="11" font-weight="800">6. ESTÚDIO POWER BI</text>
+            <text x="32" y="188" fill="#e8eef8" font-size="11.5" font-weight="700">pbixray + R1–R6 + 4-Way</text>
+            <text x="32" y="206" fill="#91a4c0" font-size="10">Layout Lock, HASONEVALUE, SSAS</text>
+          </g>
+          <!-- M7 -->
+          <g class="mod-node" data-mod="m7" onclick="selectMod('m7')">
+            <rect x="190" y="290" width="310" height="92" rx="10" fill="#132238" stroke="#3fb950" stroke-width="2" />
+            <text x="204" y="313" fill="#3fb950" font-size="11" font-weight="800">7. PORTAL DUAL, COCKPIT &amp; RELATÓRIOS</text>
+            <text x="204" y="332" fill="#e8eef8" font-size="12" font-weight="700">Databricks Apps + orders_bi_app + Weekly Status</text>
+            <text x="204" y="350" fill="#91a4c0" font-size="10.5">RBAC SCIM Me • UC Volume portal_state • HTTP 501 cloud</text>
+            <text x="204" y="366" fill="#91a4c0" font-size="10.5">Status Semanal DGE/EDD + PR real + Decks sincronizados</text>
+          </g>
+        </svg>
+      </div>
+      <div class="card" id="modDetail"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: FLUXO DE CONVERSA PONTA A PONTA -->
+  <section class="slide" data-slide="2">
+    <div class="eyebrow">Contratos de Handoff • O que Sai de Um Módulo e Entra no Seguinte</div>
+    <h2>Fluxo Completo: Da Nota de Negócio até BI, Genie e Relatório Semanal</h2>
+    <p class="lead">Cada etapa produz um artefato versionado ou contrato verificável que serve de entrada determinística para o próximo módulo — sem "passagem de bastão" informal.</p>
+    <div class="flow-steps">
+      <div class="step-box">
+        <div class="num">Etapa 1 • Entrada</div>
+        <h4>Raw Notes → Delta SHA-256</h4>
+        <p><strong>Módulo:</strong> <code>intake-inventory.py</code><br><strong>Lê:</strong> <code>docs/raw_notes/</code> + <code>FACTORY_STATE_DIR</code><br><strong>Emite:</strong> <code>.intake-delta-brief.md</code> apenas com arquivos <code>NEW</code>/<code>MODIFIED</code>.</p>
+      </div>
+      <div class="step-box" style="border-top-color:var(--purple)">
+        <div class="num" style="color:var(--purple)">Etapa 2 • Governança</div>
+        <h4>Contrato / Task-Spec Pré-Código</h4>
+        <p><strong>DGE-IF:</strong> <code>.intentwise/ready/IW-*</code> + <code>DEM/REQ/NODE</code>.<br><strong>EDD:</strong> <code>tasks/T-*.md</code> selada HMAC (<code>TIER=1</code>).<br><strong>Gate:</strong> <code>validate-factory-flow-gate.py</code> exige ID ou <code>FLOW-WAIVER:</code>.</p>
+      </div>
+      <div class="step-box" style="border-top-color:var(--green)">
+        <div class="num" style="color:var(--green)">Etapa 3 • Dados &amp; FX</div>
+        <h4>FX 730d → Medallion SDP</h4>
+        <p><strong>Orquestrador:</strong> <code>bcb_ptax_sync.py</code> (lotes <code>VALUES</code> ≤ 200) atualiza <code>bcb_ptax_daily_rates</code> → <code>orders_sdp.py</code> gera Bronze, Silver, Quarentena e <code>gold_orders_daily</code> (idade máx. FX 7d).</p>
+      </div>
+      <div class="step-box" style="border-top-color:var(--amber)">
+        <div class="num" style="color:var(--amber)">Etapa 4 • Qualidade &amp; Custo</div>
+        <h4>16 Checks DQ + FinOps</h4>
+        <p><strong>Módulos:</strong> <code>dq_runner.py --mode tables</code> (BRL, taxas, completude Bronze, PII, SLA 24h) + <code>finops_gate.py</code> (4 tags) + <code>billing_usage_check.py</code> (<code>DBU</code>).</p>
+      </div>
+      <div class="step-box">
+        <div class="num">Etapa 5 • Semântica &amp; BI</div>
+        <h4>Metric View ↔ Power BI ↔ Genie</h4>
+        <p><strong>Módulos:</strong> <code>orders_executive.metric_view.sql</code> (13 <code>MEASURE()</code>) ↔ <code>ontology-engine.py</code> ↔ <code>pbi-universal-engine.py</code> ↔ <code>bi-e2e-reconciliation.py</code> (127 checks + 16 puladas) ↔ <code>genie-parity-validator.py</code>.</p>
+      </div>
+      <div class="step-box" style="border-top-color:var(--green)">
+        <div class="num" style="color:var(--green)">Etapa 6 • Entrega &amp; Visibilidade</div>
+        <h4>CI, Portal 24/7 &amp; Weekly Status</h4>
+        <p><strong>Módulos:</strong> GitHub Actions + Docker QA + <code>validate-dge-evidences.py --rerun</code> → <code>deploy-databricks-app.sh</code> → <code>generate-weekly-status.py</code> (DGE/EDD + marco dinâmico).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: COMANDOS PARTE 1 (FLUXO, GOVERNANÇA & RELATÓRIOS) -->
+  <section class="slide" data-slide="3">
+    <div class="eyebrow">Catálogo Operacional 1/3 • Governança, Intake, Evidências &amp; Status Semanal</div>
+    <h2>Comandos &amp; Resultados Esperados — Fluxo da Fábrica</h2>
+    <div class="search-bar">
+      <input type="text" placeholder="Filtrar comandos neste slide (ex.: flow-gate, dge, taskspec, weekly)..." oninput="filterTable(this, 'tbl1')" />
+    </div>
+    <table id="tbl1">
+      <thead>
+        <tr><th style="width:17%">Módulo</th><th style="width:41%">Comando Exato</th><th style="width:24%">Resultado Esperado (PASS)</th><th style="width:18%">Quando Bloqueia (FAIL)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Intake Incremental</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/intake-inventory.py delta-brief --repo-root . --extra-dir /tmp/state/docs/raw_notes<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> JSON com <code>counts.new/modified/unchanged</code> e <code>.intake-delta-brief.md</code> incluindo notas de <code>STATE_DIR</code>.</td>
+          <td>Argumentos inválidos ou JSON de inventário corrompido.</td>
+        </tr>
+        <tr>
+          <td><strong>Gate de Fluxo CI (B2)</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/validate-factory-flow-gate.py --repo-root . --base-ref main --head-ref HEAD<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>ok: true</code> com <code>matched_ids</code> (<code>DEM-###</code>/<code>T-*</code>) ou <code>explicit_flow_waiver</code>.</td>
+          <td><span class="badge err">exit 1</span> Mudança em <code>src/</code>, <code>resources/</code>, <code>apps/</code> ou <code>ontology/</code> sem ID aprovado nem <code>FLOW-WAIVER:</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Auditoria Evidências DGE (B3)</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/validate-dge-evidences.py --repo-root . --demands DEM-003 DEM-005 --rerun<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>checked_nodes: 10</code>, <code>rerun_count: 10</code>, <code>violations: []</code> (reexecuta pytest real).</td>
+          <td><span class="badge err">exit 1</span> Comando <code>echo ok</code>/no-op, comando sem relação com validação ou teste falhando no rerun.</td>
+        </tr>
+        <tr>
+          <td><strong>Grafo DGE &amp; Contrato Intentwise</strong></td>
+          <td><div class="cmd-box">npx --no-install dge validate &amp;&amp; .venv/bin/python .github/skills/intentwise/scripts/validate_contract.py .intentwise/completed/IW-004-rodada-4-parte-b-fluxo.md<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>Delivery graph valid</code> (<code>18/18 done</code>) + <code>VALID: ... valid Intentwise contract</code>.</td>
+          <td><span class="badge err">exit 1</span> Nó <code>done</code> sem <code>evidence.json</code> ou seção obrigatória ausente no contrato.</td>
+        </tr>
+        <tr>
+          <td><strong>Task-Spec EDD (Validar &amp; Rodar)</strong></td>
+          <td><div class="cmd-box">./bin/taskspec validate tasks/T-20261227-r4-b4-weekly-status.md &amp;&amp; ./bin/taskspec run tasks/T-20261227-r4-b4-weekly-status.md<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>OK(Tier 1)</code> (local) / <code>OK</code> (CI), todos <code>eval_1..3</code> + <code>Exit Check: pass</code>; <code>accepted: false</code> p/ revisor.</td>
+          <td><span class="badge err">exit 1</span> Corpo adulterado (HMAC mismatch) ou qualquer eval falhando.</td>
+        </tr>
+        <tr>
+          <td><strong>Status Semanal Real (B4)</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/generate-weekly-status.py --repo-root . --days 7<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> Lê <code>graph.json</code> (DGE) ou <code>tasks/_state.yaml</code> (EDD, nunca <code>0/0</code>), calcula <code>next_milestone</code> e lista <code>untracked_commits</code>.</td>
+          <td>Relatório grava <code>docs/reports/weekly/&lt;YYYY-Www&gt;/</code> e atualiza <code>latest-*</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Blueprint Spec Validator</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/validate-factory-spec.py<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>ok: true</code>, <code>spec_version: "5.3.0"</code>, <code>94</code>/<code>93</code> caminhos verificados, <code>errors: []</code>.</td>
+          <td><span class="badge err">exit 1</span> Arquivo obrigatório ausente ou YAML inválido.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SLIDE 5: COMANDOS PARTE 2 (DATABRICKS, FX, DQ, FINOPS & DEPLOY) -->
+  <section class="slide" data-slide="4">
+    <div class="eyebrow">Catálogo Operacional 2/3 • Engenharia Databricks Serverless, FX, DQ &amp; FinOps</div>
+    <h2>Comandos &amp; Resultados Esperados — Dados, Qualidade &amp; Cloud</h2>
+    <div class="search-bar">
+      <input type="text" placeholder="Filtrar comandos neste slide (ex.: bcb_ptax, dq_runner, finops, bundle, app)..." oninput="filterTable(this, 'tbl2')" />
+    </div>
+    <table id="tbl2">
+      <thead>
+        <tr><th style="width:18%">Módulo</th><th style="width:41%">Comando Exato</th><th style="width:24%">Resultado Esperado (PASS)</th><th style="width:17%">Quando Bloqueia (FAIL)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>FX Histórico 730d (Serverless-safe)</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python src/databricks_factory/metrics/bcb_ptax_sync.py --catalog main --mode dry-run<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>ok: true</code>, ~500 linhas USD (<code>BCB_PTAX_OLINDA</code>) + ~510 MXN (<code>ECB_FRANKFURTER</code>), lotes <code>VALUES</code> ≤ 200 linhas, idade ≤ 7d.</td>
+          <td><span class="badge err">exit 1</span> API fora do ar (zero constante <code>0.29</code>) ou taxa com idade &gt; 7 dias.</td>
+        </tr>
+        <tr>
+          <td><strong>Data Quality Gate (16 Checks)</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python src/databricks_factory/quality/dq_runner.py --contract src/databricks_factory/contracts/orders_contract.yaml<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>passed: true</code> (local sample) ou no Databricks <code>--mode tables</code>: 16 checks (BRL, taxas FX, completude Bronze, PK, PII, SLA 24h).</td>
+          <td><span class="badge err">exit 1</span> BRL adulterado, pedido perdido, <code>NaN</code>, coluna PII ou dados &gt; 24h.</td>
+        </tr>
+        <tr>
+          <td><strong>FinOps Guardrails + Billing DBU</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python src/databricks_factory/finops/finops_gate.py --repo-root . --budget src/databricks_factory/contracts/finops_budget.yaml<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>passed: true</code>: 4 tags obrigatórias em todos os recursos + Serverless. No job ao vivo: <code>status: "OK"</code> (<code>usage_unit='DBU'</code>).</td>
+          <td><span class="badge err">exit 1</span> Tag ausente, <code>continuous: true</code> em <code>dev</code>, uso ≥ 80% (<code>ALERT</code>) ou <code>NO_DATA</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Config Target + Alert Email (A7)</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/resolve-target-config.py --repo-root . --target prod --warehouse-id &lt;WH_ID&gt; --alert-email alerts@empresa.com<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> Catálogo/schema do target resolvidos sem <code>orders_medallion_dev</code> e <code>alert_email</code> validado.</td>
+          <td><span class="badge err">exit 1</span> <code>warehouse_id</code> ausente, vazamento de <code>dev</code> ou <code>example.com</code> em <code>hml</code>/<code>prod</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>DABs Validate, Deploy &amp; Jobs (<code>dev</code>)</strong></td>
+          <td><div class="cmd-box">databricks bundle validate --strict -t dev -p dbx-workshop --var warehouse_id=$WH_ID --var alert_email=$ALERT_EMAIL &amp;&amp; databricks bundle run orders_metrics_deploy -t dev -p dbx-workshop --var warehouse_id=$WH_ID --var alert_email=$ALERT_EMAIL<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">TERMINATED SUCCESS</span> FX → Metric View (13 <code>MEASURE()</code>) e <code>orders_medallion_orchestrator</code> (FX → SDP → DQ).</td>
+          <td><span class="badge err">FAILED</span> Erro de sintaxe DABs, falha FX/SDP ou violação de contrato DQ.</td>
+        </tr>
+        <tr>
+          <td><strong>Deploy Portal Databricks App</strong></td>
+          <td><div class="cmd-box">bash apps/factory_portal/deploy-databricks-app.sh dev dbx-workshop<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">RUNNING</span> Compila <code>orders_bi_app</code>, valida <code>--smoke</code> + <code>metric_parity</code> + <code>genie-parity</code> e publica em <code>fabrica-dge-portal-dev</code>.</td>
+          <td><span class="badge err">exit 1</span> Falha no build React, falha de smoke/paridade ou erro DABs.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SLIDE 6: COMANDOS PARTE 3 (POWER BI, ONTOLOGIA, GENIE & QA) -->
+  <section class="slide" data-slide="5">
+    <div class="eyebrow">Catálogo Operacional 3/3 • Power BI Universal, Ontologia, Genie 5-Way &amp; QA</div>
+    <h2>Comandos &amp; Resultados Esperados — BI, Semântica &amp; Testes</h2>
+    <div class="search-bar">
+      <input type="text" placeholder="Filtrar comandos neste slide (ex.: pbi, genie, ontology, pytest, docker, gitleaks)..." oninput="filterTable(this, 'tbl3')" />
+    </div>
+    <table id="tbl3">
+      <thead>
+        <tr><th style="width:18%">Módulo</th><th style="width:41%">Comando Exato</th><th style="width:24%">Resultado Esperado (PASS)</th><th style="width:17%">Quando Bloqueia (FAIL)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Power BI TMDL Gate &amp; Regressão</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive_rebuilt --strict &amp;&amp; PYTHONPATH=src .venv/bin/python scripts/pbi-regression.py run-suite --project-dir bi/orders_executive<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> PBIP/TMDL/PBIR 2.15 válido + suíte R1–R6 com <code>0</code> regressões e bloqueio <code>HASONEVALUE</code> multimoneda.</td>
+          <td><span class="badge err">exit 1</span> Erro de sintaxe TMDL/PBIR ou soma multimoneda sem <code>HASONEVALUE</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Paridade DAX ↔ UC Metric View</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python src/databricks_factory/metrics/metric_parity.py --repo-root .<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> Avalia expressões DAX e SQL/window reais extraídas (<code>30/30</code>) com <code>0,0%</code> de divergência.</td>
+          <td><span class="badge err">exit 1</span> Mutação em DAX, Metric View ou troca de janela <code>cumulative</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Reconciliação 4 Pontas + BRL (A6)</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/bi-e2e-reconciliation.py reconcile --repo-root .<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>total_comparisons: 127</code> (<code>99</code> nativas + <code>28</code> BRL), <code>skipped_comparisons_count: 16</code> (B3 separado), <code>max_diff_pct: 0.0</code>.</td>
+          <td><span class="badge err">exit 1</span> Divergência &gt; <code>0.01%</code> entre Power BI, UC Metric View, React e HTML.</td>
+        </tr>
+        <tr>
+          <td><strong>Ontologia &amp; Genie Readiness</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/ontology-engine.py validate --repo-root .<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <code>score: 100/100 (A+)</code> e zero drift entre <code>orders_ontology.yaml</code>, JSON-LD e <code>genie_space_bundle.json</code>.</td>
+          <td><span class="badge err">exit 1</span> Drift no bundle Genie ou métrica sem descrição/sinônimos.</td>
+        </tr>
+        <tr>
+          <td><strong>Paridade 5ª Ponta Genie</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/genie-parity-validator.py --repo-root .<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> Reporta locais e ao vivo separados; aprova se <code>GENIE-PARITY-PROOF.json</code> é <code>ok: true</code> e idade ≤ 7d (use <code>--live</code> para renovar).</td>
+          <td><span class="badge err">exit 1</span> Prova ausente, reprovada, vencida (&gt; 7d) ou com timestamp futuro.</td>
+        </tr>
+        <tr>
+          <td><strong>Motor Universal Power BI &amp; Windows</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/pbi-universal-engine.py capabilities<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> Confirma <code>pbixray 0.15+</code>, extração <code>.pbix/.pbit</code> Zero-Git, <code>Layout Lock</code> e 4 modelos Web.</td>
+          <td><code>pbi-dax-homologator.py</code> bloqueia divergência com <code>FILTER_CONTEXT_MISMATCH</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Suíte Completa, Docker QA &amp; Segredos</strong></td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python -m pytest -q &amp;&amp; gitleaks git --redact --exit-code 1 .<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> <strong>187 passed</strong> (DGE-IF) / <strong>189 passed</strong> (EDD) + <code>0 leaks</code>; <code>docker compose run --rm qa</code> valida 12/12 gates Linux.</td>
+          <td><span class="badge err">exit 1</span> Regressão funcional/PySpark/privacidade ou segredo no histórico Git.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SLIDE 7: APIS DO PORTAL DUAL & CAPACIDADES LOCAL VS CLOUD -->
+  <section class="slide" data-slide="6">
+    <div class="eyebrow">Interface &amp; Operação Dual • Localhost/Docker (:4185) vs. Databricks Apps</div>
+    <h2>Endpoints do Portal Dual, RBAC Server-Side &amp; Capacidades Cloud (B5)</h2>
+    <p class="lead">
+      No Databricks Apps, o Portal aplica <strong>default-deny RBAC</strong> (grupos resolvidos via SCIM <code>Me</code>, ignorando cabeçalhos forjados pelo cliente),
+      valida <code>Origin</code>, devolve <code>HTTP 503</code> quando o SQL Warehouse falha e desabilita automaticamente ações que dependem de binários locais de desenvolvimento.
+    </p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Principais Rotas HTTP do Portal (<code>server/index.mjs</code>)</h3>
+        <table>
+          <thead><tr><th>Rota</th><th>Papel RBAC</th><th>Comportamento</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /api/portal/status</code></td><td><span class="badge info">viewer</span></td><td>Runtime, <code>persistenceMode</code>, <code>capabilities</code> cloud e links dos decks.</td></tr>
+            <tr><td><code>GET /api/metrics/orders</code></td><td><span class="badge info">viewer</span></td><td>Consulta OBO na Metric View; <code>HTTP 503</code> se falhar (demo só sem Databricks).</td></tr>
+            <tr><td><code>POST /api/factory/raw-note</code></td><td><span class="badge warn">executor</span></td><td>Salva em <code>FACTORY_STATE_DIR/docs/raw_notes</code> + UC Volume via Files API.</td></tr>
+            <tr><td><code>POST /api/portal/action</code></td><td><span class="badge warn">executor</span></td><td>Executa gate/script permitido ou retorna <code>HTTP 501</code> se indisponível na nuvem.</td></tr>
+            <tr><td><code>POST /api/assessment/decision</code></td><td><span class="badge ok">approver</span></td><td>Grava aprovação Keep/Optimize/Retire com usuário e timestamp auditáveis.</td></tr>
+            <tr><td><code>POST /api/factory/propose-pr</code></td><td><span class="badge warn">executor</span></td><td>Monta <code>git add -A -- &lt;arquivos reais&gt;</code> com escape seguro de shell.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Matriz de Capacidades: Local/CI vs. Databricks Apps</h3>
+        <table>
+          <thead><tr><th>Ação / Módulo</th><th>Local / CI</th><th>Databricks App</th></tr></thead>
+          <tbody>
+            <tr><td><code>intake-scan</code> (varre <code>STATE_DIR</code>)</td><td><span class="badge ok">Ativo</span></td><td><span class="badge ok">Ativo (--extra-dir)</span></td></tr>
+            <tr><td><code>dq-gate</code>, <code>finops-gate</code>, <code>spec-validate</code></td><td><span class="badge ok">Ativo</span></td><td><span class="badge ok">Ativo</span></td></tr>
+            <tr><td><code>pbi-*</code>, <code>reconcile-4way</code>, <code>ontology-validate</code>, <code>genie-parity-*</code></td><td><span class="badge ok">Ativo</span></td><td><span class="badge ok">Ativo</span></td></tr>
+            <tr><td><code>weekly-generate</code>, <code>archflow-guard</code></td><td><span class="badge ok">Ativo</span></td><td><span class="badge ok">Ativo</span></td></tr>
+            <tr><td><code>dge-validate</code>, <code>dge-status</code>, <code>ado-sync</code> (<code>npx --no-install</code>)</td><td><span class="badge ok">Ativo</span></td><td><span class="badge warn">HTTP 501 + UI desab.</span></td></tr>
+            <tr><td><code>whyloom-*</code>, <code>pytest</code>, <code>compound-refresh</code>, <code>secrets-scan</code></td><td><span class="badge ok">Ativo</span></td><td><span class="badge warn">HTTP 501 + UI desab.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: ESTADO FACTUAL DE VERIFICAÇÃO (TRANSPARÊNCIA TOTAL) -->
+  <section class="slide" data-slide="7">
+    <div class="eyebrow">Transparência &amp; Auditoria • O que Foi Provado vs. O que Permanece Não Verificado</div>
+    <h2>Mapa Factual de Verificação (`v5.3.0`)</h2>
+    <p class="lead">Regra inviolável desta fábrica: nenhum slide declara "100% validado". Abaixo está o retrato exato do que foi executado e comprovado versus o que segue pendente ou <code>não verificado</code>.</p>
+    <table>
+      <thead>
+        <tr><th style="width:28%">Escopo</th><th style="width:16%">Status</th><th style="width:56%">Evidência Factual / Motivo</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>CI GitHub Actions (<code>main</code> + PR #2 FX)</strong></td>
+          <td><span class="badge ok">VERIFICADO</span></td>
+          <td>DGE-IF Runs <code>52195848075</code> / <code>52198419371</code> (<code>187</code> pytest + Docker QA + DGE rerun <code>10/10</code>) e EDD Runs <code>52195868354</code> / <code>52198427398</code> (<code>189</code> pytest + <code>12/12</code> <code>taskspec validate</code> + Cockpit Node 22 + Docker QA).</td>
+        </tr>
+        <tr>
+          <td><strong>Databricks <code>dev</code> (Portal, Metric View, FX &amp; FinOps)</strong></td>
+          <td><span class="badge ok">VERIFICADO</span></td>
+          <td><code>fabrica-dge-portal-dev</code> <code>RUNNING</code> (<code>portal_state</code>); <code>orders_metrics_deploy</code> (Run <code>244956377656262</code>, <code>499</code> USD + <code>510</code> MXN); <code>MEASURE()</code> BRL SQL confirmado; <code>orders_finops_billing_monitor</code> (Run <code>279283883193135</code>, <code>0.7058 DBU</code>).</td>
+        </tr>
+        <tr>
+          <td><strong>Orquestrador <code>dev</code> (FX → SDP → DQ 16 Checks)</strong></td>
+          <td><span class="badge warn">15/16 OK (SLA)</span></td>
+          <td>Run <code>274219570115201</code>: FX e SDP <code>SUCCESS</code>; DQ aprovou 15/16 checks (incl. BRL, taxas FX, completude Bronze e PII) e reprovou <strong>apenas</strong> <code>freshness_within_sla_24h</code> porque o último lote em <code>dev</code> tinha <code>27.0h &gt; 24h</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Databricks <code>hml</code> e <code>prod</code> ao vivo</strong></td>
+          <td><span class="badge err">NÃO VERIFICADO</span></td>
+          <td>Validados apenas estaticamente via <code>resolve-target-config.py</code> e <code>databricks bundle validate --strict</code> no CI; sem deploy ou execução ao vivo fora de <code>dev</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>EDD: 9 Passes Converge &amp; Aceite Independente</strong></td>
+          <td><span class="badge warn">CAPACIDADE / PENDENTE</span></td>
+          <td>Executado: 11 Task-Specs pré-código HMAC, Hidden Holdouts e Flow Gate CI (todas com <code>accepted: false</code> para revisor externo). <strong>Capacidade disponível ainda não executada ponta a ponta:</strong> 9 Passes <code>cvg/</code> e <code>THE BARRIER</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Renovação da Prova da Genie</strong></td>
+          <td><span class="badge warn">VENCE 02/01/2027</span></td>
+          <td><code>docs/GENIE-PARITY-PROOF.json</code> mantido intocado pela Regra 5 (<code>diff = 0</code>); executar <code>scripts/genie-parity-validator.py --live</code> antes de <code>02/01/2027 10h11 BRT</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <script>
+    const MODULES = {
+      m1: {
+        title: '1. Intake Incremental & Memória Estrutural',
+        files: ['scripts/intake-inventory.py', 'scripts/onboard-existing.sh', 'whyloom.yaml', '.whyloom/decisions/'],
+        inText: 'Notas brutas em docs/raw_notes/** e (na nuvem) FACTORY_STATE_DIR/docs/raw_notes/** + código existente (Brownfield).',
+        outText: '.intake-delta-brief.md (somente arquivos NEW/MODIFIED por SHA-256), mapa HTML Whyloom e contexto arquitetural de impacto.',
+        talksTo: 'Alimenta o Módulo 2 (Intentwise / Task-Spec) evitando reler arquivos já processados (FinOps de tokens) e entrega lista de notas ao Módulo 7 (Portal).'
+      },
+      m2: {
+        title: '2. Governança de Fluxo, Evidências & Gates CI',
+        files: ['.intentwise/', 'delivery-graph/graph.json', 'tasks/T-*.md', 'scripts/validate-factory-flow-gate.py', 'scripts/validate-dge-evidences.py', 'docs/RETROACTIVE-WORK-LEDGER.md'],
+        inText: 'Delta brief do Módulo 1, alterações Git (main..HEAD) e evidências gravadas em cada nó/tarefa.',
+        outText: 'Contratos VALID, nós done com evidência reexecutável, Task-Specs HMAC TIER=1 (aceite independente pendente) e veredito bloqueante no CI.',
+        talksTo: 'Controla o que pode ser alterado nos Módulos 3, 4, 5 e 7 (bloqueia src/, resources/, apps/, ontology/ sem ID ou FLOW-WAIVER:) e rejeita provas vazias como echo ok.'
+      },
+      m3: {
+        title: '3. Engenharia Medallion & Câmbio Histórico FX 730d',
+        files: ['src/databricks_factory/pipelines/orders_sdp.py', 'src/databricks_factory/transformations/orders_medallion.py', 'src/databricks_factory/metrics/bcb_ptax_sync.py', 'resources/orders_medallion.pipeline.yml'],
+        inText: 'JSON incremental via Auto Loader (/Volumes/.../raw_landing) + APIs BCB PTAX (USD) e Frankfurter/BCE (MXN).',
+        outText: 'main.reference_fx.bcb_ptax_daily_rates (MERGE em lotes VALUES <= 200 linhas), bronze_orders_raw, silver_orders_clean (Auto CDC UTC + allowlist/máscara PII), silver_orders_quarantine e gold_orders_daily (join histórico FX idade máx. 7d).',
+        talksTo: 'Entrega tabelas Delta auditáveis para o Módulo 4 (DQ Gate) e a base gold_orders_daily + bcb_ptax_daily_rates para o Módulo 5 (UC Metric View).'
+      },
+      m4: {
+        title: '4. Data Quality (16 Checks), FinOps & Parametrização DABs',
+        files: ['src/databricks_factory/quality/dq_runner.py', 'src/databricks_factory/finops/finops_gate.py', 'src/databricks_factory/finops/billing_usage_check.py', 'scripts/resolve-target-config.py', 'databricks.yml', 'resources/*.job.yml'],
+        inText: 'Tabelas Bronze/Silver/Quarentena/Gold/FX (Módulo 3), system.billing.usage, orders_contract.yaml, finops_budget.yaml e variáveis de deploy (warehouse_id, alert_email).',
+        outText: 'Veredito JSON de 16 checks DQ (BRL, taxas FX, completude Bronze, PII, SLA 24h), alerta FinOps em >=80% DBU/USD e configs renderizadas por target (dev/hml/prod).',
+        talksTo: 'Encadeia FX -> SDP -> DQ no orders_medallion_orchestrator e FX -> Metric View no orders_metrics_deploy; reprova deploy com vazamento de dev ou example.com.'
+      },
+      m5: {
+        title: '5. Camada Semântica UC Metric View, Ontologia & Genie',
+        files: ['src/databricks_factory/metrics/orders_executive.metric_view.sql', 'ontology/orders_ontology.yaml', 'ontology/orders_ontology.jsonld', 'ontology/genie_space_bundle.json', 'scripts/ontology-engine.py', 'scripts/genie-parity-validator.py'],
+        inText: 'gold_orders_daily + bcb_ptax_daily_rates (Módulo 3) e medidas DAX extraídas do Módulo 6.',
+        outText: '13 medidas MEASURE() governadas (9 nativas + 4 BRL), glossário W3C JSON-LD, bundle Genie Agent (100/100 A+, drift bloqueado no CI) e prova 5 pontas separada (expiração 7d).',
+        talksTo: 'Serve SQL MEASURE() diretamente ao Módulo 7 (Portal OBO e orders_bi_app) e cruza números com o Módulo 6 (Power BI).'
+      },
+      m6: {
+        title: '6. Estúdio Power BI Universal & Reconciliação 4 Pontas',
+        files: ['scripts/pbi-universal-engine.py', 'scripts/pbi-tmdl-gate.py', 'scripts/pbi-regression.py', 'scripts/pbi-assessment.py', 'scripts/pbi-dax-homologator.py', 'scripts/bi-e2e-reconciliation.py', 'src/databricks_factory/metrics/metric_parity.py'],
+        inText: 'Arquivos .pbix/.pbit privados em memória (Zero-Git), bi/orders_executive* (PBIP/TMDL/PBIR 2.15) e Metric View (Módulo 5).',
+        outText: 'PBIP/TMDL extraído, Layout Lock (0 visuais alterados), bloqueio multimoneda HASONEVALUE, backlog Keep/Optimize/Retire, sonda SSAS/XMLA Read-Only e prova 4 pontas (127 executadas + 16 puladas B3, 0.0% diff).',
+        talksTo: 'Sincroniza novas medidas DAX para o Módulo 5 (Metric View) e alimenta os endpoints /api/pbit-studio/* e /api/assessment/* do Módulo 7.'
+      },
+      m7: {
+        title: '7. Portal Dual 24/7, BI React, Cockpit & Relatórios Semanais',
+        files: ['apps/factory_portal/server/index.mjs', 'apps/factory_portal/public/index.html', 'apps/factory_portal/deploy-databricks-app.sh', 'apps/orders_bi_app/', 'apps/cockpit/', 'scripts/generate-weekly-status.py'],
+        inText: 'Todos os scripts/artefatos dos Módulos 1–6, SQL Warehouse (OBO), SCIM Me (RBAC) e UC Volume portal_state.',
+        outText: 'Portal Dual (localhost:4185 ou Databricks Apps), detecção de capabilities cloud (HTTP 501), propose-pr com arquivos reais, slides semanais executivos (DGE/EDD) e decks sincronizados.',
+        talksTo: 'É a fachada única para negócio, gestão e engenharia: consome semântica do Módulo 5, grava notas no Módulo 1 e expõe o status real do Módulo 2.'
+      }
+    };
+
+    function selectMod(id) {
+      document.querySelectorAll('.mod-node').forEach(el => el.classList.toggle('selected', el.dataset.mod === id));
+      const m = MODULES[id];
+      document.getElementById('modDetail').innerHTML = `
+        <h3 style="margin-bottom:10px">${m.title}</h3>
+        <p><strong>Arquivos-chave:</strong> ${m.files.map(f => `<code>${f}</code>`).join(' ')}</p>
+        <p style="margin-top:10px"><strong>Entradas (Inputs):</strong> ${m.inText}</p>
+        <p style="margin-top:8px"><strong>Saídas (Outputs):</strong> ${m.outText}</p>
+        <p style="margin-top:8px"><strong>Como conversa com os outros módulos:</strong> ${m.talksTo}</p>
+      `;
+    }
+
+    function copyCmd(btn) {
+      const box = btn.parentElement;
+      const text = box.childNodes[0].textContent.trim();
+      navigator.clipboard?.writeText(text);
+      btn.textContent = 'Copiado!';
+      setTimeout(() => { btn.textContent = 'Copiar'; }, 1400);
+    }
+
+    function filterTable(input, tableId) {
+      const q = input.value.trim().toLowerCase();
+      document.querySelectorAll(`#${tableId} tbody tr`).forEach(tr => {
+        tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    const slides = [...document.querySelectorAll('section.slide')];
+    let currentSlide = 0;
+    function updateHud() {
+      const top = window.scrollY + window.innerHeight * 0.35;
+      slides.forEach((s, i) => { if (s.offsetTop <= top) currentSlide = i; });
+      document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${slides.length}`;
+      document.getElementById('progressBar').style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+    }
+    function goSlide(delta) {
+      const next = Math.max(0, Math.min(slides.length - 1, currentSlide + delta));
+      slides[next].scrollIntoView({ behavior: 'smooth' });
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = cur;
+    }
+    window.addEventListener('scroll', updateHud, { passive: true });
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') goSlide(1);
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') goSlide(-1);
+    });
+    selectMod('m1');
+    updateHud();
+  </script>
+</body>
+</html>
