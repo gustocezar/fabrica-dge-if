@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visão Executiva — Fábrica Inteligente de Dados &amp; BI (Sem Código • v5.3.0)</title>
+  <style>
+    :root {
+      --bg:#060a14; --bg2:#0b1222; --surface:rgba(16,25,44,.86); --s2:rgba(24,38,64,.9);
+      --border:rgba(148,179,224,.18); --text:#f1f5fb; --muted:#9bb0cf;
+      --cyan:#22d3ee; --green:#34d399; --amber:#fbbf24; --purple:#a78bfa; --pink:#f472b6; --blue:#60a5fa;
+      --glow-cyan:rgba(34,211,238,.22); --glow-green:rgba(52,211,153,.2);
+    }
+    [data-theme="light"] {
+      --bg:#f4f7fc; --bg2:#e8effa; --surface:rgba(255,255,255,.94); --s2:#edf3fc;
+      --border:rgba(15,23,42,.12); --text:#0f172a; --muted:#475569;
+      --cyan:#0284c7; --green:#059669; --amber:#d97706; --purple:#7c3aed; --pink:#db2777; --blue:#2563eb;
+      --glow-cyan:rgba(2,132,199,.12); --glow-green:rgba(5,150,105,.12);
+    }
+    * { box-sizing:border-box; }
+    html, body {
+      margin:0; padding:0; color:var(--text);
+      background:
+        radial-gradient(900px 500px at 12% 8%, var(--glow-cyan), transparent 60%),
+        radial-gradient(800px 520px at 88% 90%, var(--glow-green), transparent 60%),
+        var(--bg);
+      background-attachment:fixed;
+      font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;
+      scroll-snap-type:y mandatory; scroll-behavior:smooth; overflow-x:hidden;
+    }
+
+    /* Top HUD */
+    .topbar {
+      position:fixed; top:0; left:0; right:0; z-index:50;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:11px 26px; background:rgba(6,10,20,.82); backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border);
+    }
+    [data-theme="light"] .topbar { background:rgba(255,255,255,.88); }
+    .brand { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:800; letter-spacing:.04em; color:var(--cyan); }
+    .brand-dot { width:9px; height:9px; border-radius:50%; background:var(--green); box-shadow:0 0 12px var(--green); animation:pulseDot 2.2s infinite; }
+    @keyframes pulseDot { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.35); opacity:.65; } }
+    .nav { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .btn {
+      background:var(--s2); color:var(--text); border:1px solid var(--border);
+      border-radius:999px; padding:6px 13px; font-size:12px; font-weight:700; cursor:pointer; transition:.18s;
+    }
+    .btn:hover { border-color:var(--cyan); color:var(--cyan); transform:translateY(-1px); }
+    .btn.primary { background:linear-gradient(135deg,var(--cyan),var(--blue)); color:#04101f; border:none; }
+    .btn.primary:hover { filter:brightness(1.08); color:#04101f; }
+    .progress-track { position:fixed; top:51px; left:0; right:0; height:3px; background:rgba(255,255,255,.06); z-index:51; }
+    .progress-fill { height:100%; width:14%; background:linear-gradient(90deg,var(--cyan),var(--green),var(--purple)); transition:width .28s ease; }
+
+    /* Slides */
+    section.slide {
+      min-height:100vh; scroll-snap-align:start;
+      max-width:1240px; margin:0 auto; padding:86px 36px 46px;
+      display:flex; flex-direction:column; justify-content:center;
+      opacity:.35; transform:translateY(14px); transition:opacity .55s ease, transform .55s ease;
+    }
+    section.slide.visible { opacity:1; transform:translateY(0); }
+
+    .eyebrow {
+      display:inline-flex; align-items:center; gap:8px; width:fit-content;
+      padding:4px 12px; border-radius:999px; margin-bottom:12px;
+      background:rgba(34,211,238,.11); border:1px solid rgba(34,211,238,.32);
+      color:var(--cyan); font-size:11.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    }
+    h1 { font-size:clamp(32px,4.5vw,54px); margin:0 0 14px; line-height:1.08; letter-spacing:-.02em; }
+    .grad { background:linear-gradient(120deg,var(--cyan),var(--green) 55%,var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    h2 { font-size:clamp(24px,3.2vw,36px); margin:0 0 10px; line-height:1.15; letter-spacing:-.015em; }
+    h3 { font-size:16px; margin:0 0 8px; color:var(--text); }
+    .lead { color:var(--muted); font-size:17px; line-height:1.6; max-width:880px; margin:0 0 22px; }
+
+    /* Hero KPIs */
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-top:12px; }
+    .kpi-card {
+      background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px 20px;
+      backdrop-filter:blur(10px); transition:.22s;
+    }
+    .kpi-card:hover { transform:translateY(-3px); border-color:var(--cyan); }
+    .kpi-icon { font-size:24px; margin-bottom:6px; }
+    .kpi-val { font-size:26px; font-weight:800; color:var(--green); margin-bottom:4px; }
+    .kpi-lbl { font-size:13px; color:var(--muted); line-height:1.45; }
+
+    /* Animated Flow Canvas */
+    .flow-shell {
+      background:var(--surface); border:1px solid var(--border); border-radius:18px;
+      padding:20px; backdrop-filter:blur(12px);
+    }
+    .flow-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .story-banner {
+      flex:1; min-width:260px; padding:10px 14px; border-radius:12px;
+      background:var(--s2); border-left:4px solid var(--cyan); font-size:13.5px; line-height:1.45;
+    }
+    .story-banner strong { color:var(--cyan); }
+
+    .flow-line { stroke-dasharray:8 7; animation:dashMove 1.4s linear infinite; }
+    @keyframes dashMove { to { stroke-dashoffset:-30; } }
+    .station { cursor:pointer; transition:.2s; }
+    .station rect { transition:.22s; }
+    .station:hover rect { filter:brightness(1.16); }
+    .station.active rect { stroke-width:3.2; filter:drop-shadow(0 0 14px rgba(34,211,238,.55)); }
+
+    /* Module Concept Cards */
+    .mod-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(275px,1fr)); gap:13px; }
+    .mod-card {
+      background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:17px;
+      cursor:pointer; transition:.22s; position:relative; overflow:hidden;
+    }
+    .mod-card::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:3px;
+      background:linear-gradient(90deg,var(--cyan),var(--green)); opacity:.55; transition:.2s;
+    }
+    .mod-card:hover, .mod-card.selected { transform:translateY(-3px); border-color:var(--cyan); }
+    .mod-card.selected::before { opacity:1; height:4px; }
+    .mod-head { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+    .mod-emoji {
+      width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center;
+      font-size:19px; background:var(--s2); border:1px solid var(--border); flex-shrink:0;
+    }
+    .mod-sub { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--cyan); }
+    .mod-desc { font-size:13px; color:var(--muted); line-height:1.5; margin:6px 0 8px; }
+    .mod-analogy {
+      font-size:12px; color:var(--text); background:var(--s2); border-radius:8px;
+      padding:7px 10px; line-height:1.4; border-left:3px solid var(--green);
+    }
+
+    /* Before vs After Toggle */
+    .toggle-wrap { display:inline-flex; background:var(--s2); border:1px solid var(--border); border-radius:999px; padding:4px; margin-bottom:18px; }
+    .toggle-opt { padding:8px 18px; border-radius:999px; border:none; background:transparent; color:var(--muted); font-weight:700; font-size:13px; cursor:pointer; transition:.2s; }
+    .toggle-opt.active { background:linear-gradient(135deg,var(--cyan),var(--blue)); color:#04101f; }
+    .compare-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:14px; }
+    .cmp-card { background:var(--surface); border:1px solid var(--border); border-radius:15px; padding:17px; transition:.25s; }
+    .cmp-tag { display:inline-block; font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; margin-bottom:8px; text-transform:uppercase; }
+    .cmp-tag.old { background:rgba(248,113,113,.16); color:#f87171; }
+    .cmp-tag.new { background:rgba(52,211,153,.16); color:var(--green); }
+    .cmp-card p { margin:6px 0 0; font-size:13.5px; color:var(--muted); line-height:1.55; }
+
+    /* Two Rhythms */
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:18px; }
+    .rhythm-card { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:22px; position:relative; }
+    .rhythm-card.agile { border-top:4px solid var(--cyan); }
+    .rhythm-card.critical { border-top:4px solid var(--purple); }
+    .rhythm-card ul { margin:12px 0 0; padding-left:18px; color:var(--muted); font-size:14px; line-height:1.7; }
+    .rhythm-card li strong { color:var(--text); }
+    .honest-note {
+      margin-top:14px; padding:10px 13px; border-radius:10px;
+      background:rgba(251,191,36,.1); border:1px solid rgba(251,191,36,.35);
+      font-size:12.5px; color:var(--text); line-height:1.45;
+    }
+
+    /* Shield Grid */
+    .shield-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:13px; }
+    .shield-card { background:var(--surface); border:1px solid var(--border); border-radius:15px; padding:17px; transition:.22s; }
+    .shield-card:hover { transform:translateY(-3px); border-color:var(--green); }
+    .shield-risk { font-size:12px; color:#f87171; font-weight:700; margin-bottom:6px; }
+    .shield-fix { font-size:13px; color:var(--muted); line-height:1.5; margin-top:6px; }
+
+    /* Status Pillars */
+    .status-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+    .status-box { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; }
+    .status-box.ready { border-left:4px solid var(--green); }
+    .status-box.pending { border-left:4px solid var(--amber); }
+    .status-box ul { margin:8px 0 0; padding-left:18px; font-size:13.5px; color:var(--muted); line-height:1.7; }
+    .status-box strong { color:var(--text); }
+
+    .dot-nav {
+      position:fixed; right:16px; top:50%; transform:translateY(-50%);
+      display:flex; flex-direction:column; gap:9px; z-index:45;
+    }
+    .dot { width:10px; height:10px; border-radius:50%; background:var(--border); cursor:pointer; transition:.2s; border:none; padding:0; }
+    .dot.active { background:var(--cyan); transform:scale(1.35); box-shadow:0 0 10px var(--cyan); }
+    @media (max-width:760px) { .dot-nav { display:none; } section.slide { padding:76px 18px 34px; } }
+    @media print { .topbar, .progress-track, .dot-nav, .flow-controls button { display:none !important; } section.slide { opacity:1 !important; transform:none !important; page-break-after:always; min-height:auto; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span> FÁBRICA INTELIGENTE DE DADOS &amp; BI • VISÃO EXECUTIVA (SEM CÓDIGO • v5.3.0)</div>
+    <div class="nav">
+      <button class="btn" onclick="goSlide(-1)">← Anterior</button>
+      <span id="slideNum" style="font-size:12px;color:var(--muted);min-width:48px;text-align:center">1 / 7</span>
+      <button class="btn" onclick="goSlide(1)">Próximo →</button>
+      <button class="btn" onclick="toggleTheme()">🌗 Tema</button>
+    </div>
+  </header>
+  <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+  <nav class="dot-nav" id="dotNav" aria-label="Navegação por slides"></nav>
+
+  <!-- SLIDE 1: CAPA EXECUTIVA -->
+  <section class="slide visible" data-slide="0">
+    <div class="eyebrow">✨ Apresentação para Liderança &amp; Negócio • Zero Código</div>
+    <h1>Como a <span class="grad">Fábrica Inteligente de Dados</span> Transforma Pedidos de Negócio em Decisões Confiáveis</h1>
+    <p class="lead">
+      Imagine uma <strong>linha de montagem moderna com arquitetura aprovada antes da obra, controle de qualidade independente em cada estação e manual entregue no final</strong>.
+      A inteligência artificial acelera o trabalho pesado, mas <strong>humanos decidem o rumo e só números comprovados chegam à diretoria</strong>.
+    </p>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon">🧭</div>
+        <div class="kpi-val">7 Estações</div>
+        <div class="kpi-lbl">Do pedido em português claro até relatórios confiáveis, Power BI e perguntas em linguagem natural.</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">🛡️</div>
+        <div class="kpi-val" style="color:var(--cyan)">Zero "Achismo"</div>
+        <div class="kpi-lbl">Nenhuma entrega é considerada pronta sem prova auditável de que os números fecham e os custos estão no teto.</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">💱</div>
+        <div class="kpi-val" style="color:var(--purple)">Real na Data Certa</div>
+        <div class="kpi-lbl">Pedidos em Real, Dólar e Peso Mexicano nunca são somados de forma errada — cada dia usa sua cotação histórica.</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">📊</div>
+        <div class="kpi-val" style="color:var(--amber)">Mesmo Número em Tudo</div>
+        <div class="kpi-lbl">Power BI, aplicativo Web corporativo e assistente de IA respondem exatamente o mesmo valor.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: JORNADA ANIMADA AO VIVO -->
+  <section class="slide" data-slide="1">
+    <div class="eyebrow">🚀 Fluxo Animado • Acompanhe um Pedido Real de Ponta a Ponta</div>
+    <h2>Da Ideia do Diretor ao Indicador Confiável na Tela</h2>
+    <p class="lead">
+      Aperte <strong>"Simular Jornada"</strong> (ou clique em qualquer estação) para ver como um pedido real — <em>"Quero acompanhar a receita consolidada em Reais do Brasil, EUA e México"</em> — percorre os 7 módulos conectados.
+    </p>
+
+    <div class="flow-shell">
+      <div class="flow-controls">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" id="playBtn" onclick="togglePlay()">▶ Simular Jornada</button>
+          <button class="btn" onclick="stepJourney(-1)">← Passo Anterior</button>
+          <button class="btn" onclick="stepJourney(1)">Próximo Passo →</button>
+        </div>
+        <div class="story-banner" id="storyBanner">
+          <strong>Estação 1 — Recepção Inteligente:</strong> A área de negócio descreve o pedido em português comum; a fábrica lê só o que é novidade e consulta o histórico da empresa.
+        </div>
+      </div>
+
+      <svg viewBox="0 0 1080 260" width="100%" style="display:block">
+        <defs>
+          <linearGradient id="gPath" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#22d3ee" />
+            <stop offset="50%" stop-color="#34d399" />
+            <stop offset="100%" stop-color="#a78bfa" />
+          </linearGradient>
+        </defs>
+
+        <!-- Glowing Flow Spine -->
+        <path id="spine" d="M 85 118 C 180 118, 190 118, 235 118 S 335 118, 385 118 S 485 118, 535 118 S 635 118, 685 118 S 785 118, 835 118 S 935 118, 990 118"
+              fill="none" stroke="url(#gPath)" stroke-width="3.5" class="flow-line" opacity="0.85" />
+
+        <!-- Animated Data Packet -->
+        <circle r="7" fill="#22d3ee" opacity="0.95">
+          <animateMotion dur="6.5s" repeatCount="indefinite" path="M 85 118 L 990 118" />
+        </circle>
+        <circle r="5" fill="#34d399" opacity="0.9">
+          <animateMotion dur="6.5s" begin="3.2s" repeatCount="indefinite" path="M 85 118 L 990 118" />
+        </circle>
+
+        <!-- 7 Interactive Stations -->
+        <g class="station active" data-st="0" onclick="focusStation(0)">
+          <rect x="20" y="54" width="130" height="128" rx="16" fill="#0f1d34" stroke="#22d3ee" stroke-width="2" />
+          <text x="85" y="88" text-anchor="middle" font-size="26">📥</text>
+          <text x="85" y="114" text-anchor="middle" fill="#22d3ee" font-size="11" font-weight="800">ESTAÇÃO 1</text>
+          <text x="85" y="135" text-anchor="middle" fill="#f1f5fb" font-size="13" font-weight="700">Recepção</text>
+          <text x="85" y="153" text-anchor="middle" fill="#9bb0cf" font-size="11">Lê só novidades</text>
+        </g>
+
+        <g class="station" data-st="1" onclick="focusStation(1)">
+          <rect x="170" y="54" width="130" height="128" rx="16" fill="#181736" stroke="#a78bfa" stroke-width="2" />
+          <text x="235" y="88" text-anchor="middle" font-size="26">📝</text>
+          <text x="235" y="114" text-anchor="middle" fill="#a78bfa" font-size="11" font-weight="800">ESTAÇÃO 2</text>
+          <text x="235" y="135" text-anchor="middle" fill="#f1f5fb" font-size="13" font-weight="700">Combinado</text>
+          <text x="235" y="153" text-anchor="middle" fill="#9bb0cf" font-size="11">Aprovação prévia</text>
+        </g>
+
+        <g class="station" data-st="2" onclick="focusStation(2)">
+          <rect x="320" y="54" width="130" height="128" rx="16" fill="#0f2820" stroke="#34d399" stroke-width="2" />
+          <text x="385" y="88" text-anchor="middle" font-size="26">⚙️</text>
+          <text x="385" y="114" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800">ESTAÇÃO 3</text>
+          <text x="385" y="135" text-anchor="middle" fill="#f1f5fb" font-size="13" font-weight="700">Refino &amp; Câmbio</text>
+          <text x="385" y="153" text-anchor="middle" fill="#9bb0cf" font-size="11">Limpa &amp; converte</text>
+        </g>
+
+        <g class="station" data-st="3" onclick="focusStation(3)">
+          <rect x="470" y="54" width="130" height="128" rx="16" fill="#291f0f" stroke="#fbbf24" stroke-width="2" />
+          <text x="535" y="88" text-anchor="middle" font-size="26">🔍</text>
+          <text x="535" y="114" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="800">ESTAÇÃO 4</text>
+          <text x="535" y="135" text-anchor="middle" fill="#f1f5fb" font-size="13" font-weight="700">Vistoria &amp; Custo</text>
+          <text x="535" y="153" text-anchor="middle" fill="#9bb0cf" font-size="11">Qualidade + FinOps</text>
+        </g>
+
+        <g class="station" data-st="4" onclick="focusStation(4)">
+          <rect x="620" y="54" width="130" height="128" rx="16" fill="#0e2436" stroke="#22d3ee" stroke-width="2" />
+          <text x="685" y="88" text-anchor="middle" font-size="26">📖</text>
+          <text x="685" y="114" text-anchor="middle" fill="#22d3ee" font-size="11" font-weight="800">ESTAÇÃO 5</text>
+          <text x="685" y="135" text-anchor="middle" fill="#f1f5fb" font-size="13" font-weight="700">Dicionário Único</text>
+          <text x="685" y="153" text-anchor="middle" fill="#9bb0cf" font-size="11">Verdade + IA Genie</text>
+        </g>
+
+        <g class="station" data-st="5" onclick="focusStation(5)">
+          <rect x="770" y="54" width="130" height="128" rx="16" fill="#29132d" stroke="#f472b6" stroke-width="2" />
+          <text x="835" y="88" text-anchor="middle" font-size="26">📊</text>
+          <text x="835" y="114" text-anchor="middle" fill="#f472b6" font-size="11" font-weight="800">ESTAÇÃO 6</text>
+          <text x="835" y="135" text-anchor="middle" fill="#f1f5fb" font-size="13" font-weight="700">Estúdio Power BI</text>
+          <text x="835" y="153" text-anchor="middle" fill="#9bb0cf" font-size="11">Evolui sem quebrar</text>
+        </g>
+
+        <g class="station" data-st="6" onclick="focusStation(6)">
+          <rect x="920" y="54" width="140" height="128" rx="16" fill="#102922" stroke="#34d399" stroke-width="2" />
+          <text x="990" y="88" text-anchor="middle" font-size="26">🌐</text>
+          <text x="990" y="114" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800">ESTAÇÃO 7</text>
+          <text x="990" y="135" text-anchor="middle" fill="#f1f5fb" font-size="13" font-weight="700">Portal &amp; Gestão</text>
+          <text x="990" y="153" text-anchor="middle" fill="#9bb0cf" font-size="11">24/7 + Status Semanal</text>
+        </g>
+
+        <!-- Return feedback loop arrow -->
+        <path d="M 990 186 C 990 238, 85 238, 85 186" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="6 6" opacity="0.7" />
+        <text x="540" y="246" text-anchor="middle" fill="#a78bfa" font-size="11.5" font-weight="700">↺ Aprendizado Contínuo: cada decisão e lição volta para a Memória da Empresa na próxima demanda</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: OS 7 MÓDULOS EM LINGUAGEM DE NEGÓCIO -->
+  <section class="slide" data-slide="2">
+    <div class="eyebrow">🧩 Os 7 Blocos da Fábrica • Sem Termos Técnicos</div>
+    <h2>O que Cada Módulo Faz e Qual Problema Ele Resolve</h2>
+    <p class="lead">Cada módulo tem um papel único e conversa com o vizinho — exatamente como departamentos bem organizados em uma empresa.</p>
+    <div class="mod-grid">
+      <div class="mod-card">
+        <div class="mod-head"><div class="mod-emoji">📥</div><div><div class="mod-sub">Módulo 1</div><h3>Recepção Inteligente &amp; Memória</h3></div></div>
+        <p class="mod-desc">Recebe documentos e pedidos de negócio, identifica <strong>só o que mudou</strong> e lembra decisões passadas para não repetir erros antigos.</p>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> Uma secretária executiva com memória perfeita que destaca apenas os novos pedidos sobre a mesa.</div>
+      </div>
+
+      <div class="mod-card">
+        <div class="mod-head"><div class="mod-emoji">📝</div><div><div class="mod-sub">Módulo 2</div><h3>Contrato &amp; Aprovação Antes da Obra</h3></div></div>
+        <p class="mod-desc">Transforma o pedido em um combinado claro de entregas e trava o processo: <strong>nenhuma mudança entra sem aprovação e prova real</strong>.</p>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> A planta assinada antes de derrubar a parede — e a vistoria que não aceita "está pronto" sem foto e medição.</div>
+      </div>
+
+      <div class="mod-card">
+        <div class="mod-head"><div class="mod-emoji">⚙️</div><div><div class="mod-sub">Módulo 3</div><h3>Linha de Refino de Dados &amp; Câmbio</h3></div></div>
+        <p class="mod-desc">Remove pedidos duplicados, separa erros em quarentena, protege dados pessoais (LGPD) e converte moedas usando a <strong>cotação oficial do dia do pedido</strong>.</p>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> A cozinha industrial que lava, separa ingredientes estragados e padroniza todas as medidas antes de servir.</div>
+      </div>
+
+      <div class="mod-card">
+        <div class="mod-head"><div class="mod-emoji">🔍</div><div><div class="mod-sub">Módulo 4</div><h3>Auditoria de Qualidade &amp; Custos</h3></div></div>
+        <p class="mod-desc">Confere automaticamente se nenhum pedido sumiu, se o câmbio bate centavo por centavo, se os dados estão frescos e se a nuvem está <strong>dentro do orçamento</strong>.</p>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> O auditor fiscal e financeiro que trava o pagamento se a nota não bater com o pedido ou passar do teto mensal.</div>
+      </div>
+
+      <div class="mod-card">
+        <div class="mod-head"><div class="mod-emoji">📖</div><div><div class="mod-sub">Módulo 5</div><h3>Dicionário Único &amp; Assistente de IA</h3></div></div>
+        <p class="mod-desc">Centraliza a definição oficial de cada indicador (Receita, Margem, Ticket Médio) para que painéis e perguntas em português à IA falem a <strong>mesma língua</strong>.</p>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> Um único livro de regras contábeis da empresa — ninguém inventa uma fórmula diferente na própria planilha.</div>
+      </div>
+
+      <div class="mod-card">
+        <div class="mod-head"><div class="mod-emoji">📊</div><div><div class="mod-sub">Módulo 6</div><h3>Estúdio Power BI Seguro</h3></div></div>
+        <p class="mod-desc">Lê painéis Power BI existentes sem expor arquivos confidenciais, permite decidir quais indicadores manter ou aposentar e <strong>evolui o painel sem bagunçar o visual</strong>.</p>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> Reformar a elétrica da casa inteira sem arranhar a pintura nem tirar um único móvel do lugar.</div>
+      </div>
+
+      <div class="mod-card">
+        <div class="mod-head"><div class="mod-emoji">🌐</div><div><div class="mod-sub">Módulo 7</div><h3>Portal 24/7 &amp; Status Semanal</h3></div></div>
+        <p class="mod-desc">Reúne tudo em um portal seguro com controle de quem pode ver ou aprovar e gera <strong>relatórios executivos semanais automáticos</strong> sem preenchimento manual.</p>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> A sala de controle executiva onde o diretor vê o andamento real da semana com um clique.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: ANTES VS DEPOIS (INTERATIVO) -->
+  <section class="slide" data-slide="3">
+    <div class="eyebrow">⚖️ Impacto no Negócio • Compare os Dois Cenários</div>
+    <h2>Antes vs. Depois da Fábrica Inteligente</h2>
+    <p class="lead">Alterne abaixo para enxergar o que muda no dia a dia da diretoria, do negócio e do time de dados.</p>
+    <div>
+      <div class="toggle-wrap">
+        <button class="toggle-opt active" id="btnAfter" onclick="setCompareMode('after')">✅ Com a Fábrica Inteligente</button>
+        <button class="toggle-opt" id="btnBefore" onclick="setCompareMode('before')">⚠️ Modelo Tradicional (Sem Fábrica)</button>
+      </div>
+    </div>
+    <div class="compare-grid" id="compareGrid"></div>
+  </section>
+
+  <!-- SLIDE 5: DOIS RITMOS PARA NECESSIDADES DIFERENTES -->
+  <section class="slide" data-slide="4">
+    <div class="eyebrow">🎯 Flexibilidade de Governança • Dois Níveis de Rigor</div>
+    <h2>Dois Ritmos para Atender Desde Melhorias Rápidas até Dados Regulatórios</h2>
+    <p class="lead">A empresa não precisa escolher entre velocidade e segurança: a arquitetura oferece dois fluxos complementares usando a mesma base de dados e qualidade.</p>
+    <div class="grid-2">
+      <div class="rhythm-card agile">
+        <span class="eyebrow" style="margin-bottom:8px">⚡ Ritmo 1 • Agilidade Governada</span>
+        <h3>Entregas Contínuas &amp; Evolução de BI</h3>
+        <p style="color:var(--muted);font-size:14px;line-height:1.55">Ideal para novos painéis, novos indicadores comerciais, melhorias semanais e modernização de Power BI.</p>
+        <ul>
+          <li><strong>2 aprovações humanas enxutas:</strong> aprova o entendimento do pedido e o plano de entregas.</li>
+          <li><strong>Prova automática obrigatória:</strong> o sistema reexecuta os testes antes de considerar qualquer tarefa concluída.</li>
+          <li><strong>Histórico visual preservado:</strong> cada entrega arquiva sua documentação e relatório semanal automaticamente.</li>
+        </ul>
+      </div>
+      <div class="rhythm-card critical">
+        <span class="eyebrow" style="margin-bottom:8px;color:var(--purple);border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.1)">🔐 Ritmo 2 • Criticidade Máxima</span>
+        <h3>Dados Financeiros, Regulatórios &amp; LGPD</h3>
+        <p style="color:var(--muted);font-size:14px;line-height:1.55">Ideal para fechamento contábil, regras fiscais, dados sensíveis de clientes e mudanças de alto impacto.</p>
+        <ul>
+          <li><strong>Escopo selado antes da execução:</strong> define exatamente o que pode ou não ser tocado, com lacre de integridade.</li>
+          <li><strong>Separação de papéis:</strong> quem constrói <strong>não pode</strong> dar o aceite final — exige validação independente.</li>
+          <li><strong>Testes ocultos:</strong> evita que a IA "decore" a resposta só para passar na prova visível.</li>
+        </ul>
+        <div class="honest-note">
+          <strong>Nota de transparência executiva:</strong> tarefas seladas pré-código, testes ocultos e bloqueio automático já estão ativos; o rito estendido de 9 etapas com revisão cruzada entre diferentes modelos de IA é uma <strong>capacidade disponível pronta para ativação</strong>, ainda não executada ponta a ponta.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: OS 5 ESCUDOS CONTRA PESADELOS EXECUTIVOS -->
+  <section class="slide" data-slide="5">
+    <div class="eyebrow">🛡️ Blindagem Corporativa • Prevenção Antes do Erro</div>
+    <h2>5 Problemas Clássicos que a Fábrica Bloqueia Automaticamente</h2>
+    <p class="lead">Em vez de descobrir um erro na reunião de diretoria, a própria esteira interrompe a publicação e avisa o motivo exato.</p>
+    <div class="shield-grid">
+      <div class="shield-card">
+        <div style="font-size:24px;margin-bottom:6px">💱</div>
+        <h3>1. Somar Moedas Diferentes</h3>
+        <div class="shield-risk">Risco: somar R$ + US$ + Peso como se fossem iguais.</div>
+        <div class="shield-fix"><strong>Proteção:</strong> o sistema proíbe soma mista e converte cada pedido pela taxa histórica oficial daquela data — meses fechados nunca mudam depois.</div>
+      </div>
+      <div class="shield-card">
+        <div style="font-size:24px;margin-bottom:6px">📉</div>
+        <h3>2. Números Divergentes</h3>
+        <div class="shield-risk">Risco: Power BI diz um valor, o portal diz outro e a IA diz um terceiro.</div>
+        <div class="shield-fix"><strong>Proteção:</strong> conciliação automática entre Power BI, base corporativa, portal Web e assistente de IA — se houver diferença, o sinal fica vermelho.</div>
+      </div>
+      <div class="shield-card">
+        <div style="font-size:24px;margin-bottom:6px">🔒</div>
+        <h3>3. Vazamento de Dados Pessoais</h3>
+        <div class="shield-risk">Risco: e-mails ou telefones aparecerem abertos em relatórios ou erros.</div>
+        <div class="shield-fix"><strong>Proteção:</strong> só colunas autorizadas passam adiante e qualquer texto com cara de e-mail é mascarado automaticamente, inclusive na área de quarentena.</div>
+      </div>
+      <div class="shield-card">
+        <div style="font-size:24px;margin-bottom:6px">💸</div>
+        <h3>4. Surpresa na Fatura de Nuvem</h3>
+        <div class="shield-risk">Risco: robôs ou servidores ligados sem controle estourarem o orçamento.</div>
+        <div class="shield-fix"><strong>Proteção:</strong> uso sob demanda obrigatório, etiquetas de centro de custo em todos os recursos e alerta automático ao atingir 80% do teto.</div>
+      </div>
+      <div class="shield-card">
+        <div style="font-size:24px;margin-bottom:6px">🚪</div>
+        <h3>5. Mudanças Sem Permissão</h3>
+        <div class="shield-risk">Risco: alteração fora do fluxo ou aprovação por pessoa não autorizada.</div>
+        <div class="shield-fix"><strong>Proteção:</strong> controle de acesso por grupos corporativos no portal e bloqueio automático para mudanças sem demanda registrada (salvo exceção justificada).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: ONDE ESTAMOS E PRÓXIMAS DECISÕES -->
+  <section class="slide" data-slide="6">
+    <div class="eyebrow">📍 Retrato Real de Hoje • Zero Exagero</div>
+    <h2>O que Já Está Funcionando vs. Decisões para Avançar</h2>
+    <p class="lead">Transparência total para decisão executiva: abaixo está o que já foi comprovado em operação de desenvolvimento e o que depende de autorização para os próximos passos.</p>
+    <div class="status-list">
+      <div class="status-box ready">
+        <h3 style="color:var(--green)">✅ Comprovado Hoje (Local, Automação &amp; Ambiente de Teste Corporativo)</h3>
+        <ul>
+          <li><strong>Portal Corporativo no ar em teste:</strong> ativo 24/7 com login corporativo, controle de perfis e armazenamento seguro dedicado.</li>
+          <li><strong>Câmbio histórico oficial e camada única de indicadores:</strong> atualizando cotações de Dólar e Peso Mexicano e respondendo em Reais ao vivo em teste.</li>
+          <li><strong>Vistoria de qualidade &amp; custos comprovada:</strong> o auditor detectou inclusive quando os dados de teste ficaram sem atualização acima do prazo de 24 horas — provando que o alarme funciona de verdade.</li>
+          <li><strong>Estúdio Power BI seguro:</strong> lê painéis sem expor arquivos confidenciais e protege o layout original.</li>
+        </ul>
+      </div>
+      <div class="status-box pending">
+        <h3 style="color:var(--amber)">🧭 Pendente de Decisão Executiva / Ainda Não Verificado em Produção</h3>
+        <ul>
+          <li><strong>Ambientes de Homologação e Produção:</strong> configurações validadas preventivamente, mas <strong>ainda não implantadas ao vivo</strong> fora do ambiente de teste.</li>
+          <li><strong>Aceite independente das últimas entregas críticas:</strong> aguardando revisão de uma segunda pessoa (mantido aberto de propósito para garantir independência).</li>
+          <li><strong>Renovação periódica da prova da IA conversacional:</strong> a prova atual vence em <strong>02/01/2027</strong> e tem renovação simples sob demanda.</li>
+          <li><strong>Definição corporativa de e-mail oficial de alertas</strong> e janela de entrada em homologação/produção.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const STORIES = [
+      { title: 'Estação 1 — Recepção Inteligente', text: 'O negócio envia o pedido em português comum ("quero receita consolidada em Reais"). A fábrica identifica só o que é novidade e consulta decisões passadas.' },
+      { title: 'Estação 2 — Combinado Antes da Obra', text: 'O pedido vira um contrato claro de entregas e critérios de sucesso. Nada entra em construção sem aprovação humana prévia.' },
+      { title: 'Estação 3 — Refino de Dados & Câmbio Histórico', text: 'Pedidos duplicados são consolidados, erros vão para quarentena, dados pessoais são protegidos e cada venda em Dólar ou Peso usa a cotação oficial do dia do pedido.' },
+      { title: 'Estação 4 — Vistoria de Qualidade & Custos', text: '16 verificações conferem se nenhum pedido sumiu, se o câmbio bate centavo por centavo, se os dados estão em dia e se o consumo de nuvem está dentro do orçamento.' },
+      { title: 'Estação 5 — Dicionário Único & IA Conversacional', text: 'As regras oficiais de Receita, Margem e Ticket Médio ficam centralizadas, alimentando tanto painéis executivos quanto perguntas em português no assistente de IA.' },
+      { title: 'Estação 6 — Estúdio Power BI Seguro', text: 'Painéis existentes evoluem sem quebrar o layout visual e têm seus números conferidos automaticamente contra a base corporativa e a versão Web.' },
+      { title: 'Estação 7 — Portal 24/7 & Relatório Semanal', text: 'A diretoria acompanha os números ao vivo em um único portal seguro e recebe o status semanal de entregas e pendências gerado automaticamente.' }
+    ];
+
+    let activeSt = 0;
+    let playTimer = null;
+
+    function focusStation(idx) {
+      activeSt = (idx + STORIES.length) % STORIES.length;
+      document.querySelectorAll('.station').forEach((g, i) => g.classList.toggle('active', i === activeSt));
+      const s = STORIES[activeSt];
+      document.getElementById('storyBanner').innerHTML = `<strong>${s.title}:</strong> ${s.text}`;
+    }
+
+    function stepJourney(delta) {
+      stopPlay();
+      focusStation(activeSt + delta);
+    }
+
+    function stopPlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        document.getElementById('playBtn').textContent = '▶ Simular Jornada';
+      }
+    }
+
+    function togglePlay() {
+      if (playTimer) return stopPlay();
+      document.getElementById('playBtn').textContent = '⏸ Pausar Jornada';
+      focusStation(activeSt + 1);
+      playTimer = setInterval(() => focusStation(activeSt + 1), 3200);
+    }
+
+    const COMPARE = {
+      after: [
+        { k: 'Alinhamento de Escopo', t: 'Contrato claro antes de começar', d: 'Negócio e engenharia validam regras, prazos e critérios antes de gastar esforço construindo.' },
+        { k: 'Confiança nos Números', t: 'Mesmo valor no Power BI, Web e IA', d: 'Um dicionário único e auditoria automática impedem divergência entre relatórios e travam soma de moedas diferentes.' },
+        { k: 'Privacidade (LGPD)', t: 'Proteção automática de ponta a ponta', d: 'Apenas informações autorizadas chegam aos relatórios; e-mails e dados pessoais são mascarados automaticamente.' },
+        { k: 'Controle de Custos', t: 'Orçamento vigiado sem surpresas', d: 'Computação sob demanda, centro de custo obrigatório e alerta automático antes de atingir o limite mensal.' },
+        { k: 'Evolução de Power BI', t: 'Mudanças seguras sem bagunçar o visual', d: 'Arquivos confidenciais ficam em memória e alterações preservam o layout original aprovado pelo negócio.' },
+        { k: 'Visibilidade para Gestão', t: 'Status semanal automático e honesto', d: 'Relatórios executivos nascem direto do andamento real — sem planilhas manuais nem otimismo artificial.' }
+      ],
+      before: [
+        { k: 'Alinhamento de Escopo', t: 'Retrabalho por pedido ambíguo', d: 'O time começa a construir rápido, mas descobre semanas depois que a regra de negócio era outra.' },
+        { k: 'Confiança nos Números', t: '"Qual número está certo?" na reunião', d: 'Cada painel recalcula receita ou câmbio do seu jeito, gerando desgaste e desconfiança na diretoria.' },
+        { k: 'Privacidade (LGPD)', t: 'Risco silencioso de exposição', d: 'Colunas novas ou registros com erro podem levar e-mails e telefones de clientes para tabelas analíticas.' },
+        { k: 'Controle de Custos', t: 'Fatura só descoberta no fim do mês', d: 'Recursos sem dono nem limite claro consomem nuvem continuamente sem aviso prévio.' },
+        { k: 'Evolução de Power BI', t: 'Medo de mexer no painel que funciona', d: 'Ajustar uma métrica simples quebra gráficos, filtros ou medidas dependentes em outras páginas.' },
+        { k: 'Visibilidade para Gestão', t: 'Status manual e defasado', d: 'Horas gastas montando slides toda sexta-feira, muitas vezes desconectados do que realmente foi testado.' }
+      ]
+    };
+
+    function setCompareMode(mode) {
+      document.getElementById('btnAfter').classList.toggle('active', mode === 'after');
+      document.getElementById('btnBefore').classList.toggle('active', mode === 'before');
+      const isNew = mode === 'after';
+      document.getElementById('compareGrid').innerHTML = COMPARE[mode].map(c => `
+        <div class="cmp-card">
+          <span class="cmp-tag ${isNew ? 'new' : 'old'}">${c.k}</span>
+          <h3>${c.t}</h3>
+          <p>${c.d}</p>
+        </div>
+      `).join('');
+    }
+
+    const slides = [...document.querySelectorAll('section.slide')];
+    const dotNav = document.getElementById('dotNav');
+    slides.forEach((_, i) => {
+      const b = document.createElement('button');
+      b.className = 'dot' + (i === 0 ? ' active' : '');
+      b.title = `Ir para slide ${i + 1}`;
+      b.onclick = () => slides[i].scrollIntoView({ behavior: 'smooth' });
+      dotNav.appendChild(b);
+    });
+
+    let curSlide = 0;
+    function syncHud() {
+      const mid = window.scrollY + window.innerHeight * 0.4;
+      slides.forEach((s, i) => {
+        if (s.offsetTop <= mid) curSlide = i;
+        const rect = s.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.85 && rect.bottom > 80) s.classList.add('visible');
+      });
+      document.getElementById('slideNum').textContent = `${curSlide + 1} / ${slides.length}`;
+      document.getElementById('progFill').style.width = `${((curSlide + 1) / slides.length) * 100}%`;
+      dotNav.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === curSlide));
+    }
+
+    function goSlide(delta) {
+      const next = Math.max(0, Math.min(slides.length - 1, curSlide + delta));
+      slides[next].scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function toggleTheme() {
+      document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    }
+
+    window.addEventListener('scroll', syncHud, { passive: true });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') goSlide(1);
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') goSlide(-1);
+    });
+
+    setCompareMode('after');
+    focusStation(0);
+    syncHud();
+  </script>
+</body>
+</html>

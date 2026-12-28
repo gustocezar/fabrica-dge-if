@@ -210,6 +210,8 @@ required_paths:
   - docs/POWERBI-REGRESSION-TESTS.md
   - bi/orders_executive_rebuilt/OrdersExecutiveRebuilt.pbip
   - docs/architecture/pbi-rebuilt-fake-demo.html
+  - docs/architecture/04-modulos-conversas-comandos-e-resultados.html
+  - docs/architecture/05-visao-executiva-sem-codigo-modulos-e-fluxos.html
   - Dockerfile
   - docker-compose.yml
   - scripts/docker-qa.sh
