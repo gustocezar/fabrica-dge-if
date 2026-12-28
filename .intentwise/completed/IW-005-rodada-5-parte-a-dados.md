@@ -9,7 +9,7 @@ timestamp: 2026-12-28T01:55:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -91,7 +91,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -114,9 +114,11 @@ Required evidence: L1
 
 Planned verification: `tests/test_r5_a1_v531_and_v530_known_issue.py`.
 
-Observed evidence: NONE
+Observed evidence: L1
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-006/evidence/NODE-019/EVD-001.json` (`tests/test_r5_a1_v531_and_v530_known_issue.py`, 2 passed; tags `v5.2.0` e `v5.3.0` intactas).
+
+Result: PASS
 
 ### AC02 — Conciliação Bronze ↔ Silver por versão válida mais recente e valores (A2)
 
@@ -128,9 +130,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r5_a2_bronze_silver_value_and_cdc_integrity.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-006/evidence/NODE-020/EVD-001.json` (`tests/test_r5_a2_bronze_silver_value_and_cdc_integrity.py`, 4 passed em PySpark).
+
+Result: PASS
 
 ### AC03 — Resiliência FX no orquestrador e tratamento de pedidos >730d (A3–A4)
 
@@ -140,11 +144,13 @@ Sources: `docs/raw_notes/DEM-006-rodada-5-parte-a-dados-v531.md`.
 
 Required evidence: L2
 
-Planned verification: `tests/test_r5_a3_a4_fx_resilience_and_old_orders.py`.
+Planned verification: `tests/test_r5_a3_fx_cached_fallback.py`, `tests/test_r5_a4_fx_old_orders_policy.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-006/evidence/NODE-021/EVD-001.json` (6 passed em Python + PySpark).
+
+Result: PASS
 
 ### AC04 — Contagem independente de paridade e transparência das taxas demo BRL (A5)
 
@@ -156,9 +162,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r5_a5_parity_independent_count.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-006/evidence/NODE-022/EVD-001.json` (3 passed com teste de mutação explícito + `test_r4_a6_parity_counts_and_brl.py` endurecido).
+
+Result: PASS
 
 ### AC05 — Quarentena/máscara de e-mail em `order_id` e sanitização de `status` (A6)
 
@@ -170,9 +178,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r5_a6_order_id_email_and_status_sanitization.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-006/evidence/NODE-023/EVD-001.json` (2 passed em Python + PySpark + `dq_runner.py`).
+
+Result: PASS
 
 ### AC06 — `alert_email` obrigatório no bundle principal e bloqueio de domínios de exemplo (A7)
 
@@ -184,6 +194,44 @@ Required evidence: L1
 
 Planned verification: `tests/test_r5_a7_alert_email_required_and_domains.py`.
 
-Observed evidence: NONE
+Observed evidence: L1
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-006/evidence/NODE-024/EVD-001.json` (22 passed).
+
+Result: PASS
+
+## Actual Change Surface
+
+- `docs/spec/factory-blueprint.yaml`, `docs/RELEASE-v5.0-AUDIT.md`, `docs/DATA-GOVERNANCE-CATALOG.md`
+- `src/databricks_factory/quality/dq_runner.py`
+- `src/databricks_factory/metrics/bcb_ptax_sync.py`, `resources/orders_quality_job.job.yml`
+- `src/databricks_factory/pipelines/orders_sdp.py`, `src/databricks_factory/transformations/orders_medallion.py`
+- `databricks.yml`, `scripts/resolve-target-config.py`
+- `tests/test_r5_a1_v531_and_v530_known_issue.py`, `tests/test_r5_a2_bronze_silver_value_and_cdc_integrity.py`, `tests/test_r5_a3_fx_cached_fallback.py`, `tests/test_r5_a4_fx_old_orders_policy.py`, `tests/test_r5_a5_parity_independent_count.py`, `tests/test_r4_a6_parity_counts_and_brl.py`, `tests/test_r5_a6_order_id_email_and_status_sanitization.py`, `tests/test_r5_a7_alert_email_required_and_domains.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Os 7 itens da Rodada 5 Parte A (`A1`–`A7`) foram registrados antes do código, aprovados explicitamente pelo usuário (incluindo a escolha da Opção 1 para A4) e implementados em TDD estrito (RED → GREEN) com 1 commit atômico por item carregando o ID completo `DEM-006`.
+
+### How It Works
+
+`dq_runner.py` calcula independentemente a versão válida mais recente da Bronze e compara campos e valores com a Silver (`bronze_silver_latest_values_reconciled`), além de reportar pedidos pré-histórico FX em `pre_fx_history_orders_count`; `bcb_ptax_sync.py` suporta `--allow-cached-fallback` (ativo apenas no orquestrador) e expansão dinâmica de lookback via `--orders-schema`; `orders_sdp.py` e `orders_medallion.py` quarentenam/mascaram e-mail em `order_id` (`email_sha256:<16>`) e substituem `status` fora da allowlist por `INVALID_STATUS`; `databricks.yml` exige `alert_email` sem default vazio e `resolve-target-config.py` bloqueia todos os domínios RFC 2606; `test_r5_a5_parity_independent_count.py` recalcula e valida comparações independentemente com teste de mutação.
+
+### Autonomous Decisions
+
+Mantivemos `v5.2.0` e `v5.3.0` imutáveis, preservamos `docs/GENIE-PARITY-PROOF.json` com `diff = 0`, não fizemos `push`/`merge`/`tag`/`deploy` nem consultas ao Databricks, e paramos ao fim da Parte A aguardando revisão antes da Parte B.
+
+### Drawbacks and Residual Risks
+
+Execução ao vivo no Databricks (`dev`, `hml`, `prod`), CI remoto no GitHub Actions, criação da tag `v5.3.1` e a Parte B (`B1`–`B6`) permanecem explicitamente como `não verificado` até autorização do usuário.
+
+### Verification Summary
+
+24/24 nós `done` no `delivery-graph/graph.json`, evidências físicas `EVD-001` gravadas em `NODE-019..024`, reexecução validada por `validate-dge-evidences.py --demands DEM-003 DEM-005 DEM-006 --rerun`, `ruff` limpo e suíte completa `pytest` verde na branch `fix/rodada-5-parte-a`.
+
+## Knowledge Promotion
+
+- Nunca reutilizar funções do pipeline dentro do DQ Gate ao conferir integridade Bronze ↔ Silver — a derivação no DQ Gate deve ser independente para detectar adulterações no próprio pipeline.
+- Sempre acompanhar testes de contagem agregada com um teste de mutação que prove que reintroduzir o bug (somar itens pulados) falha imediatamente.

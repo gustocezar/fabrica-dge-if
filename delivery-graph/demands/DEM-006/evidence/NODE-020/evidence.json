@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-020",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a2_bronze_silver_value_and_cdc_integrity.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a2_bronze_silver_value_and_cdc_integrity.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_r5_a2_bronze_silver_value_and_cdc_integrity.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-28T02:16:01.478Z"
+    }
+  ]
+}
