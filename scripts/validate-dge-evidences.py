@@ -106,6 +106,21 @@ def _command_matches_validation(validation_spec: str, cmd_str: str, cmd_tokens: 
     return True, "ok"
 
 
+def _resolve_rerun_command(raw_cmd: Any, cmd_str: str, repo_root: Path) -> tuple[list[str] | str, bool]:
+    """Resolve `.venv/bin/python` to current `sys.executable` when running on CI without `.venv`."""
+    has_venv_py = (repo_root / ".venv" / "bin" / "python").exists()
+    py_exec = sys.executable
+
+    def _subst(token: str) -> str:
+        if has_venv_py:
+            return token
+        return re.sub(r"(^|[\s'\"=])\.venv/bin/python(?=$|[\s'\"])", lambda m: f"{m.group(1)}{py_exec}", token)
+
+    if isinstance(raw_cmd, list):
+        return [_subst(str(t)) for t in raw_cmd], False
+    return _subst(cmd_str), True
+
+
 def validate_dge_evidences(
     repo_root: Path,
     *,
@@ -228,10 +243,8 @@ def validate_dge_evidences(
 
             if rerun and latest_cmd_str:
                 rerun_count += 1
-                if isinstance(latest_raw_cmd, list):
-                    proc = subprocess.run([str(t) for t in latest_raw_cmd], cwd=str(repo_root), capture_output=True, text=True, check=False)
-                else:
-                    proc = subprocess.run(latest_cmd_str, cwd=str(repo_root), shell=True, capture_output=True, text=True, check=False)
+                exec_cmd, use_shell = _resolve_rerun_command(latest_raw_cmd, latest_cmd_str, repo_root)
+                proc = subprocess.run(exec_cmd, cwd=str(repo_root), shell=use_shell, capture_output=True, text=True, check=False)
                 if proc.returncode != 0:
                     violations.append(
                         {
