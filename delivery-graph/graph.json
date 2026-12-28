@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-28T01:53:03.260Z",
-    "rev": 100
+    "updated_at": "2026-12-28T02:16:42.276Z",
+    "rev": 113
   },
   "demands": [
     {
@@ -903,7 +903,7 @@
         "REQ-021"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a1_v531_and_v530_known_issue.py"
@@ -924,7 +924,7 @@
         "REQ-022"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a2_bronze_silver_value_and_cdc_integrity.py"
@@ -946,10 +946,10 @@
         "REQ-024"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
-          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a3_a4_fx_resilience_and_old_orders.py"
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a3_fx_cached_fallback.py tests/test_r5_a4_fx_old_orders_policy.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-021/"
       },
@@ -967,7 +967,7 @@
         "REQ-025"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a5_parity_independent_count.py"
@@ -988,7 +988,7 @@
         "REQ-026"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a6_order_id_email_and_status_sanitization.py"
@@ -1009,7 +1009,7 @@
         "REQ-027"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a7_alert_email_required_and_domains.py"
