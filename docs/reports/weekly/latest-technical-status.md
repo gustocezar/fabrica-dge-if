@@ -1,12 +1,12 @@
-# Status Semanal Técnico — Fabrica Agentica DGE-IF — Databricks (2026-W52)
+# Status Semanal Técnico — Fabrica Agentica DGE-IF — Databricks (2026-W53)
 
-**Gerado em:** 2026-12-27 14:53 UTC · **Fonte:** Grafo DGE (`delivery-graph/graph.json`) · **Janela:** últimos 7 dias · **Progresso:** 18/18 nós (100%)
+**Gerado em:** 2026-12-28 01:18 UTC · **Fonte:** Grafo DGE (`delivery-graph/graph.json`) · **Janela:** últimos 7 dias · **Progresso:** 18/18 nós (100%)
 
 <!-- briefspec:checkpoint:v1 -->
 ## Resumo Executivo Orient (30 segundos)
 - **Onde estamos:** 18/18 entregas concluídas (`done`), 0 em andamento/prontas, 0 bloqueadas, 0 lacunas abertas.
 - **Qualidade & FinOps:** Data Quality = `PASS` · FinOps Guardrails = `PASS` · Azure Boards Parent PBI = `não vinculado`.
-- **Governança do Fluxo:** 16 commit(s) sem demanda/tarefa na janela · **Próximo marco:** Regularizar 16 commit(s) em caminhos protegidos sem ID de demanda/tarefa na janela (registrar no fluxo ou no ledger retroativo).
+- **Governança do Fluxo:** 12 commit(s) sem demanda/tarefa na janela · **Próximo marco:** Regularizar 12 commit(s) em caminhos protegidos sem ID de demanda/tarefa na janela (registrar no fluxo ou no ledger retroativo).
 - **Memória & Aprendizados:** 1 decisão(ões) Whyloom · 1 aprendizado(s) `/dge-compound` · 20 commit(s) na janela.
 <!-- /briefspec -->
 
@@ -44,16 +44,16 @@
 
 ## 4. Histórico de Commits da Semana
 
+- `f685ff4` (2026-12-27) — fix(fx): FLOW-WAIVER: live dev Databricks Serverless StackOverflowError in 730d FX MERGE — switch UNION ALL to batched VALUES (<=200 rows)
+- `5815ed8` (2026-12-27) — Merge pull request #1 from gustocezar/fix/rodada-4-parte-a
+- `2f26880` (2026-12-27) — fix(ci): DEM-005 B3 resolve relative .venv/bin/python to sys.executable during CI --rerun
+- `6222a34` (2026-12-27) — chore(dge): DEM-005 record EVD-001 for NODE-014..018, complete IW-004 and refresh weekly status
 - `fb168da` (2026-12-27) — docs(release): DEM-005 B6 bump spec_version to 5.3.0, align decks/evidence claims and sync apresentacoes
 - `6471d37` (2026-12-27) — fix(portal): DEM-005 B5 scan state dir, npx --no-install, cloud capabilities and real PR files
 - `a515c65` (2026-12-27) — fix(status): DEM-005 B4 real weekly status for DGE/EDD, dynamic milestone and untracked commits
 - `9c49846` (2026-12-27) — feat(r4-b3): add DGE evidence command integrity auditor blocking echo ok and supporting CI --rerun
 - `d0c3788` (2026-12-27) — feat(r4-b1-b2): enforce CI factory flow gate (demand/Task-Spec or FLOW-WAIVER) and validate all EDD Task-Specs
 - `439b7e1` (2026-12-27) — chore(DEM-005): register B1 retroactive DEM-004 and pre-code DEM-005/IW-004 (REQ-015..020, NODE-014..018)
-- `257fb57` (2026-12-27) — fix(r4-a5-a6): preserve full precision on consolidatedBrl.averageTicket (0.00% diff) and align A3 currency test with A5 clean quarantine reason
-- `de5606f` (2026-12-27) — chore(DEM-003): record physical EVD-001 for NODE-009..013 and verify IW-003 in completed/
-- `dbf98d7` (2026-12-27) — fix(r4-a7): require real alert_email via deploy variable/secret and block example.com in hml/prod
-- `4e5e80c` (2026-12-27) — docs(r4-a6): sync README, governance catalog, and slides with 127 executed + 16 skipped parity counts
 
 ## 5. Pendências de Governança — Commits sem demanda/tarefa
 
@@ -69,7 +69,3 @@
 - ⚠️ `a7273c5` (2026-12-26) — fix(r3-b8): filter usage_unit='DBU', evaluate 24h and 30d NO_DATA separately, label CI simulated billing check as policy rule test (`src/databricks_factory/finops/billing_usage_check.py`)
 - ⚠️ `f5b02c7` (2026-12-26) — fix(r3-b7): chain ensure_fx_reference_tables task before Metric View SQL deploy for greenfield environments (`resources/orders_metrics_deploy.job.yml`)
 - ⚠️ `78421e1` (2026-12-26) — fix(r3-b6): schedule orders_medallion_orchestrator daily 06:00 BRT, add parameterized email_notifications, fail FinOps job on ALERT/NO_DATA (`resources/orders_finops_billing.job.yml, resources/orders_fx_ptax_sync.job.yml, resources/orders_metrics_deploy.job.yml, resources/orders_quality_job.job.yml, src/databricks_factory/finops/billing_usage_check.py`)
-- ⚠️ `1877791` (2026-12-26) — fix(r3-b5): build apps/orders_bi_app inside deploy-databricks-app.sh and fail if dist is missing (`apps/factory_portal/deploy-databricks-app.sh`)
-- ⚠️ `363b2a7` (2026-12-26) — fix(r3-b4): regenerate Genie bundle & JSON-LD with BRL measures, add multi-currency instruction, and fail validate/CI on export drift (`ontology/genie_space_bundle.json, ontology/orders_ontology.jsonld`)
-- ⚠️ `4fdb63c` (2026-12-26) — fix(r3-b3): block multi-currency summation in Power BI TMDL (original & rebuilt) and HTML demo (`src/databricks_factory/metrics/metric_parity.py`)
-- ⚠️ `fe524d6` (2026-12-26) — fix(r3-b2): enforce strict ISO order_date format and quarantine negative gross_amount and discount_amount (`src/databricks_factory/contracts/orders_contract.yaml, src/databricks_factory/pipelines/orders_sdp.py, src/databricks_factory/transformations/orders_medallion.py`)

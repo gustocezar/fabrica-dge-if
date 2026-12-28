@@ -93,7 +93,17 @@ gates:
   - id: G-DGE
     name: "Delivery Graph Integrity"
     level: L1
-    command: "npx dge validate"
+    command: "npx --no-install dge validate"
+    blocking: true
+  - id: G-FLW
+    name: "Factory Workflow Governance Gate (Demand/Contract or FLOW-WAIVER)"
+    level: L1
+    command: ".venv/bin/python scripts/validate-factory-flow-gate.py --repo-root . --base-ref main --head-ref HEAD"
+    blocking: true
+  - id: G-EVD
+    name: "DGE Physical Evidence Integrity & CI Rerun (Blocks No-Op echo ok)"
+    level: L2
+    command: ".venv/bin/python scripts/validate-dge-evidences.py --repo-root . --demands DEM-003 DEM-005 --rerun"
     blocking: true
   - id: G-DAB
     name: "Databricks DABs Strict Validation"
@@ -149,6 +159,9 @@ scripts:
   pbi_dax_homologator: scripts/pbi-dax-homologator.py
   windows_setup: scripts/setup-windows.ps1
   genie_parity_5way: scripts/genie-parity-validator.py
+  factory_flow_gate: scripts/validate-factory-flow-gate.py
+  dge_evidence_auditor: scripts/validate-dge-evidences.py
+  target_config_resolver: scripts/resolve-target-config.py
 
 extension_points:
   change_data_platform:
@@ -189,9 +202,16 @@ required_paths:
   - docs/spec/STUDY_PATH.md
   - docs/OPERATIONAL_RUNBOOK.md
   - docs/RELEASE-v2.0-L3-EVIDENCE.md
+  - docs/RELEASE-v5.0-AUDIT.md
+  - docs/RETROACTIVE-WORK-LEDGER.md
+  - scripts/validate-factory-flow-gate.py
+  - scripts/validate-dge-evidences.py
+  - scripts/resolve-target-config.py
   - docs/POWERBI-REGRESSION-TESTS.md
   - bi/orders_executive_rebuilt/OrdersExecutiveRebuilt.pbip
   - docs/architecture/pbi-rebuilt-fake-demo.html
+  - docs/architecture/04-modulos-conversas-comandos-e-resultados.html
+  - docs/architecture/05-visao-executiva-sem-codigo-modulos-e-fluxos.html
   - Dockerfile
   - docker-compose.yml
   - scripts/docker-qa.sh
