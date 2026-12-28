@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-013",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a7_alert_email_enforcement.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_a7_alert_email_enforcement.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_r4_a7_alert_email_enforcement.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-27T14:25:29.957Z"
+    }
+  ]
+}

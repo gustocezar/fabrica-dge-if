@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v5.2.0)</title>
+  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v5.3.0)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -255,7 +255,7 @@
 <body>
   <aside>
     <div class="brand">
-      <div class="brand-eyebrow">Plataforma Dual • v5.2.0</div>
+      <div class="brand-eyebrow">Plataforma Dual • v5.3.0</div>
       <h1 id="brandTitle">Fábrica Agêntica</h1>
       <span class="runtime-pill"><span class="dot"></span><span id="runtimeText">Carregando...</span></span>
     </div>
@@ -1189,9 +1189,34 @@
         // Data Step 4 Learnings & Weekly
         document.getElementById('d4LearningsCount').textContent = (snap.learnings || []).length;
         document.getElementById('d4WeeklyMd').textContent = snap.weekly?.technicalMarkdown || 'Clique em "Gerar Status Semanal Agora" para produzir o relatório.';
+
+        if (snap.capabilities) applyActionCapabilities(snap.capabilities);
       } catch (e) {
         console.error(e);
       }
+    }
+
+    function applyActionCapabilities(capabilities) {
+      if (!capabilities || typeof capabilities !== 'object') return;
+      document.querySelectorAll('button[onclick]').forEach((btn) => {
+        const handler = btn.getAttribute('onclick') || '';
+        let action = null;
+        const m = handler.match(/(?:runDataAction|runSingleGate)\(\s*['"]([^'"]+)['"]/);
+        if (m) action = m[1];
+        else if (handler.includes('runWhyloomContext')) action = 'whyloom-context';
+        if (!action || !capabilities[action]) return;
+        const cap = capabilities[action];
+        if (!cap.available) {
+          btn.disabled = true;
+          btn.style.opacity = '0.5';
+          btn.style.cursor = 'not-allowed';
+          btn.title = cap.reason || 'Ação indisponível no Databricks Apps; execute localmente ou via CI.';
+          if (!btn.dataset.cloudBadgeAdded) {
+            btn.dataset.cloudBadgeAdded = '1';
+            btn.textContent = `${btn.textContent.trim()} (Somente Local/CI)`;
+          }
+        }
+      });
     }
 
     async function createRawNote() {
@@ -1814,17 +1839,19 @@
         try { parsed = JSON.parse(out.stdout); } catch {}
         if (out.ok) {
           const cmp = parsed?.comparisons_count ?? parsed?.total_comparisons ?? parsed?.local_comparisons_count ?? null;
+          const skipped = parsed?.skipped_comparisons_count ?? 0;
           const cmpLabel = cmp === null ? 'N/D' : `${cmp}/${cmp}`;
+          const skippedLabel = skipped > 0 ? ` (${skipped} puladas B3)` : '';
           const diff = parsed?.max_diff_pct ?? 0;
           const kpis = document.getElementById('reconcileKpis');
           kpis.style.display = 'grid';
           kpis.innerHTML = `
-            <div class="kpi-tile"><div class="lbl">Comparações</div><div class="val">${cmpLabel}</div><div class="sub">Local 4-way</div></div>
+            <div class="kpi-tile"><div class="lbl">Comparações Executadas</div><div class="val">${cmpLabel}</div><div class="sub">Local 4-way${skippedLabel}</div></div>
             <div class="kpi-tile"><div class="lbl">Diferença Máxima</div><div class="val" style="color:var(--green)">${Number(diff).toFixed(2)}%</div><div class="sub">Paridade exata</div></div>
-            <div class="kpi-tile"><div class="lbl">Origens Validadas</div><div class="val">4 Pontas</div><div class="sub">PBI • UC • React • HTML</div></div>
+            <div class="kpi-tile"><div class="lbl">Origens Validadas</div><div class="val">4 Pontas + BRL</div><div class="sub">PBI • UC • React • HTML</div></div>
             <div class="kpi-tile"><div class="lbl">Tempo</div><div class="val">${(out.durationMs/1000).toFixed(1)}s</div><div class="sub">Prova autônoma</div></div>
           `;
-          showBanner('reconcileBanner', 'ok', `✅ <strong>Prova aprovada!</strong> ${cmp === null ? 'Comparações concluídas' : `${cmp} comparações`} entre Power BI, Databricks UC, React e HTML com <strong>0,00%</strong> de divergência.`);
+          showBanner('reconcileBanner', 'ok', `✅ <strong>Prova aprovada!</strong> ${cmp === null ? 'Comparações concluídas' : `${cmp} comparações executadas${skippedLabel}`} entre Power BI, Databricks UC (incl. BRL), React e HTML com <strong>0,00%</strong> de divergência.`);
           markDone('pbi-4');
         } else {
           showBanner('reconcileBanner', 'err', '❌ Divergência encontrada. Abra o relatório técnico.');

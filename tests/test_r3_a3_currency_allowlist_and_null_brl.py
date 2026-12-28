@@ -80,7 +80,8 @@ def test_a3_contract_and_silver_quarantine_unknown_currency_zzz_and_cad(spark):
 
     assert valid_ids == {"ORD-BR"}, f"Moeda desconhecida passou no Spark Silver: {valid_ids}"
     assert set(q_map.keys()) == {"ORD-ZZZ", "ORD-CAD"}
-    assert "ZZZ" in q_map["ORD-ZZZ"] and "CAD" in q_map["ORD-CAD"]
+    assert "unsupported_currency" in q_map["ORD-ZZZ"] and "ZZZ" not in q_map["ORD-ZZZ"]
+    assert "unsupported_currency" in q_map["ORD-CAD"] and "CAD" not in q_map["ORD-CAD"]
 
     py_res = transform_bronze_to_silver(
         [

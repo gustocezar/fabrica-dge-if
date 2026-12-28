@@ -12,7 +12,7 @@ import argparse
 import hashlib
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 SUPPORTED_EXTENSIONS = {
@@ -30,28 +30,36 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def discover_raw_files(source_dir: Path) -> dict[str, dict]:
+def discover_raw_files(source_dir: Path, extra_dirs: list[Path] | None = None) -> dict[str, dict]:
     found: dict[str, dict] = {}
-    if not source_dir.exists():
-        return found
-    for p in sorted(source_dir.rglob("*")):
-        if not p.is_file():
+    roots: list[tuple[Path, str]] = [(source_dir, "repo")]
+    for extra in extra_dirs or []:
+        resolved = extra.resolve()
+        if resolved != source_dir.resolve():
+            roots.append((resolved, "state-dir"))
+
+    for base_dir, origin in roots:
+        if not base_dir.exists():
             continue
-        if p.name in IGNORED_NAMES or any(part.startswith(".") for part in p.relative_to(source_dir).parts):
-            continue
-        if p.suffix.lower() not in SUPPORTED_EXTENSIONS:
-            continue
-        rel = p.relative_to(source_dir).as_posix()
-        st = p.stat()
-        folder = str(Path(rel).parent) if "/" in rel else "."
-        found[rel] = {
-            "relative_path": rel,
-            "folder": folder,
-            "extension": p.suffix.lower(),
-            "size_bytes": st.st_size,
-            "mtime": datetime.fromtimestamp(st.st_mtime, tz=timezone.utc).isoformat(),
-            "sha256": sha256_file(p),
-        }
+        for p in sorted(base_dir.rglob("*")):
+            if not p.is_file():
+                continue
+            if p.name in IGNORED_NAMES or any(part.startswith(".") for part in p.relative_to(base_dir).parts):
+                continue
+            if p.suffix.lower() not in SUPPORTED_EXTENSIONS:
+                continue
+            rel = p.relative_to(base_dir).as_posix()
+            st = p.stat()
+            folder = str(Path(rel).parent) if "/" in rel else "."
+            found[rel] = {
+                "relative_path": rel,
+                "folder": folder,
+                "extension": p.suffix.lower(),
+                "size_bytes": st.st_size,
+                "mtime": datetime.fromtimestamp(st.st_mtime, tz=UTC).isoformat(),
+                "sha256": sha256_file(p),
+                "source_origin": origin,
+            }
     return found
 
 
@@ -62,17 +70,21 @@ def load_inventory(inventory_path: Path) -> dict:
         data = json.loads(inventory_path.read_text(encoding="utf-8"))
         if isinstance(data, dict) and isinstance(data.get("files"), dict):
             return data
-    except Exception:
-        pass
+    except (OSError, ValueError):
+        return {"schema_version": "1.0", "updated_at": None, "files": {}}
     return {"schema_version": "1.0", "updated_at": None, "files": {}}
 
 
-def scan_intake(repo_root: Path, source_rel: str = "docs/raw_notes") -> dict:
+def scan_intake(
+    repo_root: Path,
+    source_rel: str = "docs/raw_notes",
+    extra_dirs: list[Path] | None = None,
+) -> dict:
     source_dir = (repo_root / source_rel).resolve()
     inventory_path = source_dir / ".intake-inventory.json"
     inv = load_inventory(inventory_path)
     recorded = inv.get("files", {})
-    current = discover_raw_files(source_dir)
+    current = discover_raw_files(source_dir, extra_dirs=extra_dirs)
 
     new_files = []
     modified_files = []
@@ -149,14 +161,15 @@ def mark_processed(
     source_rel: str = "docs/raw_notes",
     only_paths: list[str] | None = None,
     prune_deleted: bool = False,
+    extra_dirs: list[Path] | None = None,
 ) -> dict:
     source_dir = (repo_root / source_rel).resolve()
     source_dir.mkdir(parents=True, exist_ok=True)
     inventory_path = source_dir / ".intake-inventory.json"
     inv = load_inventory(inventory_path)
     recorded = inv.get("files", {})
-    current = discover_raw_files(source_dir)
-    now = datetime.now(timezone.utc).isoformat()
+    current = discover_raw_files(source_dir, extra_dirs=extra_dirs)
+    now = datetime.now(UTC).isoformat()
 
     normalized_filter = None
     if only_paths:
@@ -203,9 +216,19 @@ def mark_processed(
     }
 
 
-def write_delta_brief(repo_root: Path, source_rel: str = "docs/raw_notes", output_rel: str | None = None) -> dict:
-    result = scan_intake(repo_root, source_rel)
-    out_path = repo_root / (output_rel or f"{source_rel}/.intake-delta-brief.md")
+def write_delta_brief(
+    repo_root: Path,
+    source_rel: str = "docs/raw_notes",
+    output_rel: str | None = None,
+    extra_dirs: list[Path] | None = None,
+) -> dict:
+    result = scan_intake(repo_root, source_rel, extra_dirs=extra_dirs)
+    if output_rel:
+        cand = Path(output_rel)
+        out_path = cand if cand.is_absolute() else (repo_root / cand)
+    else:
+        out_path = repo_root / f"{source_rel}/.intake-delta-brief.md"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     lines = [
         "# Raw Intake Delta Brief (Gerado Deterministicamente — Zero LLM)",
         "",
@@ -230,7 +253,11 @@ def write_delta_brief(repo_root: Path, source_rel: str = "docs/raw_notes", outpu
             lines.append(f"- **[DELETED]** `{f['repo_path']}` — contratos que referenciavam: `{', '.join(f.get('affected_contracts', [])) or 'nenhum'}`")
     lines.extend(["", "## Prompt Recomendado para `/intentwise`", "", "```text", result["intentwise_prompt"], "```", ""])
     out_path.write_text("\n".join(lines), encoding="utf-8")
-    return {**result, "delta_brief_path": out_path.relative_to(repo_root).as_posix()}
+    try:
+        brief_display = out_path.relative_to(repo_root).as_posix()
+    except ValueError:
+        brief_display = str(out_path)
+    return {**result, "delta_brief_path": brief_display}
 
 
 def main() -> int:
@@ -238,6 +265,7 @@ def main() -> int:
     parser.add_argument("command", choices=["scan", "mark-processed", "delta-brief"], default="scan", nargs="?")
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--source-dir", default="docs/raw_notes")
+    parser.add_argument("--extra-dir", action="append", default=[], help="Diretório extra de notas (ex.: FACTORY_STATE_DIR/docs/raw_notes)")
     parser.add_argument("--contract", default="IW-001", help="ID do contrato/pass que consumiu os arquivos")
     parser.add_argument("--paths", nargs="*", help="Lista opcional de caminhos específicos a marcar")
     parser.add_argument("--prune-deleted", action="store_true")
@@ -245,12 +273,13 @@ def main() -> int:
     args = parser.parse_args()
 
     repo_root = Path(args.repo_root).resolve()
+    extra_dirs = [Path(p) for p in (args.extra_dir or []) if p]
     if args.command == "scan":
-        out = scan_intake(repo_root, args.source_dir)
+        out = scan_intake(repo_root, args.source_dir, extra_dirs=extra_dirs)
     elif args.command == "delta-brief":
-        out = write_delta_brief(repo_root, args.source_dir, args.output)
+        out = write_delta_brief(repo_root, args.source_dir, args.output, extra_dirs=extra_dirs)
     else:
-        out = mark_processed(repo_root, args.contract, args.source_dir, args.paths, args.prune_deleted)
+        out = mark_processed(repo_root, args.contract, args.source_dir, args.paths, args.prune_deleted, extra_dirs=extra_dirs)
 
     print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0 if out.get("ok") else 1

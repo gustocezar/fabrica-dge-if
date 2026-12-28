@@ -138,7 +138,7 @@ export function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleY
         netRevenue: Math.round(totalNetBrl * 100) / 100,
         discountAmount: Math.round((totalGrossBrl - totalNetBrl) * 100) / 100,
         completedOrders: totalOrders,
-        averageTicket: totalOrders ? Math.round((totalNetBrl / totalOrders) * 100) / 100 : 0,
+        averageTicket: totalOrders ? totalNetBrl / totalOrders : 0,
         netMarginPct: totalGrossBrl ? totalNetBrl / totalGrossBrl : 0,
       }
     : null;
@@ -781,6 +781,82 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
   };
 }
 
+export function detectActionCapabilities(repoRoot = REPO_ROOT) {
+  const hasFile = (...parts) => existsSync(join(repoRoot, ...parts));
+  const hasDge = hasFile('node_modules', '.bin', 'dge');
+  const hasWhyloom = hasFile('.venv', 'bin', 'whyloom');
+  const hasPytest = hasFile('tests') && hasFile('.venv', 'bin', 'pytest');
+  const hasCompound = hasFile('scripts', 'compound-and-refresh.sh') && hasDge;
+  const hasOnboard = hasFile('scripts', 'onboard-existing.sh') && hasWhyloom;
+  const hasArchArchive = hasFile('scripts', 'archive-delivery.sh');
+  const hasSecrets = hasFile('.github', 'hooks', 'secrets-scanner', 'scan-secrets.sh');
+
+  const dgeReason = hasDge
+    ? null
+    : "Indisponível no container Databricks Apps: requer CLI local 'dge' (node_modules/.bin/dge). Execute localmente ou no CI.";
+  const wlReason = hasWhyloom
+    ? null
+    : "Indisponível no container Databricks Apps: requer CLI local 'whyloom' (.venv/bin/whyloom). Execute localmente.";
+  const pytestReason = hasPytest
+    ? null
+    : 'Indisponível no container Databricks Apps: requer pasta tests/ e pytest (.venv/bin/pytest). Execute localmente ou no CI.';
+
+  const pyCap = (relScript) => {
+    const ok = hasFile(...relScript.split('/'));
+    return {
+      available: ok,
+      cloudCompatible: true,
+      reason: ok ? null : `Script ${relScript} não encontrado neste pacote.`,
+    };
+  };
+
+  return {
+    'intake-scan': pyCap('scripts/intake-inventory.py'),
+    'intake-mark': pyCap('scripts/intake-inventory.py'),
+    'onboard-brownfield': {
+      available: hasOnboard,
+      cloudCompatible: false,
+      reason: hasOnboard ? null : 'Indisponível na nuvem: requer scripts/onboard-existing.sh e Whyloom local.',
+    },
+    'whyloom-context': { available: hasWhyloom, cloudCompatible: false, reason: wlReason },
+    'whyloom-impact': { available: hasWhyloom, cloudCompatible: false, reason: wlReason },
+    'whyloom-map': { available: hasWhyloom, cloudCompatible: false, reason: wlReason },
+    'dge-validate': { available: hasDge, cloudCompatible: false, reason: dgeReason },
+    'dge-status': { available: hasDge, cloudCompatible: false, reason: dgeReason },
+    'ado-sync': { available: hasDge, cloudCompatible: false, reason: dgeReason },
+    'archflow-guard': pyCap('scripts/validate-archflow-versioning.py'),
+    'archflow-archive': {
+      available: hasArchArchive,
+      cloudCompatible: false,
+      reason: hasArchArchive ? null : 'Indisponível na nuvem: requer scripts/archive-delivery.sh no workspace Git local.',
+    },
+    'compound-refresh': {
+      available: hasCompound,
+      cloudCompatible: false,
+      reason: hasCompound ? null : "Indisponível na nuvem: requer scripts/compound-and-refresh.sh e CLI 'dge' local.",
+    },
+    'weekly-generate': pyCap('scripts/generate-weekly-status.py'),
+    'secrets-scan': {
+      available: hasSecrets,
+      cloudCompatible: false,
+      reason: hasSecrets ? null : 'Indisponível na nuvem: scanner de segredos roda no Git local e no CI (gitleaks).',
+    },
+    'dq-gate': pyCap('src/databricks_factory/quality/dq_runner.py'),
+    'finops-gate': pyCap('src/databricks_factory/finops/finops_gate.py'),
+    'spec-validate': pyCap('scripts/validate-factory-spec.py'),
+    pytest: { available: hasPytest, cloudCompatible: false, reason: pytestReason },
+    'pbi-regression': pyCap('scripts/pbi-regression.py'),
+    'pbi-gate': pyCap('scripts/pbi-tmdl-gate.py'),
+    'pbi-parity': pyCap('src/databricks_factory/metrics/metric_parity.py'),
+    'reconcile-4way': pyCap('scripts/bi-e2e-reconciliation.py'),
+    'genie-parity-5way': pyCap('scripts/genie-parity-validator.py'),
+    'genie-parity-live': pyCap('scripts/genie-parity-validator.py'),
+    'sync-metrics': pyCap('scripts/bi-e2e-reconciliation.py'),
+    'ontology-validate': pyCap('scripts/ontology-engine.py'),
+    'pbi-assessment-loop': pyCap('scripts/pbi-assessment.py'),
+  };
+}
+
 function runAction(action, param = '') {
   const py = resolvePythonBin();
   const wl = resolveWhyloomBin();
@@ -788,23 +864,43 @@ function runAction(action, param = '') {
   const safeId = String(param || 'IW-001').replace(/[^A-Za-z0-9_-]/g, '') || 'IW-001';
   const safeDem = String(param || 'DEM-001').replace(/[^A-Za-z0-9_-]/g, '') || 'DEM-001';
 
+  const capabilities = detectActionCapabilities(REPO_ROOT);
+  if (capabilities[action] && !capabilities[action].available) {
+    return Promise.resolve({
+      ok: false,
+      code: 501,
+      error: 'CAPABILITY_UNAVAILABLE_IN_CLOUD',
+      durationMs: 0,
+      stdout: '',
+      stderr: capabilities[action].reason || `Ação '${action}' indisponível neste ambiente.`,
+    });
+  }
+
   const reconcileArgs = ['scripts/bi-e2e-reconciliation.py', 'reconcile', '--repo-root', '.'];
   if (action === 'reconcile-4way' && safeParam && safeParam.includes('..')) {
     const [ds, de] = safeParam.split('..').map((s) => s.replace(/[^0-9-]/g, ''));
     if (ds) reconcileArgs.push('--date-start', ds);
     if (de) reconcileArgs.push('--date-end', de);
   }
+  const extraRawDir = STATE_DIR !== REPO_ROOT ? join(STATE_DIR, 'docs', 'raw_notes') : null;
+  const intakeScanArgs = ['scripts/intake-inventory.py', 'delta-brief', '--repo-root', '.'];
+  const intakeMarkArgs = ['scripts/intake-inventory.py', 'mark-processed', '--repo-root', '.', '--contract', safeId];
+  if (extraRawDir) {
+    intakeScanArgs.push('--extra-dir', extraRawDir, '--output', join(extraRawDir, '.intake-delta-brief.md'));
+    intakeMarkArgs.push('--extra-dir', extraRawDir);
+  }
+
   const map = {
     // Core Agentic Factory (Intake, Brownfield, Graph, Archflow, ADO, Learning, Weekly)
-    'intake-scan': [py, ['scripts/intake-inventory.py', 'delta-brief', '--repo-root', '.']],
-    'intake-mark': [py, ['scripts/intake-inventory.py', 'mark-processed', '--repo-root', '.', '--contract', safeId]],
+    'intake-scan': [py, intakeScanArgs],
+    'intake-mark': [py, intakeMarkArgs],
     'onboard-brownfield': ['bash', ['scripts/onboard-existing.sh']],
     'whyloom-context': [wl, ['context', safeParam || 'orders medallion revenue']],
     'whyloom-impact': [wl, ['impact', safeParam || 'src/databricks_factory/transformations/orders_medallion.py']],
     'whyloom-map': [wl, ['map', '--output', 'docs/architecture/latest-whyloom-map.html']],
-    'dge-validate': ['npx', ['dge', 'validate']],
-    'dge-status': ['npx', ['dge', 'status', '--save']],
-    'ado-sync': ['npx', ['dge', 'sync', 'ado', '--org', 'databricks-factory', '--project', FACTORY_ID, '--area', 'DataEngineering', '--iteration', 'Sprint-01']],
+    'dge-validate': ['npx', ['--no-install', 'dge', 'validate']],
+    'dge-status': ['npx', ['--no-install', 'dge', 'status', '--save']],
+    'ado-sync': ['npx', ['--no-install', 'dge', 'sync', 'ado', '--org', 'databricks-factory', '--project', FACTORY_ID, '--area', 'DataEngineering', '--iteration', 'Sprint-01']],
     'archflow-guard': [py, ['scripts/validate-archflow-versioning.py', '--repo-root', '.']],
     'archflow-archive': ['bash', ['scripts/archive-delivery.sh', safeDem, 'slides']],
     'compound-refresh': ['bash', ['scripts/compound-and-refresh.sh']],
@@ -907,11 +1003,37 @@ function getPortalStatus(req) {
       persistenceMode: PERSISTENCE_MODE,
       stateDir: STATE_DIR === REPO_ROOT ? 'workspace-local' : STATE_DIR,
     },
+    capabilities: detectActionCapabilities(REPO_ROOT),
   };
 }
 
 function shellQuote(val) {
   return `'${String(val).replace(/'/g, `'\\''`)}'`;
+}
+
+export function buildProposePrCommand(branch, title, changedFiles = [], versionLabel = 'v5.3.0') {
+  const qBranch = shellQuote(branch);
+  const qTitle = shellQuote(title);
+  const qBody = shellQuote(`Gerado via Portal da Fábrica Agêntica (${versionLabel})`);
+  const paths = [];
+  const seen = new Set();
+  for (const rawLine of changedFiles || []) {
+    const line = String(rawLine || '').trimEnd();
+    if (!line) continue;
+    const payload = line.length > 3 && line[2] === ' ' ? line.slice(3).trim() : line.trim();
+    const candidates = payload.includes(' -> ') ? payload.split(' -> ') : [payload];
+    for (const c of candidates) {
+      const cleaned = c.trim().replace(/^"(.*)"$/, '$1');
+      if (cleaned && !seen.has(cleaned)) {
+        seen.add(cleaned);
+        paths.push(cleaned);
+      }
+    }
+  }
+  const addStep = paths.length > 0
+    ? `git add -A -- ${paths.map((fp) => shellQuote(fp)).join(' ')}`
+    : 'git status --short';
+  return `git checkout -b ${qBranch} && ${addStep} && git commit -m ${qTitle} && git push -u origin ${qBranch} && gh pr create --title ${qTitle} --body ${qBody}`;
 }
 
 function isOriginAllowed(req) {
@@ -1109,6 +1231,7 @@ const server = createServer(async (req, res) => {
     }
     snap.rawNotes = [...byPath.values()].sort((a, b) => a.path.localeCompare(b.path));
     snap.ucVolumeHydratedNotes = ucNotes.length;
+    snap.capabilities = detectActionCapabilities(REPO_ROOT);
     return sendJson(res, 200, snap);
   }
 
@@ -1176,7 +1299,8 @@ const server = createServer(async (req, res) => {
       const raw = (await readBodyBuffer(req, 100_000)).toString('utf-8');
       const { action, param } = raw ? JSON.parse(raw) : {};
       const out = await runAction(action, param);
-      return sendJson(res, 200, out);
+      const status = out.code === 501 ? 501 : (out.code === 400 ? 400 : 200);
+      return sendJson(res, status, out);
     } catch (err) {
       return sendJson(res, 400, { ok: false, stderr: String(err?.message || err) });
     }
@@ -1436,9 +1560,7 @@ print(r.stdout)
         const st = execFileSync('git', ['-C', REPO_ROOT, 'status', '--short'], { encoding: 'utf-8' });
         changedFiles = st.trim().split('\n').filter(Boolean);
       } catch {}
-      const qBranch = shellQuote(branch);
-      const qTitle = shellQuote(title);
-      const qBody = shellQuote('Gerado via Portal da Fábrica Agêntica (v5.2.0)');
+      const ghPrCommand = buildProposePrCommand(branch, title, changedFiles, 'v5.3.0');
       return sendJson(res, 200, {
         ok: true,
         mode: 'safe-pr-proposal',
@@ -1446,7 +1568,7 @@ print(r.stdout)
         title,
         changedFilesCount: changedFiles.length,
         changedFiles,
-        ghPrCommand: `git checkout -b ${qBranch} && git add docs/ apps/ ontology/ && git commit -m ${qTitle} && git push -u origin ${qBranch} && gh pr create --title ${qTitle} --body ${qBody}`,
+        ghPrCommand,
         azureReposHint: 'No Azure DevOps Repos, abra PR da branch acima para main exigindo Build Validation (azure-pipelines.yml).',
       });
     } catch (err) {
