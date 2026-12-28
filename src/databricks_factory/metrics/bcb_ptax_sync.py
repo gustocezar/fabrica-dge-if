@@ -273,12 +273,46 @@ WHERE rn = 1""",
     ]
 
 
+def _load_cached_fx_rows(catalog: str) -> list[dict[str, Any]]:
+    """Lê as cotações já gravadas em `<catalog>.reference_fx.bcb_ptax_daily_rates` via Spark para fallback degradado."""
+    cat = catalog.replace("`", "").replace("'", "")
+    try:
+        from pyspark.sql import SparkSession  # type: ignore
+
+        spark = SparkSession.builder.getOrCreate()
+        rows = spark.sql(
+            f"SELECT CAST(rate_date AS STRING) AS rate_date, country_code, currency_code, "
+            f"CAST(rate_to_brl AS DOUBLE) AS rate_to_brl, source_name "
+            f"FROM `{cat}`.reference_fx.bcb_ptax_daily_rates "
+            f"WHERE UPPER(currency_code) IN ('USD', 'MXN')"
+        ).collect()
+        return [
+            {
+                "rate_date": str(r["rate_date"])[:10],
+                "country_code": str(r["country_code"] or ""),
+                "currency_code": str(r["currency_code"] or "").upper(),
+                "rate_to_brl": float(r["rate_to_brl"]),
+                "source_name": str(r["source_name"] or ""),
+            }
+            for r in rows
+            if r["rate_date"] is not None and r["rate_to_brl"] is not None
+        ]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Historical FX Sync (BCB PTAX USD + Frankfurter/BCE MXN -> BRL)")
     parser.add_argument("--catalog", default="main")
+    parser.add_argument("--orders-schema", default="", help="Schema de pedidos para expansão dinâmica do histórico FX pela menor order_date em moeda estrangeira.")
     parser.add_argument("--mode", default="spark", choices=["spark", "dry-run"])
     parser.add_argument("--lookback-days", type=int, default=DEFAULT_LOOKBACK_DAYS)
     parser.add_argument("--max-rate-age-days", type=int, default=DEFAULT_MAX_RATE_AGE_DAYS)
+    parser.add_argument(
+        "--allow-cached-fallback",
+        action="store_true",
+        help="No orquestrador, permite seguir com aviso explícito se a API falhar mas já houver USD e MXN <= max-rate-age-days na tabela.",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -287,10 +321,54 @@ def main(argv: list[str] | None = None) -> int:
         freshness = validate_fx_freshness(usd_rows, mxn_rows, max_age_days=args.max_rate_age_days)
         stmts = build_fx_ddl_and_merge_sql(args.catalog, usd_rows, mxn_rows)
     except (RuntimeError, ValueError, OSError) as exc:
+        if args.allow_cached_fallback:
+            cached = _load_cached_fx_rows(args.catalog)
+            cached_usd = [r for r in cached if str(r.get("currency_code") or "").upper() == "USD"]
+            cached_mxn = [r for r in cached if str(r.get("currency_code") or "").upper() == "MXN"]
+            try:
+                cached_freshness = validate_fx_freshness(
+                    cached_usd, cached_mxn, max_age_days=args.max_rate_age_days
+                )
+            except (RuntimeError, ValueError, OSError) as cache_exc:
+                print(
+                    json.dumps(
+                        {
+                            "ok": False,
+                            "degraded_fallback": False,
+                            "mode": args.mode,
+                            "catalog": args.catalog,
+                            "max_rate_age_days": args.max_rate_age_days,
+                            "error": f"API FX falhou ({exc}) e cache não atende frescor <= {args.max_rate_age_days}d ({cache_exc})",
+                        },
+                        indent=2,
+                        ensure_ascii=False,
+                    )
+                )
+                return 1
+            print(
+                json.dumps(
+                    {
+                        "ok": True,
+                        "degraded_fallback": True,
+                        "mode": args.mode,
+                        "catalog": args.catalog,
+                        "table": f"{args.catalog}.reference_fx.bcb_ptax_daily_rates",
+                        "warning": (
+                            f"API FX indisponível ({exc}); seguindo em modo degradado com cotações USD/MXN "
+                            f"já gravadas com idade <= {args.max_rate_age_days}d."
+                        ),
+                        "freshness": cached_freshness,
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+            return 0
         print(
             json.dumps(
                 {
                     "ok": False,
+                    "degraded_fallback": False,
                     "mode": args.mode,
                     "catalog": args.catalog,
                     "max_rate_age_days": args.max_rate_age_days,
