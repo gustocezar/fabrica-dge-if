@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-27T14:52:05.986Z",
-    "rev": 86
+    "updated_at": "2026-12-28T01:53:03.260Z",
+    "rev": 100
   },
   "demands": [
     {
@@ -49,6 +49,15 @@
       "source": "docs/raw_notes/DEM-004-rodada-4-parte-b-fluxo-governanca.md",
       "summary": "Hardening Rodada 4 Parte B (B1-B6) governado por IW-004 + DEM-005 antes do codigo.",
       "outcome": "Fechar B1-B6: registro retroativo honesto, gate de fluxo no CI, auditor de evidencias DGE contra echo ok, status semanal real (incl. EDD tasks/_state.yaml), Portal cloud-safe (FACTORY_STATE_DIR, npx --no-install, capabilities, propose-pr real) e apresentacoes v5.3.0.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-006",
+      "title": "Rodada 5 Parte A — Integridade Bronze-Silver, Resiliencia FX, Historico >730d, PII order_id/status, Paridade Independente, alert_email e v5.3.1 (DEM-006)",
+      "source": "docs/raw_notes/DEM-006-rodada-5-parte-a-dados-v531.md",
+      "summary": "Hardening Rodada 5 Parte A (A1-A7) governado por IW-005 + DEM-006 antes do codigo.",
+      "outcome": "Fechar A1-A7 com TDD: preparar v5.3.1 mantendo v5.3.0 intacta, validar versao mais recente e valores Bronze->Silver no DQ Gate, fallback FX <=7d no orquestrador, politica para pedidos >730d, teste independente de paridade, quarentena/mascara de e-mail em order_id e sanitizacao de status, e alert_email obrigatorio sem default vazio no bundle.",
       "constraints": [],
       "non_goals": []
     }
@@ -362,6 +371,112 @@
         "method": "manual-review",
         "required_evidence": [
           "L1 test_r4_b6_presentations_and_versioning.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-021",
+      "demand_id": "DEM-006",
+      "statement": "A1: Preparar v5.3.1 com hotfix FX ja na main sem mover tag v5.3.0, registrando o problema conhecido de v5.3.0",
+      "priority": "must",
+      "acceptance": [
+        "spec_version=5.3.1",
+        "tag v5.3.0 intacta em 5815ed8/baabf99 e aviso explicito em docs/RELEASE-v5.0-AUDIT.md"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 test_r5_a1_v531_and_v530_known_issue.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-022",
+      "demand_id": "DEM-006",
+      "statement": "A2: DQ Gate compara cada order_id da Silver com a versao valida mais recente da Bronze (updated_at, status, currency, order_date e valores)",
+      "priority": "must",
+      "acceptance": [
+        "Cancelamento recente nao aplicado e valores 10x na Silver reprovam; base limpa e versao recente quarentenada passam"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 PySpark test_r5_a2_bronze_silver_value_and_cdc_integrity.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-023",
+      "demand_id": "DEM-006",
+      "statement": "A3: Orquestrador permite fallback FX degradado com aviso explicito quando API falha mas tabela tem USD/MXN <= 7 dias (falhando sem taxa recente; job diario segue falhando)",
+      "priority": "must",
+      "acceptance": [
+        "bcb_ptax_sync.py --allow-cached-fallback retorna 0 com aviso quando cache <=7d e 1 quando ausente ou >7d"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_a3_a4_fx_resilience_and_old_orders.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-024",
+      "demand_id": "DEM-006",
+      "statement": "A4: Pedidos em moeda estrangeira anteriores a 730 dias nao travam o gate para sempre nem sao ignorados em silencio",
+      "priority": "must",
+      "acceptance": [
+        "Implementacao segue a politica aprovada pelo usuario (lookback dinamico pela menor order_date ou corte explicito em contagem separada)"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_a3_a4_fx_resilience_and_old_orders.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-025",
+      "demand_id": "DEM-006",
+      "statement": "A5: Teste de paridade conta comparacoes de forma independente contra regressao de soma de puladas e textos esclarecem 28 comparacoes BRL com taxas demo em Python",
+      "priority": "must",
+      "acceptance": [
+        "Sabotagem somando puladas ao total reprova test_r5_a5_parity_independent_count.py e textos nao afirmam execucao ao vivo no Databricks para as 28 BRL locais"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_a5_parity_independent_count.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-026",
+      "demand_id": "DEM-006",
+      "statement": "A6: E-mail em order_id vai para quarentena com ID mascarado (alinhado na conferencia Bronze x Silver/Quarentena) e status fora da allowlist nao fica em texto claro na quarentena",
+      "priority": "must",
+      "acceptance": [
+        "order_id joao@x.com mascarado na quarentena e telefone em status sanitizado em Spark e Python"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 PySpark+Python test_r5_a6_order_id_email_and_status_sanitization.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-027",
+      "demand_id": "DEM-006",
+      "statement": "A7: databricks.yml exige alert_email sem default vazio e validacao recusa example.com, example.org e example.net",
+      "priority": "must",
+      "acceptance": [
+        "databricks.yml sem default vazio em alert_email e resolve-target-config.py recusa todos os dominios de exemplo"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 test_r5_a7_alert_email_required_and_domains.py"
         ]
       }
     }
@@ -773,6 +888,133 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b6_presentations_and_versioning.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-005/evidence/NODE-018/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-019",
+      "title": "A1: Preparar v5.3.1 e registrar problema conhecido da tag v5.3.0 sem move-la",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-021"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a1_v531_and_v530_known_issue.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-019/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-020",
+      "title": "A2: Validar versao valida mais recente e valores Bronze->Silver no DQ Gate",
+      "type": "implementation",
+      "track": "TRK-data-quality-gate",
+      "requirement_ids": [
+        "REQ-022"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a2_bronze_silver_value_and_cdc_integrity.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-020/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-021",
+      "title": "A3-A4: Fallback FX <=7d no orquestrador e politica para pedidos >730d",
+      "type": "implementation",
+      "track": "TRK-medallion-transforms",
+      "requirement_ids": [
+        "REQ-023",
+        "REQ-024"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a3_a4_fx_resilience_and_old_orders.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-021/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-022",
+      "title": "A5: Teste independente de contagem de paridade e transparencia das 28 BRL locais",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-025"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a5_parity_independent_count.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-022/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-023",
+      "title": "A6: Quarentenar/mascarar e-mail em order_id e sanitizar status na quarentena",
+      "type": "implementation",
+      "track": "TRK-medallion-transforms",
+      "requirement_ids": [
+        "REQ-026"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a6_order_id_email_and_status_sanitization.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-023/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-024",
+      "title": "A7: Exigir alert_email sem default vazio no bundle e bloquear dominios de exemplo",
+      "type": "implementation",
+      "track": "TRK-dabs-contracts",
+      "requirement_ids": [
+        "REQ-027"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a7_alert_email_required_and_domains.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-024/"
       },
       "sync": {
         "linear_issue_id": null,
