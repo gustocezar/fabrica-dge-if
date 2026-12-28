@@ -105,3 +105,15 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 - **Destinatário de Alertas (`alert_email`):** nunca commitar e-mails pessoais no Git; injete no deploy via `BUNDLE_VAR_alert_email` ou `--var alert_email=...` (`scripts/resolve-target-config.py` reprova vazio ou `*@example.com` em `hml`/`prod`).
 - **Capacidades Cloud no Portal Databricks Apps:** ações que dependem de binários locais (`dge`, `whyloom`, `pytest`) são reportadas em `capabilities`, retornam `HTTP 501 (CAPABILITY_UNAVAILABLE_IN_CLOUD)` e aparecem desabilitadas na UI com explicação clara; `intake-scan` varre automaticamente `FACTORY_STATE_DIR/docs/raw_notes` e `propose-pr` lista apenas os arquivos realmente alterados em `git status --short`.
 - **Status Semanal Real (`scripts/generate-weekly-status.py`):** lê `delivery-graph/graph.json` no DGE-IF ou `tasks/_state.yaml` no EDD (nunca `0/0`), calcula o próximo marco dinamicamente e destaca commits sem ID de demanda/tarefa como pendência de governança.
+
+
+---
+
+## 6. Apresentações Interativas (`docs/architecture/` & `/apresentacoes/`)
+
+| Apresentação | Público-Alvo | O que Mostra |
+| :--- | :--- | :--- |
+| **[Deck 05 — Visão Executiva (Sem Código)](architecture/05-visao-executiva-sem-codigo-modulos-e-fluxos.html)** | Diretoria, Gestão & Negócio | Jornada animada pelas 7 estações, analogias sem jargão, Antes vs. Depois interativo e os 5 escudos corporativos. |
+| **[Deck 04 — Módulos, Conversas & Comandos](architecture/04-modulos-conversas-comandos-e-resultados.html)** | Engenharia, Arquitetura & QA | Mapa clicável dos 7 subsistemas, entradas/saídas, catálogo copiável de comandos e vereditos `PASS`/`FAIL`. |
+| **[Deck 03 — Funcionamento no Databricks](architecture/03-funcionamento-fabrica-agentica-databricks.html)** | Negócio + Tecnologia | Visão unificada das 5 camadas, Medallion, Power BI-as-Code, Portal Dual e comparação DGE-IF vs. EDD. |
+| **[Deck 01 — Fluxo DGE-IF](architecture/01-fluxo-entrega-dge-if.html)** | Time de Entrega Ágil | As 4 fases do DGE-IF, Intentwise, Whyloom, auditoria de evidências no CI e Power BI Universal. |
