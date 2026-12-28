@@ -1,7 +1,7 @@
 # Especificação Formal da Fábrica Agêntica DGE-IF (`FACTORY_SPEC`)
 
 - **Identificador da Fábrica:** `fabrica-dge-if`
-- **Versão da Spec:** `1.4.0`
+- **Versão da Spec:** `5.3.0`
 - **Domínio de Referência:** Engenharia de Dados em Databricks (Serverless DABs + Spark Declarative Pipelines + Unity Catalog + Medallion)
 - **Licença:** MIT (`LICENSE`)
 - **Blueprint Machine-Readable:** [`factory-blueprint.yaml`](factory-blueprint.yaml)
@@ -23,9 +23,9 @@ A **Fábrica Agêntica DGE-IF** (*Delivery Graph Engine + Intentwise Framework*)
 ### Invariantes Fundamentais (MUST)
 
 - **INV-01 — Autoridade Única no Git:** Todo estado canônico da fábrica (contratos, grafo de entrega, evidências físicas, decisões arquiteturais, relatórios e snapshots visuais) **MUST** residir em arquivos versionados no Git. A fábrica **MUST NOT** depender de banco de dados paralelo proprietário para estado de governança.
-- **INV-02 — Intenção Antes de Código:** Nenhuma implementação de demanda **MUST** iniciar sem um contrato validado em `.intentwise/ready/` (`validate_contract.py` retornando `VALID`) e aprovação humana nos **Gates 1 e 2** do Delivery Graph.
-- **INV-03 — Prova Física Obrigatória:** Nenhum nó do grafo (`delivery-graph/graph.json`) **MUST** transicionar para `done` sem evidência gravada em `delivery-graph/demands/<DEM-ID>/evidence/<NODE-ID>/` provando os níveis exigidos (`L1`, `L2` e/ou `L3`).
-- **INV-04 — Serverless-First e FinOps por Construção:** Todo bundle Databricks **MUST** passar no `finops_gate.py` contra `src/databricks_factory/contracts/finops_budget.yaml` (sem `continuous: true` em `dev`, Serverless por padrão, tags obrigatórias `cost_center` e `owner`) e em `databricks bundle validate --strict`.
+- **INV-02 — Intenção Antes de Código (Exigida no CI):** Nenhuma implementação em `src/`, `resources/`, `apps/` ou `ontology/` **MUST** avançar no CI sem demanda `DEM-###` + contrato validado em `.intentwise/` ou exceção auditável `FLOW-WAIVER:` (`scripts/validate-factory-flow-gate.py`).
+- **INV-03 — Prova Física Obrigatória e Auditada:** Nenhum nó do grafo (`delivery-graph/graph.json`) **MUST** transicionar para `done` sem evidência gravada em `delivery-graph/demands/<DEM-ID>/evidence/<NODE-ID>/`, auditada quanto à correspondência de comando (proibindo `echo ok`/no-ops) e reexecutada no CI via `scripts/validate-dge-evidences.py --rerun`.
+- **INV-04 — Serverless-First, FinOps & Alertas Governados:** Todo bundle Databricks **MUST** passar no `finops_gate.py` (4 tags obrigatórias em todos os recursos, sem `continuous: true` em `dev`), no `billing_usage_check.py` (`usage_unit='DBU'`, falha em `ALERT`/`NO_DATA`), exigir `alert_email` real via variável de deploy (bloqueando `example.com` em `hml`/`prod` via `scripts/resolve-target-config.py`) e passar em `databricks bundle validate --strict`.
 - **INV-05 — Proteção Anti-Sobrescrita do Archflow:** Todo comando `/archflow*` sobrescreve `architecture-diagram.html` na raiz. Antes de gerar novo artefato visual ou encerrar entrega, o operador/CI **MUST** validar com `scripts/validate-archflow-versioning.py` e arquivar em `docs/architecture/vYYYY-MM-DD-<DEM-ID>/` via `scripts/archive-delivery.sh`.
 - **INV-06 — Separação entre Lógica Pura (L2) e Runtime Cloud (L3):** Regras de transformação Medallion, mascaramento PII e reconciliação **MUST** ser isoladas em funções puras testáveis localmente em milissegundos (`pytest` + `dq_runner.py`) antes de subir ao workspace Databricks.
 - **INV-07 — Aprendizado Contínuo Retroalimentado:** Ao final de cada demanda, lições e decisões **SHOULD** ser promovidas via `scripts/compound-and-refresh.sh` para `.whyloom/decisions/` e `delivery-graph/learnings/`, tornando-se recuperáveis por `npx dge learnings --about "<tema>"`.

@@ -464,9 +464,9 @@
       <div class="card">
         <h3 style="color:var(--green)">☁️ Databricks Apps 24/7, Genie 5-Way &amp; Windows Read-Only</h3>
         <ul>
-          <li><strong>Portal Dual na Nuvem (1 Slot):</strong> consulta OBO real no Serverless SQL Warehouse (<code>fallback: None</code>) + persistência durável em <strong>UC Volume via Files API</strong> (sobrevive a restarts) e redeploy em 1 comando (<code>deploy-databricks-app.sh</code>).</li>
+          <li><strong>Portal Dual na Nuvem (1 Slot):</strong> consulta OBO real no Serverless SQL Warehouse (HTTP <code>503</code> em falha), persistência em <strong>UC Volume exclusivo <code>portal_state</code></strong>, <code>intake-inventory.py --extra-dir</code>, detecção de <code>capabilities</code> cloud (HTTP <code>501</code>), <code>npx --no-install</code> e redeploy em 1 comando (<code>deploy-databricks-app.sh</code>).</li>
           <li><strong>Zero Editor DAX (SSAS &amp; Fabric XMLA):</strong> <code>pbi-dax-homologator.py</code> gera sonda PowerShell Read-Only + trava <code>FILTER_CONTEXT_MISMATCH</code> + <code>scripts/setup-windows.ps1</code> 1-clique.</li>
-          <li><strong>Paridade 5 Pontas Governada:</strong> comparações locais 4-way + comparações ao vivo da Genie reportadas separadamente (Power BI ↔ UC Metric View ↔ <strong>Databricks Genie Ao Vivo</strong> ↔ React ↔ HTML), <code>pbixray 0.15+</code> de fábrica, Cron Semanal e suíte <strong>Pytest + Docker QA</strong>.</li>
+          <li><strong>Paridade 5 Pontas &amp; Governança no CI:</strong> <strong>127 comparações locais executadas (99 nativas + 28 BRL; 16 puladas B3 em separado) + 9 ao vivo (Genie)</strong>, FX histórico 730d em lotes <code>VALUES</code> ≤ 200 linhas (Serverless-safe) com idade máx. 7d no join, <code>validate-factory-flow-gate.py</code>, <code>validate-dge-evidences.py --rerun</code>, <strong>187/189 testes Pytest</strong> e <strong>12/12 Docker Linux QA</strong>.</li>
         </ul>
       </div>
     </div>

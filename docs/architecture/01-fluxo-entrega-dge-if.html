@@ -467,7 +467,7 @@
       <div class="card">
         <h3>1. Portal Dual 24/7 (Databricks Apps + RBAC + UC Volume)</h3>
         <p><strong>1 único slot HTTPS + SSO + OBO + RBAC Server-Side (SCIM <code>Me</code>):</strong> publicado em <code>fabrica-dge-portal-dev</code> via <code>deploy-databricks-app.sh</code> (compila <code>orders_bi_app</code> no deploy), separando <em>Fábrica Agêntica</em> e <em>Estúdio Power BI</em>.</p>
-        <p style="margin-top:8px"><strong>Persistência Durável:</strong> notas e backlog gravados via <strong>Databricks Files API</strong> em UC Volume exclusivo <code>portal_state</code> + <code>intake-inventory.py</code> (SHA-256 Zero-LLM) + HTTP <code>503</code> em indisponibilidade real.</p>
+        <p style="margin-top:8px"><strong>Persistência &amp; Capacidades Cloud:</strong> notas e backlog em UC Volume exclusivo <code>portal_state</code> (Databricks Files API) + <code>intake-inventory.py --extra-dir</code> (varre <code>FACTORY_STATE_DIR</code>) + <code>npx --no-install</code> + <code>capabilities</code> (HTTP <code>501</code> para CLIs locais) + <code>propose-pr</code> com arquivos reais alterados.</p>
       </div>
       <div class="card">
         <h3>2. Motor Universal Power BI (Headless &amp; Windows Read-Only)</h3>
@@ -482,7 +482,7 @@
       </div>
       <div class="card">
         <h3>4. Qualidade &amp; Hardening v5.3.0 — Fluxo no CI, Evidências &amp; Docker QA</h3>
-        <p><strong>175+ testes <code>pytest</code></strong> (PySpark 4.0.5 real, DQ aritmético BRL + completude Bronze→Silver/Quarentena, idade máxima FX 7d no join, allowlist/máscara PII, ISO estrito), <strong>gate de fluxo (<code>validate-factory-flow-gate.py</code>)</strong>, <strong>auditoria/reexecução de provas DGE (<code>validate-dge-evidences.py</code>)</strong>, <strong>Gitleaks v8.30.1</strong> e <code>bundle validate --strict</code> (<code>dev/hml/prod</code>).</p>
+        <p><strong>187 testes <code>pytest</code></strong> (PySpark 4.0.5 real, DQ 16 checks BRL/completude/freshness, FX 730d com lotes <code>VALUES</code> ≤ 200 linhas Serverless-safe e idade máx. 7d no join, allowlist/máscara PII, ISO estrito), <strong>gate de fluxo (<code>validate-factory-flow-gate.py</code>)</strong>, <strong>reexecução de provas DGE (<code>validate-dge-evidences.py --rerun</code>)</strong>, <strong>Gitleaks v8.30.1</strong>, <code>bundle validate --strict</code> (<code>dev/hml/prod</code>) e <strong>12/12 Docker Linux QA</strong>.</p>
       </div>
     </div>
   </section>

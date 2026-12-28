@@ -1,8 +1,8 @@
 # Catálogo de Governança de Dados, Linhagem Unity Catalog & Reconciliação 4 Pontas
 
 **Modo de Linhagem:** `databricks-live-unity-catalog (dbx-workshop)`  
-**Owner:** `None` · **FinOps Cost Center:** `CC-DATA-ANALYTICS`  
-**Política PII:** SHA-256 hash on customer_email -> customer_email_hash (raw PII dropped before Silver persistence)  
+**Owner:** `data-platform-leads` · **FinOps Cost Center:** `CC-DATA-ANALYTICS`  
+**Política PII:** SHA-256 hash on `customer_email -> customer_email_hash` + allowlist explícita de colunas (Silver e Quarentena) + máscara de e-mail em `customer_id`/`status`/`currency` + `_quarantine_reason` categórico  
 **Veredito Reconciliação Autônoma (4 Pontas + BRL):** **`PASS — <= 0.01% DIFF`** (127 comparações executadas [99 nativas + 28 BRL; 16 puladas B3 em separado] entre Power BI DAX ↔ UC Metric View ↔ React App ↔ HTML)
 
 ---
@@ -43,11 +43,11 @@ flowchart LR
 
 ## 3. Reconciliação Autônoma 4 Pontas (Resumo)
 
-- **Origem:** `bi/orders_executive_rebuilt` (`9` medidas DAX)
-- **Destino 1 (UC Metric View):** `src/databricks_factory/metrics/orders_executive.metric_view.sql` (`9` medidas `MEASURE()`)
+- **Origem:** `bi/orders_executive_rebuilt` (`9` medidas nativas DAX + `HASONEVALUE` multimoneda)
+- **Destino 1 (UC Metric View):** `src/databricks_factory/metrics/orders_executive.metric_view.sql` (`13` medidas `MEASURE()`: `9` nativas + `4` consolidadas em BRL via `main.reference_fx.bcb_ptax_daily_rates`)
 - **Destino 2 (React App & Portal API):** `apps/orders_bi_app` + `apps/factory_portal`
 - **Destino 3 (HTML Dashboard):** `docs/architecture/pbi-rebuilt-fake-demo.html`
-- **Total de comparações:** `103` · **Diferença máxima:** `0.0%` · **Divergências:** `0`
+- **Total de comparações executadas:** `127` (`99` nativas + `28` BRL) · **Puladas (B3 multimoneda em separado):** `16` · **Diferença máxima:** `0.0%` · **Divergências:** `0`
 
 ## 4. Consulta Ao Vivo no Databricks SQL Warehouse (`9/9` Métricas `MEASURE()`)
 
@@ -62,7 +62,7 @@ flowchart LR
 
 ---
 
-## 4. Como Reexecutar & Gerar Novas Métricas Automaticamente
+## 5. Como Reexecutar & Gerar Novas Métricas Automaticamente
 
 ```bash
 # 1. Descobrir novas medidas no PBIP e sincronizar automaticamente para a UC Metric View YAML 1.1
