@@ -22,6 +22,17 @@ from typing import Any
 import yaml
 
 EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+FORBIDDEN_EXAMPLE_DOMAINS = ("example.com", "example.org", "example.net")
+FORBIDDEN_EXAMPLE_TLDS = (".example", ".invalid", ".test", ".localhost")
+
+
+def _is_forbidden_example_domain(domain: str) -> bool:
+    d = domain.strip().lower().rstrip(".")
+    if d == "localhost":
+        return True
+    if any(d == ex or d.endswith(f".{ex}") for ex in FORBIDDEN_EXAMPLE_DOMAINS):
+        return True
+    return any(d.endswith(tld) for tld in FORBIDDEN_EXAMPLE_TLDS)
 
 
 def _resolve_vars(
@@ -94,9 +105,9 @@ def resolve_target_config(
                 f"Informe --alert-email <email>, BUNDLE_VAR_alert_email=<email> ou --var alert_email=<email> no deploy."
             )
         domain = resolved_alert_email.rsplit("@", 1)[-1].lower()
-        if domain == "example.com" or domain.endswith(".example.com"):
+        if _is_forbidden_example_domain(domain):
             raise ValueError(
-                f"alert_email '{resolved_alert_email}' usa domínio proibido 'example.com' no target '{target}'. "
+                f"alert_email '{resolved_alert_email}' usa domínio proibido '{domain}' (RFC 2606/exemplo) no target '{target}'. "
                 f"Configure um destinatário real via variável/secret de deploy."
             )
     elif resolved_alert_email and not EMAIL_FORMAT_RE.fullmatch(resolved_alert_email):

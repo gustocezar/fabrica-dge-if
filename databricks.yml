@@ -23,8 +23,7 @@ variables:
     description: Serverless SQL Warehouse ID (required per workspace; never invent IDs)
     default: ""
   alert_email:
-    description: Email destination for Databricks job failure/FinOps alerts (required via BUNDLE_VAR_alert_email or --var alert_email=... in deploy; never example.com in hml/prod; never commit personal emails)
-    default: ""
+    description: Email destination for Databricks job failure/FinOps alerts (required via BUNDLE_VAR_alert_email or --var alert_email=... in deploy; no empty default; never example domains; never commit personal emails)
 
 targets:
   dev:
