@@ -162,8 +162,17 @@ def build_fx_ddl_and_merge_sql(
     catalog: str,
     usd_rows: dict[str, Any] | list[dict[str, Any]],
     mxn_rows: dict[str, Any] | list[dict[str, Any]],
+    *,
+    batch_size: int = 200,
 ) -> list[str]:
-    """Retorna statements SQL para manter `<catalog>.reference_fx.bcb_ptax_daily_rates` (histórico diário) e `bcb_ptax_latest_rates`."""
+    """Retorna statements SQL para manter `<catalog>.reference_fx.bcb_ptax_daily_rates` (histórico diário) e `bcb_ptax_latest_rates`.
+
+    Usa cláusulas `VALUES (...)` em lotes limitados (`batch_size`) em vez de `UNION ALL`
+    profundamente aninhado para evitar `java.lang.StackOverflowError` no parser Catalyst
+    do Spark Connect Serverless em cargas de 730 dias (~1.000+ linhas).
+    """
+    if batch_size <= 0:
+        raise ValueError(f"batch_size deve ser positivo: {batch_size}")
     cat = catalog.replace("`", "").replace("'", "")
     usd_list = _as_row_list(usd_rows)
     mxn_list = _as_row_list(mxn_rows)
@@ -173,16 +182,12 @@ def build_fx_ddl_and_merge_sql(
         raise ValueError("Lista de cotações MXN vazia para geração do MERGE.")
 
     all_dates = sorted({str(r["rate_date"])[:10] for r in [*usd_list, *mxn_list]})
-    select_parts: list[str] = []
-    for idx, dt in enumerate(all_dates):
-        alias_suffix = (
-            " AS rate_date, 'BR' AS country_code, 'BRL' AS currency_code, 'BRL' AS base_currency, "
-            "1.0 AS buy_rate_to_brl, 1.0 AS sell_rate_to_brl, 1.0 AS rate_to_brl, "
-            "'NATIVE_BRL' AS source_name, current_timestamp() AS ingested_at"
-            if idx == 0
-            else ", 'BR', 'BRL', 'BRL', 1.0, 1.0, 1.0, 'NATIVE_BRL', current_timestamp()"
-        )
-        select_parts.append(f"  SELECT DATE '{dt}'{alias_suffix}")
+    value_tuples: list[str] = [
+        f"    (DATE '{dt}', 'BR', 'BRL', 'BRL', "
+        f"CAST(1.0 AS DOUBLE), CAST(1.0 AS DOUBLE), CAST(1.0 AS DOUBLE), "
+        f"'NATIVE_BRL', current_timestamp())"
+        for dt in all_dates
+    ]
 
     for row in usd_list:
         ccy = str(row.get("currency_code") or "").upper()
@@ -194,10 +199,10 @@ def build_fx_ddl_and_merge_sql(
         sell = _validate_positive_finite_rate(row["sell_rate_to_brl"], f"USD sell@{dt}")
         rate = _validate_positive_finite_rate(row["rate_to_brl"], f"USD rate@{dt}")
         src = str(row["source_name"]).replace("'", "")
-        select_parts.append(
-            f"  SELECT DATE '{dt}', 'US', 'USD', 'BRL', "
+        value_tuples.append(
+            f"    (DATE '{dt}', 'US', 'USD', 'BRL', "
             f"CAST({buy} AS DOUBLE), CAST({sell} AS DOUBLE), CAST({rate} AS DOUBLE), "
-            f"'{src}', current_timestamp()"
+            f"'{src}', current_timestamp())"
         )
 
     for row in mxn_list:
@@ -210,13 +215,30 @@ def build_fx_ddl_and_merge_sql(
         sell = _validate_positive_finite_rate(row["sell_rate_to_brl"], f"MXN sell@{dt}")
         rate = _validate_positive_finite_rate(row["rate_to_brl"], f"MXN rate@{dt}")
         src = str(row["source_name"]).replace("'", "")
-        select_parts.append(
-            f"  SELECT DATE '{dt}', 'MX', 'MXN', 'BRL', "
+        value_tuples.append(
+            f"    (DATE '{dt}', 'MX', 'MXN', 'BRL', "
             f"CAST({buy} AS DOUBLE), CAST({sell} AS DOUBLE), CAST({rate} AS DOUBLE), "
-            f"'{src}', current_timestamp()"
+            f"'{src}', current_timestamp())"
         )
 
-    union_sql = "\n  UNION ALL\n".join(select_parts)
+    merge_stmts: list[str] = []
+    for idx in range(0, len(value_tuples), batch_size):
+        chunk = ",\n".join(value_tuples[idx : idx + batch_size])
+        merge_stmts.append(
+            f"""MERGE INTO `{cat}`.reference_fx.bcb_ptax_daily_rates AS t
+USING (
+  SELECT rate_date, country_code, currency_code, base_currency,
+         buy_rate_to_brl, sell_rate_to_brl, rate_to_brl, source_name, ingested_at
+  FROM VALUES
+{chunk}
+  AS v(rate_date, country_code, currency_code, base_currency,
+       buy_rate_to_brl, sell_rate_to_brl, rate_to_brl, source_name, ingested_at)
+) AS s
+ON t.rate_date = s.rate_date AND t.currency_code = s.currency_code
+WHEN MATCHED THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *"""
+        )
+
     return [
         f"CREATE SCHEMA IF NOT EXISTS `{cat}`.reference_fx COMMENT 'Tabelas governadas de câmbio FX (BCB PTAX USD + Frankfurter/BCE MXN -> BRL)'",
         f"""CREATE TABLE IF NOT EXISTS `{cat}`.reference_fx.bcb_ptax_daily_rates (
@@ -231,13 +253,7 @@ def build_fx_ddl_and_merge_sql(
   ingested_at TIMESTAMP NOT NULL
 ) USING DELTA
 COMMENT 'Série histórica diária governada de conversão para BRL (Real) — BCB PTAX (USD) e Frankfurter/BCE (MXN)'""",
-        f"""MERGE INTO `{cat}`.reference_fx.bcb_ptax_daily_rates AS t
-USING (
-{union_sql}
-) AS s
-ON t.rate_date = s.rate_date AND t.currency_code = s.currency_code
-WHEN MATCHED THEN UPDATE SET *
-WHEN NOT MATCHED THEN INSERT *""",
+        *merge_stmts,
         f"""CREATE OR REPLACE VIEW `{cat}`.reference_fx.bcb_ptax_latest_rates AS
 SELECT
   country_code,
