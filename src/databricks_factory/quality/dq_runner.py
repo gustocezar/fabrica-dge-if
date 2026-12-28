@@ -577,10 +577,14 @@ def _extract_stats_from_spark_dfs(
         )
         bronze_silver_mismatch_count = int(bs_bad.count())
 
-    # A1: Conferência de valores em reais (*_brl = valor nativo * fx_rate_to_brl) e taxas/datas contra bcb_ptax_daily_rates
+    # A1 + A4: Conferência de valores em reais (*_brl = valor nativo * fx_rate_to_brl) e taxas/datas contra bcb_ptax_daily_rates
+    # Pedidos em moeda estrangeira anteriores à data inicial da série FX disponível (com BRL/FX nulos)
+    # são reportados em contagem separada explícita (pre_fx_history_orders_count) sem travar o gate nem sumir em silêncio.
     required_brl_cols = ("fx_rate_date", "fx_rate_to_brl", "gross_revenue_brl", "net_revenue_brl")
     brl_mismatch_count = 0
     fx_rate_mismatch_count = 0
+    pre_fx_history_orders_count = 0
+    pre_fx_history_buckets_count = 0
     if gold_bi_count > 0:
         if not all(c in gold_bi_df.columns for c in required_brl_cols):
             brl_mismatch_count = gold_bi_count
@@ -597,6 +601,7 @@ def _extract_stats_from_spark_dfs(
             bi_norm = gold_bi_df.select(
                 F.to_date(F.col("order_date")).alias("_od"),
                 ccy_col.alias("_ccy"),
+                F.col("completed_orders").cast("long").alias("_orders"),
                 F.col("gross_revenue").cast("double").alias("_gross"),
                 F.col("net_revenue").cast("double").alias("_net"),
                 F.to_date(F.col("fx_rate_date")).alias("_fx_date"),
@@ -605,7 +610,51 @@ def _extract_stats_from_spark_dfs(
                 F.col("net_revenue_brl").cast("double").alias("_net_brl"),
             )
 
-            brl_bad = bi_norm.filter(
+            fx_clean = None
+            if fx_df is not None:
+                fx_clean = (
+                    fx_df.select(
+                        F.to_date(F.col("rate_date")).alias("_ref_date"),
+                        F.upper(F.trim(F.col("currency_code").cast("string"))).alias("_ref_ccy"),
+                        F.col("rate_to_brl").cast("double").alias("_ref_rate"),
+                    )
+                    .filter(
+                        F.col("_ref_date").isNotNull()
+                        & F.col("_ref_rate").isNotNull()
+                        & (~F.isnan(F.col("_ref_rate")))
+                        & (F.col("_ref_rate") > F.lit(0.0))
+                    )
+                )
+                earliest_fx = fx_clean.groupBy("_ref_ccy").agg(F.min("_ref_date").alias("_earliest_fx_date"))
+                bi_with_bounds = bi_norm.join(earliest_fx, bi_norm["_ccy"] == earliest_fx["_ref_ccy"], how="left").drop("_ref_ccy")
+            else:
+                bi_with_bounds = bi_norm.withColumn("_earliest_fx_date", F.lit(None).cast("date"))
+
+            is_pre_fx_expr = (
+                (F.col("_ccy") != "BRL")
+                & F.col("_earliest_fx_date").isNotNull()
+                & (F.col("_od") < F.col("_earliest_fx_date"))
+                & F.col("_fx_date").isNull()
+                & F.col("_fx_rate").isNull()
+                & F.col("_gross_brl").isNull()
+                & F.col("_net_brl").isNull()
+            )
+
+            pre_fx_agg = (
+                bi_with_bounds.filter(is_pre_fx_expr)
+                .agg(
+                    F.count("*").alias("buckets"),
+                    F.coalesce(F.sum("_orders"), F.lit(0)).alias("orders"),
+                )
+                .first()
+            )
+            if pre_fx_agg is not None:
+                pre_fx_history_buckets_count = int(pre_fx_agg["buckets"] or 0)
+                pre_fx_history_orders_count = int(pre_fx_agg["orders"] or 0)
+
+            bi_active = bi_with_bounds.filter(~is_pre_fx_expr)
+
+            brl_bad = bi_active.filter(
                 F.col("_fx_rate").isNull()
                 | F.isnan(F.col("_fx_rate"))
                 | (F.col("_fx_rate") <= F.lit(0.0))
@@ -618,7 +667,7 @@ def _extract_stats_from_spark_dfs(
             )
             brl_mismatch_count = int(brl_bad.count())
 
-            brl_native_bad = bi_norm.filter(
+            brl_native_bad = bi_active.filter(
                 (F.col("_ccy") == "BRL")
                 & (
                     F.col("_fx_date").isNull()
@@ -629,25 +678,12 @@ def _extract_stats_from_spark_dfs(
             )
             fx_rate_mismatch_count += int(brl_native_bad.count())
 
-            foreign_bi = bi_norm.filter(F.col("_ccy") != "BRL")
+            foreign_bi = bi_active.filter(F.col("_ccy") != "BRL")
             foreign_count = int(foreign_bi.count())
             if foreign_count > 0:
-                if fx_df is None:
+                if fx_clean is None:
                     fx_rate_mismatch_count += foreign_count
                 else:
-                    fx_clean = (
-                        fx_df.select(
-                            F.to_date(F.col("rate_date")).alias("_ref_date"),
-                            F.upper(F.trim(F.col("currency_code").cast("string"))).alias("_ref_ccy"),
-                            F.col("rate_to_brl").cast("double").alias("_ref_rate"),
-                        )
-                        .filter(
-                            F.col("_ref_date").isNotNull()
-                            & F.col("_ref_rate").isNotNull()
-                            & (~F.isnan(F.col("_ref_rate")))
-                            & (F.col("_ref_rate") > F.lit(0.0))
-                        )
-                    )
                     joined_fx = foreign_bi.alias("b").join(
                         fx_clean.alias("r"),
                         (F.col("b._ccy") == F.col("r._ref_ccy"))
@@ -687,6 +723,8 @@ def _extract_stats_from_spark_dfs(
         "bronze_silver_mismatch_count": bronze_silver_mismatch_count,
         "brl_mismatch_count": brl_mismatch_count,
         "fx_rate_mismatch_count": fx_rate_mismatch_count,
+        "pre_fx_history_orders_count": pre_fx_history_orders_count,
+        "pre_fx_history_buckets_count": pre_fx_history_buckets_count,
         "contract_violations": {
             "silver_pk_duplicates": silver_pk_dups,
             "gold_pk_duplicates": gold_pk_dups,
@@ -940,6 +978,9 @@ def _extract_stats_from_dict_tables(
 
     brl_mismatch_count = 0
     fx_rate_mismatch_count = 0
+    pre_fx_history_orders_count = 0
+    pre_fx_history_buckets_count = 0
+    earliest_fx_by_ccy = {ccy: min(d for d, _ in rlist) for ccy, rlist in fx_index.items() if rlist}
     for br in gold_bi_rows:
         od_raw = str(br.get("order_date") or "")[:10]
         ccy = str(br.get("currency_code") or "").strip().upper() or COUNTRY_TO_CURRENCY.get(
@@ -956,6 +997,23 @@ def _extract_stats_from_dict_tables(
             brl_mismatch_count += 1
             fx_rate_mismatch_count += 1
             continue
+
+        if ccy != "BRL" and ccy in earliest_fx_by_ccy:
+            try:
+                od_parsed = _date.fromisoformat(od_raw)
+            except ValueError:
+                od_parsed = None
+            if (
+                od_parsed is not None
+                and od_parsed < earliest_fx_by_ccy[ccy]
+                and not fx_date_raw
+                and fx_rate is None
+                and gross_brl is None
+                and net_brl is None
+            ):
+                pre_fx_history_buckets_count += 1
+                pre_fx_history_orders_count += int(br.get("completed_orders") or 0)
+                continue
 
         if (
             fx_rate is None
@@ -1012,6 +1070,8 @@ def _extract_stats_from_dict_tables(
         "bronze_silver_mismatch_count": bronze_silver_mismatch_count,
         "brl_mismatch_count": brl_mismatch_count,
         "fx_rate_mismatch_count": fx_rate_mismatch_count,
+        "pre_fx_history_orders_count": pre_fx_history_orders_count,
+        "pre_fx_history_buckets_count": pre_fx_history_buckets_count,
         "contract_violations": {
             "silver_pk_duplicates": silver_pk_dups,
             "gold_pk_duplicates": gold_pk_dups,
@@ -1224,6 +1284,8 @@ def evaluate_tables_contract(
             "bronze_silver_mismatch_count": bronze_silver_mismatch_count,
             "brl_mismatch_count": brl_mismatch_count,
             "fx_rate_mismatch_count": fx_rate_mismatch_count,
+            "pre_fx_history_orders_count": int(stats.get("pre_fx_history_orders_count", 0)),
+            "pre_fx_history_buckets_count": int(stats.get("pre_fx_history_buckets_count", 0)),
             "gold_rows": stats["gold_count"],
             "gold_bi_rows": stats["gold_bi_count"],
             "silver_completed_net": silver_completed_net,
