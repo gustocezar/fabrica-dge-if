@@ -12,6 +12,55 @@ from typing import Any
 
 DEFAULT_MAX_RATE_AGE_DAYS = 7
 DEFAULT_LOOKBACK_DAYS = 730
+MAX_DYNAMIC_LOOKBACK_DAYS = 3650  # 10 anos de histórico FX como teto seguro
+
+
+def resolve_fx_lookback_days(
+    *,
+    default_lookback_days: int = DEFAULT_LOOKBACK_DAYS,
+    min_foreign_order_date: date | str | None = None,
+    reference_date: date | None = None,
+    buffer_days: int = 7,
+) -> int:
+    """Expande dinamicamente o histórico FX a partir da menor order_date em moeda estrangeira (A4 Opção 1)."""
+    if min_foreign_order_date is None:
+        return default_lookback_days
+    ref = reference_date or date.today()
+    min_dt = (
+        date.fromisoformat(str(min_foreign_order_date)[:10])
+        if isinstance(min_foreign_order_date, str)
+        else min_foreign_order_date
+    )
+    if min_dt >= ref:
+        return default_lookback_days
+    needed = (ref - min_dt).days + max(0, int(buffer_days))
+    return min(MAX_DYNAMIC_LOOKBACK_DAYS, max(int(default_lookback_days), needed))
+
+
+def _query_min_foreign_order_date(catalog: str, orders_schema: str) -> date | None:
+    """Consulta no Spark a menor order_date válida em moeda estrangeira (USD/MXN) para expandir o histórico FX."""
+    if not orders_schema.strip():
+        return None
+    cat = catalog.replace("`", "").replace("'", "")
+    sch = orders_schema.replace("`", "").replace("'", "")
+    try:
+        from pyspark.sql import SparkSession  # type: ignore
+
+        spark = SparkSession.builder.getOrCreate()
+        for tbl in ("bronze_orders_raw", "silver_orders_clean"):
+            try:
+                row = spark.sql(
+                    f"SELECT MIN(TRY_CAST(SUBSTRING(TRIM(CAST(order_date AS STRING)), 1, 10) AS DATE)) AS min_dt "
+                    f"FROM `{cat}`.`{sch}`.`{tbl}` "
+                    f"WHERE UPPER(TRIM(CAST(currency AS STRING))) IN ('USD', 'MXN')"
+                ).first()
+                if row is not None and row["min_dt"] is not None:
+                    return date.fromisoformat(str(row["min_dt"])[:10])
+            except Exception:  # noqa: BLE001, S112
+                continue
+    except Exception:  # noqa: BLE001
+        return None
+    return None
 
 
 def _validate_positive_finite_rate(value: Any, label: str) -> float:
@@ -315,9 +364,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    min_foreign_dt = (
+        _query_min_foreign_order_date(args.catalog, args.orders_schema)
+        if args.mode == "spark" and args.orders_schema
+        else None
+    )
+    effective_lookback = resolve_fx_lookback_days(
+        default_lookback_days=args.lookback_days,
+        min_foreign_order_date=min_foreign_dt,
+    )
+
     try:
-        usd_rows = fetch_bcb_ptax_usd_history(lookback_days=args.lookback_days)
-        mxn_rows = fetch_mxn_to_brl_history(lookback_days=args.lookback_days)
+        usd_rows = fetch_bcb_ptax_usd_history(lookback_days=effective_lookback)
+        mxn_rows = fetch_mxn_to_brl_history(lookback_days=effective_lookback)
         freshness = validate_fx_freshness(usd_rows, mxn_rows, max_age_days=args.max_rate_age_days)
         stmts = build_fx_ddl_and_merge_sql(args.catalog, usd_rows, mxn_rows)
     except (RuntimeError, ValueError, OSError) as exc:
@@ -396,6 +455,8 @@ def main(argv: list[str] | None = None) -> int:
                 "table": f"{args.catalog}.reference_fx.bcb_ptax_daily_rates",
                 "latest_view": f"{args.catalog}.reference_fx.bcb_ptax_latest_rates",
                 "freshness": freshness,
+                "effective_lookback_days": effective_lookback,
+                "min_foreign_order_date": min_foreign_dt.isoformat() if min_foreign_dt else None,
                 "usd_history_rows": len(usd_rows),
                 "mxn_history_rows": len(mxn_rows),
                 "latest_rates": [
