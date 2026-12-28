@@ -93,3 +93,15 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 - **Nunca commite `.pbit` ou `.pbix` privados** — use sempre o modo em memória do Estúdio Power BI.
 - **Em Databricks Apps**, `FACTORY_STATE_DIR` aponta para um **Unity Catalog Volume exclusivo** (`/Volumes/main/orders_medallion_<target>/portal_state`) sincronizado automaticamente via **Databricks Files API** (`uc_securable: VOLUME` / `WRITE_VOLUME`), separado de `raw_landing` e garantindo persistência durável após restarts do container.
 - **Mantenha a Ontologia como fonte única de verdade** — novos indicadores entram primeiro em `ontology/orders_ontology.yaml` e na Unity Catalog Metric View, propagando para Power BI, React, HTML e Genie.
+
+
+---
+
+## 5. Governança de Fluxo, Alertas & Operação Cloud (`v5.3.0`)
+
+- **Gate de Fluxo Obrigatório no CI (`scripts/validate-factory-flow-gate.py`):** qualquer alteração em `src/`, `resources/`, `apps/` ou `ontology/` exige demanda `DEM-###` + contrato aprovado (`.intentwise/`) no DGE-IF, ou `Task-Spec` selada (`tasks/T-*.md`) no EDD — salvo exceção auditável com `FLOW-WAIVER: <motivo>` na mensagem de commit ou em `docs/FLOW-WAIVERS.md`.
+- **Auditoria e Reexecução de Evidências DGE (`scripts/validate-dge-evidences.py --rerun`):** impede que comandos triviais/no-op (como `echo ok`) fechem nós do Delivery Graph e reexecuta os testes gravados no CI Linux.
+- **Aceite Independente no EDD:** quem implementa roda `./bin/taskspec validate` e `./bin/taskspec run`, mantendo `accepted: false` até outro revisor executar `./bin/taskspec accept`.
+- **Destinatário de Alertas (`alert_email`):** nunca commitar e-mails pessoais no Git; injete no deploy via `BUNDLE_VAR_alert_email` ou `--var alert_email=...` (`scripts/resolve-target-config.py` reprova vazio ou `*@example.com` em `hml`/`prod`).
+- **Capacidades Cloud no Portal Databricks Apps:** ações que dependem de binários locais (`dge`, `whyloom`, `pytest`) são reportadas em `capabilities`, retornam `HTTP 501 (CAPABILITY_UNAVAILABLE_IN_CLOUD)` e aparecem desabilitadas na UI com explicação clara; `intake-scan` varre automaticamente `FACTORY_STATE_DIR/docs/raw_notes` e `propose-pr` lista apenas os arquivos realmente alterados em `git status --short`.
+- **Status Semanal Real (`scripts/generate-weekly-status.py`):** lê `delivery-graph/graph.json` no DGE-IF ou `tasks/_state.yaml` no EDD (nunca `0/0`), calcula o próximo marco dinamicamente e destaca commits sem ID de demanda/tarefa como pendência de governança.
