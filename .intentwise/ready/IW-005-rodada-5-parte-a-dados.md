@@ -9,7 +9,7 @@ timestamp: 2026-12-28T01:55:00Z
 
 # Intentwise Delivery Contract
 
-Status: DRAFT
+Status: APPROVED
 
 ## Intent
 
@@ -53,7 +53,7 @@ Todos os 7 itens (`A1`–`A7`) possuem testes RED → GREEN provados localmente,
 
 ### D001 — Política para pedidos em moeda estrangeira anteriores aos 730 dias (A4)
 
-Choice: Decisão aberta com o usuário antes da implementação: (Opção 1 — recomendada) expandir dinamicamente o início do histórico FX pela menor `order_date` em moeda estrangeira presente nos dados (com limite razoável) ou (Opção 2) manter janela de corte de 730 dias e reportar pedidos anteriores em contagem separada explícita sem ignorar em silêncio.
+Choice: Aprovado pelo usuário (Opção 1): expandir dinamicamente o início do histórico FX pela menor `order_date` em moeda estrangeira presente nos dados (buscando janelas históricas compatíveis na BCB PTAX / Frankfurter), com fallback explícito em contagem separada (`pre_fx_history_orders_count`) caso a API não possua cotação para datas ainda anteriores — nunca ignorando em silêncio nem travando execuções futuras permanentemente.
 
 Rationale: Evita que um único registro histórico bloqueie todas as execuções diárias indefinidamente, preservando transparência contábil.
 
