@@ -883,11 +883,12 @@ function runAction(action, param = '') {
     if (de) reconcileArgs.push('--date-end', de);
   }
   const extraRawDir = STATE_DIR !== REPO_ROOT ? join(STATE_DIR, 'docs', 'raw_notes') : null;
+  const stateInventoryFile = extraRawDir ? join(extraRawDir, '.intake-inventory.json') : null;
   const intakeScanArgs = ['scripts/intake-inventory.py', 'delta-brief', '--repo-root', '.'];
   const intakeMarkArgs = ['scripts/intake-inventory.py', 'mark-processed', '--repo-root', '.', '--contract', safeId];
-  if (extraRawDir) {
-    intakeScanArgs.push('--extra-dir', extraRawDir, '--output', join(extraRawDir, '.intake-delta-brief.md'));
-    intakeMarkArgs.push('--extra-dir', extraRawDir);
+  if (extraRawDir && stateInventoryFile) {
+    intakeScanArgs.push('--extra-dir', extraRawDir, '--inventory-file', stateInventoryFile, '--output', join(extraRawDir, '.intake-delta-brief.md'));
+    intakeMarkArgs.push('--extra-dir', extraRawDir, '--inventory-file', stateInventoryFile);
   }
 
   const map = {
