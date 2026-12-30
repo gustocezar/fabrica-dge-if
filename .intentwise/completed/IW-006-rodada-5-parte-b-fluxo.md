@@ -9,7 +9,7 @@ timestamp: 2026-12-28T12:40:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -76,7 +76,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -99,9 +99,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r5_b1_flow_gate_hardening.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-007/evidence/NODE-025/EVD-001.json` (8 passed + `validate-factory-flow-gate.py --base-ref main --head-ref HEAD` verde em todos os commits).
+
+Result: PASS
 
 ### AC02 — Auditor de evidências DGE sem bypass por `python3 -c` e CI dinâmico (B4)
 
@@ -113,9 +115,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r5_b4_dge_evidence_strict_command.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-007/evidence/NODE-026/EVD-001.json` (3 passed + `--allow-legacy-demands DEM-001 DEM-002 DEM-004 --rerun` ativo no CI).
+
+Result: PASS
 
 ### AC03 — Inventário de notas do Portal persistido em `STATE_DIR` (B5)
 
@@ -127,9 +131,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_r5_b5_portal_intake_inventory_state_dir.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-007/evidence/NODE-027/EVD-001.json` (2 passed simulando redeploy).
+
+Result: PASS
 
 ### AC04 — Apresentações honestas + Objetivo, Intenção e Ganho por módulo/passo (B6)
 
@@ -141,6 +147,43 @@ Required evidence: L1
 
 Planned verification: `tests/test_r5_b6_presentations_honest_and_value.py`.
 
-Observed evidence: NONE
+Observed evidence: L1
 
-Result: UNPROVEN
+Evidence: `delivery-graph/demands/DEM-007/evidence/NODE-028/EVD-001.json` (12 passed incluindo `test_r5_b6b_deck04_objectives_and_value.py` e `test_docs_version_consistency.py`).
+
+Result: PASS
+
+## Actual Change Surface
+
+- `scripts/validate-factory-flow-gate.py`, `scripts/validate-dge-evidences.py`, `scripts/intake-inventory.py`
+- `.github/workflows/ci-dge-if.yml`
+- `apps/factory_portal/server/index.mjs`
+- `docs/architecture/05-visao-executiva-sem-codigo-modulos-e-fluxos.html`, `docs/architecture/04-modulos-conversas-comandos-e-resultados.html`
+- `tests/test_r5_b1_flow_gate_hardening.py`, `tests/test_r4_b1_b2_retroactive_and_flow_gate.py`, `tests/test_r5_b4_dge_evidence_strict_command.py`, `tests/test_r5_b5_portal_intake_inventory_state_dir.py`, `tests/test_r5_b6_presentations_honest_and_value.py`, `tests/test_r5_b6b_deck04_objectives_and_value.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Todos os itens da Rodada 5 Parte B (`B1`, `B4`, `B5`, `B6`) + evolução das apresentações com Objetivo, Intenção e Ganho por módulo/passo foram executados em TDD (RED → GREEN) com 1 commit atômico por item sob `DEM-007`.
+
+### How It Works
+
+`validate-factory-flow-gate.py` valida cada commit individualmente, falha fechado em erro de `git diff`, bloqueia demandas já concluídas no `base_ref`, protege `scripts/`, `databricks.yml`, `.github/` e `bi/`, e exige `FLOW-WAIVER-FILE:` estruturado; `validate-dge-evidences.py` valida a invocação real bloqueando `python3 -c 'print("pytest ...")'` e o CI reexecuta automaticamente todas as demandas não legadas; o Portal grava/lê `.intake-inventory.json` em `STATE_DIR`; e os Decks 05 e 04 combinam transparência factual (`v5.3.1`) com Objetivo, Intenção e Ganho de negócio.
+
+### Autonomous Decisions
+
+Mantivemos `docs/GENIE-PARITY-PROOF.json` intacto (`diff = 0`), mantivemos `v5.2.0` e `v5.3.0` imutáveis e não cortamos a tag `v5.3.1` enquanto pendem aceites independentes no EDD.
+
+### Drawbacks and Residual Risks
+
+Execução ao vivo em `hml`/`prod` no Databricks e renovação da prova da Genie (expira `02/01/2027 10:11 BRT`) permanecem pendentes de execução explícita.
+
+### Verification Summary
+
+28/28 nós `done` em `delivery-graph/graph.json`, `validate-dge-evidences.py --allow-legacy-demands DEM-001 DEM-002 DEM-004 --rerun` verde, `validate-factory-flow-gate.py --base-ref main --head-ref HEAD` verde em todos os commits, `ruff` limpo e suíte completa `pytest` verde.
+
+## Knowledge Promotion
+
+- Nunca usar `.lstrip("./")` em caminhos relativos (corrompe `.github/...`); sempre remover o prefixo literal `"./"`.
+- Validar comandos de evidência por tokens de invocação reais, jamais por substring no comando completo.
