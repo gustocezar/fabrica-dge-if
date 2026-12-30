@@ -1,6 +1,7 @@
 {
   "name": "orders-executive-databricks-app",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "Databricks App React migrado de Power BI OrdersExecutive sobre Unity Catalog Metric View (YAML 1.1)",

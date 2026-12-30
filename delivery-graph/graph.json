@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-30T12:16:41.964Z",
-    "rev": 130
+    "updated_at": "2026-12-30T12:51:13.884Z",
+    "rev": 136
   },
   "demands": [
     {
@@ -67,6 +67,14 @@
       "source": "docs/raw_notes/DEM-007-rodada-5-parte-b-fluxo-e-apresentacoes.md",
       "summary": "Hardening Rodada 5 Parte B (B1, B4, B5, B6) + apresentacoes executivas com objetivos, intencao e ganho.",
       "outcome": "Endurecer validate-factory-flow-gate.py contra bypasses, fechar brecha python3 -c em validate-dge-evidences.py com rerun dinamico no CI, persistir .intake-inventory.json em STATE_DIR no Portal e entregar apresentacoes honestas enriquecidas com objetivo, intencao e ganho de negocio.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-008",
+      "title": "Licenca MIT Completa e Higienizacao de Dados Sigilosos e IDs Reais",
+      "source": "docs/raw_notes/DEM-008-mit-license-and-privacy-hygiene.md",
+      "outcome": "Manifestos declaram licenca MIT, todos os IDs reais de execucao Databricks e referencias pessoais/locais sao redigidos em arquivos rastreados, e o gate TDD impede regressao.",
       "constraints": [],
       "non_goals": []
     }
@@ -547,6 +555,22 @@
         "method": "manual-review",
         "required_evidence": [
           "L1 test_r5_b6_presentations_honest_and_value.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-032",
+      "demand_id": "DEM-008",
+      "statement": "LICENSE, pyproject.toml e package.json devem declarar licenca MIT e nenhum arquivo rastreado pode conter IDs reais de execucao Databricks ou referencias pessoais/locais.",
+      "priority": "must",
+      "acceptance": [
+        "LICENSE",
+        "pyproject.toml e package.json declaram MIT; zero IDs reais de pipeline/job/run/statement/conversation ou identificadores locais de desenvolvedor em arquivos rastreados."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_privacy_sanitization.py tests/test_genie_parity_5way.py"
         ]
       }
     }
@@ -1169,6 +1193,27 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b6_presentations_honest_and_value.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-007/evidence/NODE-028/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-029",
+      "title": "Garantir licenca MIT e redacao total de IDs reais com gate TDD",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_privacy_sanitization.py tests/test_genie_parity_5way.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-008/evidence/NODE-029/"
       },
       "sync": {
         "linear_issue_id": null,
