@@ -1,0 +1,25 @@
+{
+  "node_id": "NODE-030",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_windows_noshell_kit.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_windows_noshell_kit.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_windows_noshell_kit.py",
+        "tests/test_docs_version_consistency.py",
+        "tests/test_privacy_sanitization.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-30T13:14:57.706Z"
+    }
+  ]
+}
