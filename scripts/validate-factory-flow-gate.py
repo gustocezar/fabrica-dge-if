@@ -74,7 +74,7 @@ def _git_commits_in_range(repo_root: Path, base_ref: str, head_ref: str) -> list
         if not _git_verify_ref(repo_root, base_ref):
             raise RuntimeError(f"Referência base '{base_ref}' inexistente ou inválida no Git (fail-closed).")
         proc = subprocess.run(
-            ["git", "-C", str(repo_root), "rev-list", "--reverse", f"{base_ref}..{head_ref}"],
+            ["git", "-C", str(repo_root), "rev-list", "--no-merges", "--reverse", f"{base_ref}..{head_ref}"],
             capture_output=True,
             text=True,
             check=False,
