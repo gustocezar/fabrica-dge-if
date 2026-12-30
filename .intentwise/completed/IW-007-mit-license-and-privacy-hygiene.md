@@ -9,7 +9,7 @@ timestamp: 2026-12-30T12:15:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -74,7 +74,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -97,8 +97,43 @@ Required evidence: L2
 
 Planned verification: `tests/test_privacy_sanitization.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Evidence: Pending TDD execution on NODE-029.
+Evidence: `delivery-graph/demands/DEM-008/evidence/NODE-029/artifacts/EVD-001-command.json` (4 passed: MIT license manifests + zero real Databricks execution IDs + intact Genie 5-way parity).
 
-Result: UNPROVEN
+Result: PASS
+
+## Actual Change Surface
+
+- `pyproject.toml`, `package.json`, `apps/orders_bi_app/package.json`, `apps/cockpit/package.json`
+- `docs/RELEASE-v2.0-L3-EVIDENCE.md`, `docs/RELEASE-v5.0-AUDIT.md`, `docs/DATA-GOVERNANCE-CATALOG.md`, `docs/DATA-GOVERNANCE-CATALOG.json`, `docs/GENIE-PARITY-PROOF.md`, `docs/GENIE-PARITY-PROOF.json`
+- `docs/architecture/04-modulos-conversas-comandos-e-resultados.html`, `docs/architecture/05-visao-executiva-sem-codigo-modulos-e-fluxos.html`
+- `.whyloom/decisions/0001-serverless-medallion-pure-transforms.md`
+- `tests/test_privacy_sanitization.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Declarada explicitamente a licença MIT em `pyproject.toml` e em todos os `package.json`, adicionada menção MIT ao Deck 05 e `apresentacoes/index.html`, redigidos todos os IDs reais de pipelines/updates/deploys/jobs/runs/statements/app-deployments/conversations Databricks e `human:<local-user>`, e endurecido o gate TDD `tests/test_privacy_sanitization.py`.
+
+### How It Works
+
+`tests/test_privacy_sanitization.py` valida todos os arquivos rastreados (`git ls-files`) contra 37 padrões sensíveis construídos dinamicamente e confere explicitamente a declaração de licença MIT em `LICENSE`, `pyproject.toml`, `package.json`, `apps/orders_bi_app/package.json` e `apps/cockpit/package.json`.
+
+### Autonomous Decisions
+
+Preservamos intactos `validated_at`, `ok`, `comparisons` e `discrepancies` de `docs/GENIE-PARITY-PROOF.json`, redigindo somente `conversation_id`, `message_id` e `statement_id`.
+
+### Drawbacks and Residual Risks
+
+O histórico Git anterior à Rodada 1 ainda contém commits antigos com metadados de workspace anteriores à sanitização; eventual reescrita de histórico (caso o repositório seja tornado público) depende de autorização explícita do usuário.
+
+### Verification Summary
+
+`NODE-029` concluído com evidência física reexecutável (`29/29` nós `done`), `validate_contract.py` = `VALID`, `validate-dge-evidences.py --rerun` verde, `validate-factory-flow-gate.py` verde e `ruff` limpo.
+
+## Knowledge Promotion
+
+- Sempre sanitizar caminhos absolutos (`manifest_path`) gerados em `delivery-graph/view/index.html` após executar `npx dge`.
+- Manter IDs técnicos de execuções/pipelines/jobs/runs/statements/conversations Databricks redigidos em toda documentação rastreada e cobertos por testes TDD em `tests/test_privacy_sanitization.py`.
