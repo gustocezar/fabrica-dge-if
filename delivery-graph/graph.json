@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-28T02:16:42.276Z",
-    "rev": 113
+    "updated_at": "2026-12-30T12:08:50.961Z",
+    "rev": 122
   },
   "demands": [
     {
@@ -58,6 +58,15 @@
       "source": "docs/raw_notes/DEM-006-rodada-5-parte-a-dados-v531.md",
       "summary": "Hardening Rodada 5 Parte A (A1-A7) governado por IW-005 + DEM-006 antes do codigo.",
       "outcome": "Fechar A1-A7 com TDD: preparar v5.3.1 mantendo v5.3.0 intacta, validar versao mais recente e valores Bronze->Silver no DQ Gate, fallback FX <=7d no orquestrador, politica para pedidos >730d, teste independente de paridade, quarentena/mascara de e-mail em order_id e sanitizacao de status, e alert_email obrigatorio sem default vazio no bundle.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-007",
+      "title": "Rodada 5 Parte B — Fluxo CI Real, Evidencias Estritas, Portal STATE_DIR e Apresentacoes com Objetivo/Intencao/Ganho (DEM-007)",
+      "source": "docs/raw_notes/DEM-007-rodada-5-parte-b-fluxo-e-apresentacoes.md",
+      "summary": "Hardening Rodada 5 Parte B (B1, B4, B5, B6) + apresentacoes executivas com objetivos, intencao e ganho.",
+      "outcome": "Endurecer validate-factory-flow-gate.py contra bypasses, fechar brecha python3 -c em validate-dge-evidences.py com rerun dinamico no CI, persistir .intake-inventory.json em STATE_DIR no Portal e entregar apresentacoes honestas enriquecidas com objetivo, intencao e ganho de negocio.",
       "constraints": [],
       "non_goals": []
     }
@@ -477,6 +486,67 @@
         "method": "manual-review",
         "required_evidence": [
           "L1 test_r5_a7_alert_email_required_and_domains.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-028",
+      "demand_id": "DEM-007",
+      "statement": "B1: validate-factory-flow-gate.py exige demanda aberta no base_ref, cobertura de arquivos, validacao por commit, fail-closed em git diff, caminhos scripts/databricks.yml/.github/bi e waiver em arquivo estruturado",
+      "priority": "must",
+      "acceptance": [
+        "Todos os 6 casos de bypass da tabela B1 reprovam em tests/test_r5_b1_flow_gate_hardening.py"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_b1_flow_gate_hardening.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-029",
+      "demand_id": "DEM-007",
+      "statement": "B4: validate-dge-evidences.py compara invocacao real contra python3 -c print(pytest) e CI reexecuta todas as demandas nao legadas automaticamente",
+      "priority": "must",
+      "acceptance": [
+        "python3 -c print(pytest) reprova e ci-dge-if.yml usa --allow-legacy-demands --rerun sem lista fixa"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_b4_dge_evidence_strict_command.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-030",
+      "demand_id": "DEM-007",
+      "statement": "B5: Portal grava e le .intake-inventory.json em STATE_DIR (--inventory-file) para sobreviver a novos deploys",
+      "priority": "must",
+      "acceptance": [
+        "Simulacao de redeploy mantendo STATE_DIR preserva notas marcadas como UNCHANGED"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_b5_portal_intake_inventory_state_dir.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-031",
+      "demand_id": "DEM-007",
+      "statement": "B6: Apresentacoes sem exageros, com objetivo, intencao e ganho de negocio por modulo/passo e apresentacoes/ sincronizada",
+      "priority": "must",
+      "acceptance": [
+        "Deck 05 sem exageros de B6",
+        "objetivo/intencao/ganho nos Decks 05 e 04 e sync em apresentacoes/"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 test_r5_b6_presentations_honest_and_value.py"
         ]
       }
     }
@@ -1015,6 +1085,90 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a7_alert_email_required_and_domains.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-024/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-025",
+      "title": "B1: Endurecer validate-factory-flow-gate.py (demanda aberta, por commit, caminhos, fail-closed, waiver em arquivo)",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b1_flow_gate_hardening.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-007/evidence/NODE-025/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-026",
+      "title": "B4: Bloquear bypass python3 -c em validate-dge-evidences.py e reexecutar todas demandas nao legadas no CI",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b4_dge_evidence_strict_command.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-007/evidence/NODE-026/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-027",
+      "title": "B5: Persistir .intake-inventory.json em STATE_DIR no Portal e intake-inventory.py",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b5_portal_intake_inventory_state_dir.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-007/evidence/NODE-027/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-028",
+      "title": "B6: Corrigir exageros nos decks e adicionar objetivo, intencao e ganho de negocio por modulo/passo",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-031"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b6_presentations_honest_and_value.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-007/evidence/NODE-028/"
       },
       "sync": {
         "linear_issue_id": null,
