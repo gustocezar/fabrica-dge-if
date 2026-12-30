@@ -25,10 +25,13 @@ bash apps/factory_portal/deploy-databricks-app.sh dev dbx-workshop
 # Ambiente ao vivo (dbx-workshop): https://fabrica-dge-portal-dev-<workspace-id>.aws.databricksapps.com
 ```
 
-### Opção D — Windows Corporativo (1-clique sem permissão de Admin)
+### Opção D — Windows Corporativo (1-clique sem permissão de Admin & Fallback sem Shell `BaseContainer`)
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
+# Se o agente do VS Code / Copilot estiver sem shell por bloqueio de BaseContainer:
+powershell -ExecutionPolicy Bypass -File scripts\run-local-gates.ps1
 ```
+> O script `scripts\run-local-gates.ps1` grava toda a saída em `.tmp-last-run.log` (ignorado pelo `.gitignore`), permitindo ao Copilot ler o log direto do disco e concluir o ciclo TDD sem precisar de terminal próprio.
 
 ---
 
@@ -99,7 +102,7 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 
 ## 5. Governança de Fluxo, Alertas & Operação Cloud (`v5.3.1`)
 
-- **Gate de Fluxo Obrigatório no CI (`scripts/validate-factory-flow-gate.py`):** qualquer alteração em `src/`, `resources/`, `apps/` ou `ontology/` exige demanda `DEM-###` + contrato aprovado (`.intentwise/`) no DGE-IF, ou `Task-Spec` selada (`tasks/T-*.md`) no EDD — salvo exceção auditável com `FLOW-WAIVER: <motivo>` na mensagem de commit ou em `docs/FLOW-WAIVERS.md`.
+- **Gate de Fluxo Obrigatório no CI (`scripts/validate-factory-flow-gate.py`):** qualquer alteração em `src/`, `resources/`, `apps/`, `ontology/`, `scripts/`, `databricks.yml`, `.github/`, `bi/` ou `azure-pipelines.yml` é auditada commit a commit e exige demanda aberta `DEM-###` + contrato aprovado (`.intentwise/`) no DGE-IF, ou `Task-Spec` selada Tier 1 (`tasks/T-*.md`) cobrindo os caminhos no EDD — exceções emergenciais exigem arquivo estruturado `FLOW-WAIVER-FILE: docs/flow-waivers/<id>.yaml` (`reason`, `owner`, `files`, `expires_on` válido).
 - **Auditoria e Reexecução de Evidências DGE (`scripts/validate-dge-evidences.py --rerun`):** impede que comandos triviais/no-op (como `echo ok`) fechem nós do Delivery Graph e reexecuta os testes gravados no CI Linux.
 - **Aceite Independente no EDD:** quem implementa roda `./bin/taskspec validate` e `./bin/taskspec run`, mantendo `accepted: false` até outro revisor executar `./bin/taskspec accept`.
 - **Destinatário de Alertas (`alert_email`):** nunca commitar e-mails pessoais no Git; injete no deploy via `BUNDLE_VAR_alert_email` ou `--var alert_email=...` (`scripts/resolve-target-config.py` reprova vazio ou `*@example.com` em `hml`/`prod`).
