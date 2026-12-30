@@ -1,6 +1,6 @@
 # DEM-007 — Rodada 5 Parte B: Fluxo, Gates CI, Evidências, Portal Cloud & Apresentações (Objetivos, Intenção e Ganho)
 
-**Origem:** Auditoria externa `/Users/augustosilva/fabrica_agentica_edd/CONSERTOS-GEMINI-RODADA-5.md` (Parte B: `B1`–`B6`) + solicitação explícita do usuário para adicionar objetivos, intenção e proposta de valor (ganho) de cada módulo/passo nas apresentações e atualizar o Git.
+**Origem:** Auditoria externa `CONSERTOS-GEMINI-RODADA-5.md` (Parte B: `B1`–`B6`) + solicitação explícita do usuário para adicionar objetivos, intenção e proposta de valor (ganho) de cada módulo/passo nas apresentações e atualizar o Git.
 
 ## Escopo Aprovado
 - **B1 (`validate-factory-flow-gate.py`):** exigir demanda aberta no início do PR + cobertura de arquivos, verificar cada commit individualmente, falhar fechado quando `git diff` falhar, proteger também `scripts/`, `databricks.yml`, `.github/`, `bi/`, verificar HMAC real no EDD e substituir `FLOW-WAIVER:` solto por arquivo estruturado (`reason`, `owner`, `files`, `expires_on`).
