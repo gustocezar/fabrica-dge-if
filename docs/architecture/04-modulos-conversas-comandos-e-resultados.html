@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mapa Completo de Módulos, Conversas, Comandos &amp; Resultados — Fábrica Agêntica (v5.3.0)</title>
+  <title>Mapa Completo de Módulos, Conversas, Comandos &amp; Resultados — Fábrica Agêntica (v5.3.1)</title>
   <style>
     :root {
       --bg:#070b12; --surface:#0e1523; --s2:#162033; --border:#24334b;
@@ -77,7 +77,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">🧭 FÁBRICA AGÊNTICA DATABRICKS • MAPA DE MÓDULOS, COMANDOS &amp; RESULTADOS (v5.3.0)</div>
+    <div class="brand">🧭 FÁBRICA AGÊNTICA DATABRICKS • MAPA DE MÓDULOS, COMANDOS &amp; RESULTADOS (v5.3.1)</div>
     <div class="nav">
       <button class="btn" onclick="goSlide(-1)">← Anterior</button>
       <span id="slideCounter" style="font-size:12px;color:var(--muted);min-width:56px;text-align:center">1 / 8</span>
@@ -90,7 +90,7 @@
 
   <!-- SLIDE 1: CAPA -->
   <section class="slide" data-slide="0">
-    <div class="eyebrow">Guia Arquitetural &amp; Operacional Interativo • Release v5.3.0</div>
+    <div class="eyebrow">Guia Arquitetural &amp; Operacional Interativo • Release v5.3.1</div>
     <h1>Todos os Módulos do Projeto, Como se Conversam, Comandos &amp; Resultados Esperados</h1>
     <p class="lead">
       Referência técnica viva dos dois repositórios irmãos (<code>fabrica-dge-if</code> e <code>fabrica-edd-converge</code>):
@@ -98,14 +98,14 @@
       (Local, CI, Databricks Serverless e Power BI) e os resultados exatos esperados em <code>PASS</code> e <code>FAIL</code>.
     </p>
     <div class="pill-row">
-      <span class="pill green">fabrica-dge-if • 10 Gates • 187 Pytest</span>
-      <span class="pill purple">fabrica-edd-converge • 9 Gates • 189 Pytest</span>
-      <span class="pill cyan">Paridade 5 Pontas Separada: 127 Locais (99 nat + 28 BRL; 16 puladas B3) + 9 Ao Vivo Genie</span>
+      <span class="pill green">fabrica-dge-if • 10 Gates • 226+ Pytest</span>
+      <span class="pill purple">fabrica-edd-converge • 9 Gates • 228+ Pytest</span>
+      <span class="pill cyan">Paridade 5 Pontas Separada: 127 Locais (99 nat + 28 BRL demo Python; 16 puladas B3) + 9 Ao Vivo Genie</span>
       <span class="pill amber">hml/prod ao vivo, 9 Passes Converge e aceite EDD: não verificado / pendente</span>
     </div>
     <div class="kpis">
-      <div class="kpi"><div class="v">7 Subsistemas</div><div class="l">Intake/Memória, Fluxo/CI, Medallion/FX, DQ/FinOps, Ontologia/Genie, Power BI Universal e Portal/Cockpit</div></div>
-      <div class="kpi"><div class="v" style="color:var(--cyan)">16 Checks DQ</div><div class="l">Aritmética BRL, taxas vs. <code>bcb_ptax_daily_rates</code>, completude Bronze→Silver/Quarentena, PII e SLA 24h</div></div>
+      <div class="kpi"><div class="v">7 Subsistemas</div><div class="l">Cada módulo com Objetivo, Intenção e Ganho explícitos (Intake, Fluxo/CI, Medallion/FX, DQ/FinOps, Ontologia, PBI e Portal)</div></div>
+      <div class="kpi"><div class="v" style="color:var(--cyan)">17 Checks DQ</div><div class="l">Integridade Bronze→Silver (CDC+valores), BRL vs. <code>bcb_ptax_daily_rates</code>, pré-histórico FX, PII e SLA 24h</div></div>
       <div class="kpi"><div class="v">12/12 Docker</div><div class="l">Suíte Linux reproduzível + Gitleaks v8.30.1 + <code>bundle validate --strict</code> (<code>dev/hml/prod</code>)</div></div>
       <div class="kpi"><div class="v" style="color:var(--purple)">Zero Hallucination</div><div class="l">Todo comando tem saída JSON/exit code determinística; o que não foi executado consta como <code>não verificado</code></div></div>
     </div>
@@ -258,9 +258,9 @@
         </tr>
         <tr>
           <td><strong>Auditoria Evidências DGE (B3)</strong></td>
-          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/validate-dge-evidences.py --repo-root . --demands DEM-003 DEM-005 --rerun<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
-          <td><span class="badge ok">exit 0</span> <code>checked_nodes: 10</code>, <code>rerun_count: 10</code>, <code>violations: []</code> (reexecuta pytest real).</td>
-          <td><span class="badge err">exit 1</span> Comando <code>echo ok</code>/no-op, comando sem relação com validação ou teste falhando no rerun.</td>
+          <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/validate-dge-evidences.py --repo-root . --allow-legacy-demands DEM-001 DEM-002 DEM-004 --rerun<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
+          <td><span class="badge ok">exit 0</span> Reexecuta automaticamente todas as demandas não legadas (<code>DEM-003</code>, <code>DEM-005</code>, <code>DEM-006</code>, <code>DEM-007+</code>) com <code>violations: []</code>.</td>
+          <td><span class="badge err">exit 1</span> <code>echo ok</code>, <code>python3 -c 'print("pytest ...")'</code> ou teste falhando no rerun.</td>
         </tr>
         <tr>
           <td><strong>Grafo DGE &amp; Contrato Intentwise</strong></td>
@@ -283,7 +283,7 @@
         <tr>
           <td><strong>Blueprint Spec Validator</strong></td>
           <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python scripts/validate-factory-spec.py<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
-          <td><span class="badge ok">exit 0</span> <code>ok: true</code>, <code>spec_version: "5.3.0"</code>, <code>94</code>/<code>93</code> caminhos verificados, <code>errors: []</code>.</td>
+          <td><span class="badge ok">exit 0</span> <code>ok: true</code>, <code>spec_version: "5.3.1"</code>, caminhos verificados, <code>errors: []</code>.</td>
           <td><span class="badge err">exit 1</span> Arquivo obrigatório ausente ou YAML inválido.</td>
         </tr>
       </tbody>
@@ -393,7 +393,7 @@
         <tr>
           <td><strong>Suíte Completa, Docker QA &amp; Segredos</strong></td>
           <td><div class="cmd-box">PYTHONPATH=src .venv/bin/python -m pytest -q &amp;&amp; gitleaks git --redact --exit-code 1 .<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
-          <td><span class="badge ok">exit 0</span> <strong>187 passed</strong> (DGE-IF) / <strong>189 passed</strong> (EDD) + <code>0 leaks</code>; <code>docker compose run --rm qa</code> valida 12/12 gates Linux.</td>
+          <td><span class="badge ok">exit 0</span> <strong>226+ passed</strong> (DGE-IF) / <strong>228+ passed</strong> (EDD) + <code>0 leaks</code>; <code>docker compose run --rm qa</code> valida 12/12 gates Linux.</td>
           <td><span class="badge err">exit 1</span> Regressão funcional/PySpark/privacidade ou segredo no histórico Git.</td>
         </tr>
       </tbody>
@@ -443,7 +443,7 @@
   <!-- SLIDE 8: ESTADO FACTUAL DE VERIFICAÇÃO (TRANSPARÊNCIA TOTAL) -->
   <section class="slide" data-slide="7">
     <div class="eyebrow">Transparência &amp; Auditoria • O que Foi Provado vs. O que Permanece Não Verificado</div>
-    <h2>Mapa Factual de Verificação (`v5.3.0`)</h2>
+    <h2>Mapa Factual de Verificação (<code>v5.3.1</code>)</h2>
     <p class="lead">Regra inviolável desta fábrica: nenhum slide declara "100% validado". Abaixo está o retrato exato do que foi executado e comprovado versus o que segue pendente ou <code>não verificado</code>.</p>
     <table>
       <thead>
@@ -488,52 +488,73 @@
     const MODULES = {
       m1: {
         title: '1. Intake Incremental & Memória Estrutural',
+        objective: 'Detectar somente notas novas/modificadas via SHA-256 e recuperar decisões arquiteturais anteriores.',
+        intent: 'Impedir releitura integral cara de documentos e evitar que agentes repitam erros já resolvidos.',
+        gain: 'Redução direta de custo de tokens LLM (FinOps) e preservação da memória técnica da equipe.',
         files: ['scripts/intake-inventory.py', 'scripts/onboard-existing.sh', 'whyloom.yaml', '.whyloom/decisions/'],
-        inText: 'Notas brutas em docs/raw_notes/** e (na nuvem) FACTORY_STATE_DIR/docs/raw_notes/** + código existente (Brownfield).',
-        outText: '.intake-delta-brief.md (somente arquivos NEW/MODIFIED por SHA-256), mapa HTML Whyloom e contexto arquitetural de impacto.',
-        talksTo: 'Alimenta o Módulo 2 (Intentwise / Task-Spec) evitando reler arquivos já processados (FinOps de tokens) e entrega lista de notas ao Módulo 7 (Portal).'
+        inText: 'Notas brutas em docs/raw_notes/** e (na nuvem) FACTORY_STATE_DIR/docs/raw_notes/** + inventário persistente em STATE_DIR.',
+        outText: '.intake-delta-brief.md (somente NEW/MODIFIED por SHA-256), mapa HTML Whyloom e contexto arquitetural de impacto.',
+        talksTo: 'Alimenta o Módulo 2 (Intentwise / Task-Spec) evitando reler arquivos já processados e entrega lista de notas ao Módulo 7 (Portal).'
       },
       m2: {
         title: '2. Governança de Fluxo, Evidências & Gates CI',
-        files: ['.intentwise/', 'delivery-graph/graph.json', 'tasks/T-*.md', 'scripts/validate-factory-flow-gate.py', 'scripts/validate-dge-evidences.py', 'docs/RETROACTIVE-WORK-LEDGER.md'],
-        inText: 'Delta brief do Módulo 1, alterações Git (main..HEAD) e evidências gravadas em cada nó/tarefa.',
-        outText: 'Contratos VALID, nós done com evidência reexecutável, Task-Specs HMAC TIER=1 (aceite independente pendente) e veredito bloqueante no CI.',
-        talksTo: 'Controla o que pode ser alterado nos Módulos 3, 4, 5 e 7 (bloqueia src/, resources/, apps/, ontology/ sem ID ou FLOW-WAIVER:) e rejeita provas vazias como echo ok.'
+        objective: 'Garantir demanda/contrato aprovado (DGE) ou Task-Spec HMAC Tier 1 (EDD) antes de alterar caminhos protegidos.',
+        intent: 'Substituir governança de papel por bloqueios verificáveis por commit, escopo de arquivos e reexecução real de provas.',
+        gain: 'Menos retrabalho, rastreabilidade ponta a ponta e proteção contra provas vazias ou alterações fora de escopo.',
+        files: ['.intentwise/', 'delivery-graph/graph.json', 'tasks/T-*.md', 'scripts/validate-factory-flow-gate.py', 'scripts/validate-dge-evidences.py', 'scripts/check-edd-release-readiness.py'],
+        inText: 'Delta brief do Módulo 1, commits Git individuais (base..HEAD), contratos/Task-Specs e evidências gravadas.',
+        outText: 'Veredito bloqueante por commit (FLOW-WAIVER-FILE estruturado), Tier 1 HMAC no CI EDD, reexecução dinâmica de evidências DGE e pacote de aceite independente.',
+        talksTo: 'Controla mudanças nos Módulos 3, 4, 5, 6 e 7 (src/, resources/, apps/, ontology/, scripts/, .github/, bi/, databricks.yml).'
       },
       m3: {
-        title: '3. Engenharia Medallion & Câmbio Histórico FX 730d',
+        title: '3. Engenharia Medallion & Câmbio Histórico FX',
+        objective: 'Processar pedidos em Bronze→Silver/Quarentena→Gold com Auto CDC UTC, PII protegido e câmbio histórico por data do pedido.',
+        intent: 'Assegurar idempotência em reenvios, estabilidade de meses fechados em BRL e resiliência a falhas pontuais de APIs externas.',
+        gain: 'Fechamento financeiro confiável, LGPD por construção (incl. e-mail em order_id e status sanitizado) e continuidade operacional via fallback FX ≤ 7d.',
         files: ['src/databricks_factory/pipelines/orders_sdp.py', 'src/databricks_factory/transformations/orders_medallion.py', 'src/databricks_factory/metrics/bcb_ptax_sync.py', 'resources/orders_medallion.pipeline.yml'],
-        inText: 'JSON incremental via Auto Loader (/Volumes/.../raw_landing) + APIs BCB PTAX (USD) e Frankfurter/BCE (MXN).',
-        outText: 'main.reference_fx.bcb_ptax_daily_rates (MERGE em lotes VALUES <= 200 linhas), bronze_orders_raw, silver_orders_clean (Auto CDC UTC + allowlist/máscara PII), silver_orders_quarantine e gold_orders_daily (join histórico FX idade máx. 7d).',
+        inText: 'JSON incremental via Auto Loader (/Volumes/.../raw_landing) + APIs BCB PTAX (USD) e Frankfurter/BCE (MXN) com lookback dinâmico.',
+        outText: 'main.reference_fx.bcb_ptax_daily_rates (lotes VALUES <= 200), bronze_orders_raw, silver_orders_clean, silver_orders_quarantine e gold_orders_daily.',
         talksTo: 'Entrega tabelas Delta auditáveis para o Módulo 4 (DQ Gate) e a base gold_orders_daily + bcb_ptax_daily_rates para o Módulo 5 (UC Metric View).'
       },
       m4: {
-        title: '4. Data Quality (16 Checks), FinOps & Parametrização DABs',
+        title: '4. Data Quality (17 Checks), FinOps & Parametrização DABs',
+        objective: 'Validar integridade Bronze↔Silver↔Gold↔BRL, SLA 24h, 4 tags obrigatórias, consumo DBU e configuração sem vazamento de dev.',
+        intent: 'Interceptar cancelamentos perdidos, valores adulterados, dados vencidos ou deploys sem alert_email antes de chegar ao negócio.',
+        gain: 'Zero erro silencioso nos KPIs executivos, governança de custos em nuvem (alerta >= 80%) e promoção segura dev→hml→prod.',
         files: ['src/databricks_factory/quality/dq_runner.py', 'src/databricks_factory/finops/finops_gate.py', 'src/databricks_factory/finops/billing_usage_check.py', 'scripts/resolve-target-config.py', 'databricks.yml', 'resources/*.job.yml'],
-        inText: 'Tabelas Bronze/Silver/Quarentena/Gold/FX (Módulo 3), system.billing.usage, orders_contract.yaml, finops_budget.yaml e variáveis de deploy (warehouse_id, alert_email).',
-        outText: 'Veredito JSON de 16 checks DQ (BRL, taxas FX, completude Bronze, PII, SLA 24h), alerta FinOps em >=80% DBU/USD e configs renderizadas por target (dev/hml/prod).',
-        talksTo: 'Encadeia FX -> SDP -> DQ no orders_medallion_orchestrator e FX -> Metric View no orders_metrics_deploy; reprova deploy com vazamento de dev ou example.com.'
+        inText: 'Tabelas Bronze/Silver/Quarentena/Gold/FX (Módulo 3), system.billing.usage, orders_contract.yaml, finops_budget.yaml e variáveis obrigatórias.',
+        outText: 'Veredito JSON de 17 checks DQ (incl. bronze_silver_latest_values_reconciled e pre_fx_history_orders_count), alertas FinOps e targets validados.',
+        talksTo: 'Encadeia FX (--allow-cached-fallback) -> SDP -> DQ no orquestrador e bloqueia deploy sem alert_email válido (RFC 2606).'
       },
       m5: {
         title: '5. Camada Semântica UC Metric View, Ontologia & Genie',
+        objective: 'Publicar uma fonte semântica única (13 MEASURE() + ontologia W3C) consumida por BI, Web e Genie.',
+        intent: 'Acabar com fórmulas duplicadas entre ferramentas e alinhar linguagem natural da IA com regras oficiais.',
+        gain: 'Autonomia analítica em português natural com os mesmos números oficiais dos dashboards corporativos.',
         files: ['src/databricks_factory/metrics/orders_executive.metric_view.sql', 'ontology/orders_ontology.yaml', 'ontology/orders_ontology.jsonld', 'ontology/genie_space_bundle.json', 'scripts/ontology-engine.py', 'scripts/genie-parity-validator.py'],
         inText: 'gold_orders_daily + bcb_ptax_daily_rates (Módulo 3) e medidas DAX extraídas do Módulo 6.',
-        outText: '13 medidas MEASURE() governadas (9 nativas + 4 BRL), glossário W3C JSON-LD, bundle Genie Agent (100/100 A+, drift bloqueado no CI) e prova 5 pontas separada (expiração 7d).',
+        outText: '13 medidas MEASURE() governadas (9 nativas + 4 BRL), glossário W3C JSON-LD, bundle Genie Agent (100/100 A+) e prova 5 pontas separada (expiração 7d).',
         talksTo: 'Serve SQL MEASURE() diretamente ao Módulo 7 (Portal OBO e orders_bi_app) e cruza números com o Módulo 6 (Power BI).'
       },
       m6: {
         title: '6. Estúdio Power BI Universal & Reconciliação 4 Pontas',
+        objective: 'Extrair, diagnosticar e evoluir projetos Power BI (.pbix/.pbit/PBIP) provando paridade numérica automática.',
+        intent: 'Permitir modernização incremental de BI sem expor arquivos confidenciais no Git nem quebrar o layout visual.',
+        gain: 'Redução de risco em migrações Power BI→Databricks/Web com prova independente (127 executadas + 16 puladas B3, 0.0% diff).',
         files: ['scripts/pbi-universal-engine.py', 'scripts/pbi-tmdl-gate.py', 'scripts/pbi-regression.py', 'scripts/pbi-assessment.py', 'scripts/pbi-dax-homologator.py', 'scripts/bi-e2e-reconciliation.py', 'src/databricks_factory/metrics/metric_parity.py'],
         inText: 'Arquivos .pbix/.pbit privados em memória (Zero-Git), bi/orders_executive* (PBIP/TMDL/PBIR 2.15) e Metric View (Módulo 5).',
-        outText: 'PBIP/TMDL extraído, Layout Lock (0 visuais alterados), bloqueio multimoneda HASONEVALUE, backlog Keep/Optimize/Retire, sonda SSAS/XMLA Read-Only e prova 4 pontas (127 executadas + 16 puladas B3, 0.0% diff).',
+        outText: 'PBIP/TMDL extraído, Layout Lock, HASONEVALUE multimoneda, backlog Keep/Optimize/Retire, sonda SSAS/XMLA Read-Only e prova 4 pontas independente.',
         talksTo: 'Sincroniza novas medidas DAX para o Módulo 5 (Metric View) e alimenta os endpoints /api/pbit-studio/* e /api/assessment/* do Módulo 7.'
       },
       m7: {
         title: '7. Portal Dual 24/7, BI React, Cockpit & Relatórios Semanais',
+        objective: 'Oferecer interface unificada segura (Localhost ou Databricks Apps) com relatórios executivos semanais automáticos.',
+        intent: 'Tornar o framework acessível para negócio, liderança e engenharia com RBAC real e estado persistente em Volume.',
+        gain: 'Adoção imediata em 1 clique, economia de horas de status report semanal e transparência factual contínua.',
         files: ['apps/factory_portal/server/index.mjs', 'apps/factory_portal/public/index.html', 'apps/factory_portal/deploy-databricks-app.sh', 'apps/orders_bi_app/', 'apps/cockpit/', 'scripts/generate-weekly-status.py'],
         inText: 'Todos os scripts/artefatos dos Módulos 1–6, SQL Warehouse (OBO), SCIM Me (RBAC) e UC Volume portal_state.',
-        outText: 'Portal Dual (localhost:4185 ou Databricks Apps), detecção de capabilities cloud (HTTP 501), propose-pr com arquivos reais, slides semanais executivos (DGE/EDD) e decks sincronizados.',
-        talksTo: 'É a fachada única para negócio, gestão e engenharia: consome semântica do Módulo 5, grava notas no Módulo 1 e expõe o status real do Módulo 2.'
+        outText: 'Portal Dual com inventário persistido em STATE_DIR, detecção de capabilities cloud (HTTP 501), propose-pr real e slides semanais.',
+        talksTo: 'É a fachada única para negócio, gestão e engenharia: consome semântica do Módulo 5, grava notas/inventário no Módulo 1 e expõe o status real do Módulo 2.'
       }
     };
 
@@ -542,8 +563,11 @@
       const m = MODULES[id];
       document.getElementById('modDetail').innerHTML = `
         <h3 style="margin-bottom:10px">${m.title}</h3>
-        <p><strong>Arquivos-chave:</strong> ${m.files.map(f => `<code>${f}</code>`).join(' ')}</p>
-        <p style="margin-top:10px"><strong>Entradas (Inputs):</strong> ${m.inText}</p>
+        <p style="margin-top:6px"><strong>🎯 Objetivo:</strong> ${m.objective}</p>
+        <p style="margin-top:6px"><strong>💡 Intenção:</strong> ${m.intent}</p>
+        <p style="margin-top:6px;color:var(--green)"><strong>🚀 Ganho para o Negócio:</strong> ${m.gain}</p>
+        <p style="margin-top:10px"><strong>Arquivos-chave:</strong> ${m.files.map(f => `<code>${f}</code>`).join(' ')}</p>
+        <p style="margin-top:8px"><strong>Entradas (Inputs):</strong> ${m.inText}</p>
         <p style="margin-top:8px"><strong>Saídas (Outputs):</strong> ${m.outText}</p>
         <p style="margin-top:8px"><strong>Como conversa com os outros módulos:</strong> ${m.talksTo}</p>
       `;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Visão Executiva — Fábrica Inteligente de Dados &amp; BI (Sem Código • v5.3.0)</title>
+  <title>Visão Executiva — Fábrica Inteligente de Dados &amp; BI (Sem Código • v5.3.1)</title>
   <style>
     :root {
       --bg:#060a14; --bg2:#0b1222; --surface:rgba(16,25,44,.86); --s2:rgba(24,38,64,.9);
@@ -126,6 +126,19 @@
       padding:7px 10px; line-height:1.4; border-left:3px solid var(--green);
     }
 
+    .mod-meta { display:flex; flex-direction:column; gap:5px; margin:8px 0 9px; font-size:12.5px; line-height:1.45; color:var(--muted); }
+    .mod-meta div strong { color:var(--text); }
+    .mod-meta .gain-line { color:var(--green); background:rgba(52,211,153,.09); border:1px solid rgba(52,211,153,.28); border-radius:8px; padding:6px 9px; }
+    .story-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; margin-top:8px; }
+    .story-pill { background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:7px 10px; font-size:12px; line-height:1.4; color:var(--muted); }
+    .story-pill strong { color:var(--cyan); display:block; font-size:11px; text-transform:uppercase; letter-spacing:.05em; margin-bottom:2px; }
+    .story-pill.gain strong { color:var(--green); }
+    .value-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(265px,1fr)); gap:14px; margin-top:8px; }
+    .value-card { background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--green); border-radius:16px; padding:18px; transition:.22s; }
+    .value-card:hover { transform:translateY(-3px); border-color:var(--cyan); }
+    .value-card .v-tag { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.07em; color:var(--green); margin-bottom:6px; }
+    .value-card p { margin:6px 0 0; font-size:13.5px; color:var(--muted); line-height:1.55; }
+
     /* Before vs After Toggle */
     .toggle-wrap { display:inline-flex; background:var(--s2); border:1px solid var(--border); border-radius:999px; padding:4px; margin-bottom:18px; }
     .toggle-opt { padding:8px 18px; border-radius:999px; border:none; background:transparent; color:var(--muted); font-weight:700; font-size:13px; cursor:pointer; transition:.2s; }
@@ -177,10 +190,10 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span> FÁBRICA INTELIGENTE DE DADOS &amp; BI • VISÃO EXECUTIVA (SEM CÓDIGO • v5.3.0)</div>
+    <div class="brand"><span class="brand-dot"></span> FÁBRICA INTELIGENTE DE DADOS &amp; BI • VISÃO EXECUTIVA (SEM CÓDIGO • v5.3.1)</div>
     <div class="nav">
       <button class="btn" onclick="goSlide(-1)">← Anterior</button>
-      <span id="slideNum" style="font-size:12px;color:var(--muted);min-width:48px;text-align:center">1 / 7</span>
+      <span id="slideNum" style="font-size:12px;color:var(--muted);min-width:48px;text-align:center">1 / 8</span>
       <button class="btn" onclick="goSlide(1)">Próximo →</button>
       <button class="btn" onclick="toggleTheme()">🌗 Tema</button>
     </div>
@@ -325,58 +338,115 @@
     </div>
   </section>
 
-  <!-- SLIDE 3: OS 7 MÓDULOS EM LINGUAGEM DE NEGÓCIO -->
+  <!-- SLIDE 3: OS 7 MÓDULOS EM LINGUAGEM DE NEGÓCIO (OBJETIVO, INTENÇÃO & GANHO) -->
   <section class="slide" data-slide="2">
-    <div class="eyebrow">🧩 Os 7 Blocos da Fábrica • Sem Termos Técnicos</div>
-    <h2>O que Cada Módulo Faz e Qual Problema Ele Resolve</h2>
-    <p class="lead">Cada módulo tem um papel único e conversa com o vizinho — exatamente como departamentos bem organizados em uma empresa.</p>
+    <div class="eyebrow">🧩 Os 7 Módulos do Framework • Objetivo, Intenção &amp; Ganho de Negócio</div>
+    <h2>Por Que Cada Módulo Existe e Qual Valor Ele Traz para a Empresa</h2>
+    <p class="lead">Cada módulo foi desenhado com um <strong>objetivo claro</strong>, uma <strong>intenção de governança</strong> e um <strong>ganho mensurável</strong> — eliminando retrabalho, divergência de números e risco silencioso.</p>
     <div class="mod-grid">
       <div class="mod-card">
         <div class="mod-head"><div class="mod-emoji">📥</div><div><div class="mod-sub">Módulo 1</div><h3>Recepção Inteligente &amp; Memória</h3></div></div>
-        <p class="mod-desc">Recebe documentos e pedidos de negócio, identifica <strong>só o que mudou</strong> e lembra decisões passadas para não repetir erros antigos.</p>
+        <div class="mod-meta">
+          <div>🎯 <strong>Objetivo:</strong> Receber pedidos de negócio e detectar automaticamente apenas documentos novos ou alterados.</div>
+          <div>💡 <strong>Intenção:</strong> Evitar que o time e a IA percam tempo relendo tudo do zero ou repitam decisões já descartadas no passado.</div>
+          <div class="gain-line">🚀 <strong>Ganho:</strong> Redução imediata de custo com IA (FinOps de tokens) e continuidade institucional mesmo quando pessoas mudam de equipe.</div>
+        </div>
         <div class="mod-analogy">💡 <strong>Analogia:</strong> Uma secretária executiva com memória perfeita que destaca apenas os novos pedidos sobre a mesa.</div>
       </div>
 
       <div class="mod-card">
         <div class="mod-head"><div class="mod-emoji">📝</div><div><div class="mod-sub">Módulo 2</div><h3>Contrato &amp; Aprovação Antes da Obra</h3></div></div>
-        <p class="mod-desc">Transforma o pedido em um combinado claro de entregas e trava o processo: <strong>nenhuma mudança entra sem aprovação e prova real</strong>.</p>
-        <div class="mod-analogy">💡 <strong>Analogia:</strong> A planta assinada antes de derrubar a parede — e a vistoria que não aceita "está pronto" sem foto e medição.</div>
+        <div class="mod-meta">
+          <div>🎯 <strong>Objetivo:</strong> Transformar o pedido em escopo aprovado com critérios claros antes de construir e exigir vínculo no gate do CI.</div>
+          <div>💡 <strong>Intenção:</strong> Substituir pedidos ambíguos por um combinado auditável — mudanças em caminhos protegidos exigem demanda/tarefa aberta (ou exceção formal com dono e prazo).</div>
+          <div class="gain-line">🚀 <strong>Ganho:</strong> Menos retrabalho no fim da sprint e rastreabilidade completa de quem pediu, o que mudou e qual prova validou a entrega.</div>
+        </div>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> A planta assinada antes de derrubar a parede — e a vistoria que exige prova real em vez de "está pronto".</div>
       </div>
 
       <div class="mod-card">
         <div class="mod-head"><div class="mod-emoji">⚙️</div><div><div class="mod-sub">Módulo 3</div><h3>Linha de Refino de Dados &amp; Câmbio</h3></div></div>
-        <p class="mod-desc">Remove pedidos duplicados, separa erros em quarentena, protege dados pessoais (LGPD) e converte moedas usando a <strong>cotação oficial do dia do pedido</strong>.</p>
-        <div class="mod-analogy">💡 <strong>Analogia:</strong> A cozinha industrial que lava, separa ingredientes estragados e padroniza todas as medidas antes de servir.</div>
+        <div class="mod-meta">
+          <div>🎯 <strong>Objetivo:</strong> Consolidar pedidos sem duplicidade, isolar inválidos em quarentena, mascarar dados pessoais e converter moedas para Real pela data do pedido.</div>
+          <div>💡 <strong>Intenção:</strong> Impedir que meses fechados mudem de valor com cotações de hoje, que pedidos duplicados inflem a receita ou que dados sensíveis vazem.</div>
+          <div class="gain-line">🚀 <strong>Ganho:</strong> Fechamento financeiro estável, conformidade LGPD por construção e resiliência mesmo se uma API externa de câmbio oscilar no dia.</div>
+        </div>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> A cozinha industrial que higieniza, separa ingredientes fora do padrão e padroniza medidas antes de servir.</div>
       </div>
 
       <div class="mod-card">
         <div class="mod-head"><div class="mod-emoji">🔍</div><div><div class="mod-sub">Módulo 4</div><h3>Auditoria de Qualidade &amp; Custos</h3></div></div>
-        <p class="mod-desc">Confere automaticamente se nenhum pedido sumiu, se o câmbio bate centavo por centavo, se os dados estão frescos e se a nuvem está <strong>dentro do orçamento</strong>.</p>
+        <div class="mod-meta">
+          <div>🎯 <strong>Objetivo:</strong> Conferir ponta a ponta se a base final bate com os dados brutos (inclusive cancelamentos e valores), se o câmbio fecha e se o consumo de nuvem respeita o teto.</div>
+          <div>💡 <strong>Intenção:</strong> Detectar qualquer erro, dado atrasado ou desvio de custo <em>antes</em> que um executivo abra o relatório na reunião.</div>
+          <div class="gain-line">🚀 <strong>Ganho:</strong> Fim das surpresas na fatura de nuvem e confiança auditável de que nenhum pedido sumiu nem foi distorcido no caminho.</div>
+        </div>
         <div class="mod-analogy">💡 <strong>Analogia:</strong> O auditor fiscal e financeiro que trava o pagamento se a nota não bater com o pedido ou passar do teto mensal.</div>
       </div>
 
       <div class="mod-card">
         <div class="mod-head"><div class="mod-emoji">📖</div><div><div class="mod-sub">Módulo 5</div><h3>Dicionário Único &amp; Assistente de IA</h3></div></div>
-        <p class="mod-desc">Centraliza a definição oficial de cada indicador (Receita, Margem, Ticket Médio) para que painéis e perguntas em português à IA falem a <strong>mesma língua</strong>.</p>
-        <div class="mod-analogy">💡 <strong>Analogia:</strong> Um único livro de regras contábeis da empresa — ninguém inventa uma fórmula diferente na própria planilha.</div>
+        <div class="mod-meta">
+          <div>🎯 <strong>Objetivo:</strong> Centralizar a fórmula oficial de cada indicador (Receita, Margem, Ticket Médio, Real consolidado) e alimentar a IA conversacional.</div>
+          <div>💡 <strong>Intenção:</strong> Acabar com a "guerra de planilhas" onde cada área calcula o mesmo indicador de um jeito diferente.</div>
+          <div class="gain-line">🚀 <strong>Ganho:</strong> Autonomia para gestores perguntarem em português natural à IA recebendo exatamente o mesmo número oficial dos painéis.</div>
+        </div>
+        <div class="mod-analogy">💡 <strong>Analogia:</strong> Um único livro de regras contábeis da empresa — ninguém inventa uma fórmula paralela.</div>
       </div>
 
       <div class="mod-card">
         <div class="mod-head"><div class="mod-emoji">📊</div><div><div class="mod-sub">Módulo 6</div><h3>Estúdio Power BI Seguro</h3></div></div>
-        <p class="mod-desc">Lê painéis Power BI existentes sem expor arquivos confidenciais, permite decidir quais indicadores manter ou aposentar e <strong>evolui o painel sem bagunçar o visual</strong>.</p>
+        <div class="mod-meta">
+          <div>🎯 <strong>Objetivo:</strong> Ler painéis Power BI existentes sem expor arquivos confidenciais, diagnosticar indicadores e aplicar evoluções preservando o layout original.</div>
+          <div>💡 <strong>Intenção:</strong> Destravar a modernização de relatórios legados sem risco de vazamento nem medo de "quebrar o painel da diretoria".</div>
+          <div class="gain-line">🚀 <strong>Ganho:</strong> Evolução rápida de BI com paridade numérica comprovada entre Power BI, aplicativo Web e camada corporativa.</div>
+        </div>
         <div class="mod-analogy">💡 <strong>Analogia:</strong> Reformar a elétrica da casa inteira sem arranhar a pintura nem tirar um único móvel do lugar.</div>
       </div>
 
       <div class="mod-card">
         <div class="mod-head"><div class="mod-emoji">🌐</div><div><div class="mod-sub">Módulo 7</div><h3>Portal 24/7 &amp; Status Semanal</h3></div></div>
-        <p class="mod-desc">Reúne tudo em um portal seguro com controle de quem pode ver ou aprovar e gera <strong>relatórios executivos semanais automáticos</strong> sem preenchimento manual.</p>
+        <div class="mod-meta">
+          <div>🎯 <strong>Objetivo:</strong> Unificar operação, aprovações com perfil corporativo e geração automática do status semanal de entregas e pendências.</div>
+          <div>💡 <strong>Intenção:</strong> Dar visibilidade contínua para liderança e governança sem depender de relatórios manuais montados toda sexta-feira.</div>
+          <div class="gain-line">🚀 <strong>Ganho:</strong> Economia de horas de gestão por semana, transparência real sobre o que está pronto vs. pendente e adoção simples em 1 clique.</div>
+        </div>
         <div class="mod-analogy">💡 <strong>Analogia:</strong> A sala de controle executiva onde o diretor vê o andamento real da semana com um clique.</div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 4: ANTES VS DEPOIS (INTERATIVO) -->
+  <!-- SLIDE 4: PROPOSTA DE VALOR EXECUTIVA — POR QUE ADOTAR ESTE FRAMEWORK -->
   <section class="slide" data-slide="3">
+    <div class="eyebrow">🏆 Proposta de Valor • Por Que Adotar Este Framework na Empresa</div>
+    <h2>Os 4 Ganhos Concretos que Vendem o Framework para Negócio e TI</h2>
+    <p class="lead">Mais do que "usar IA para gerar código", o framework transforma IA em um <strong>processo industrial previsível, auditável e replicável</strong> para projetos de dados e BI.</p>
+    <div class="value-grid">
+      <div class="value-card">
+        <div class="v-tag">1 • Velocidade com Freio de Segurança</div>
+        <h3>Acelera entregas sem perder controle</h3>
+        <p><strong>Intenção:</strong> aproveitar a velocidade dos agentes de IA dentro de trilhos claros.<br><strong>Ganho:</strong> demandas entram estruturadas, provas são reexecutadas automaticamente no CI e a liderança sabe exatamente o que foi comprovado vs. o que segue pendente.</p>
+      </div>
+      <div class="value-card" style="border-top-color:var(--cyan)">
+        <div class="v-tag" style="color:var(--cyan)">2 • Verdade Única Entre Canais</div>
+        <h3>Fim da discussão "qual número está certo?"</h3>
+        <p><strong>Intenção:</strong> manter uma única definição governada de indicadores e câmbio histórico.<br><strong>Ganho:</strong> Power BI, Portal Web e Assistente de IA conversam pela mesma fonte — reduzindo horas desperdiçadas reconciliando planilhas antes de reuniões.</p>
+      </div>
+      <div class="value-card" style="border-top-color:var(--purple)">
+        <div class="v-tag" style="color:var(--purple)">3 • Risco Financeiro &amp; LGPD Reduzidos</div>
+        <h3>Prevenção automática em cada camada</h3>
+        <p><strong>Intenção:</strong> não depender apenas de revisão manual para evitar vazamentos ou erros de moeda.<br><strong>Ganho:</strong> bloqueio de soma multimoneda, conferência Bronze → Silver → Gold, máscara/quarentena de PII e alertas de orçamento de nuvem antes do estouro.</p>
+      </div>
+      <div class="value-card" style="border-top-color:var(--amber)">
+        <div class="v-tag" style="color:var(--amber)">4 • Modernização Sem Trauma</div>
+        <h3>Reaproveita o legado de Power BI com segurança</h3>
+        <p><strong>Intenção:</strong> permitir migrar ou evoluir painéis existentes sem obrigar a empresa a começar do zero.<br><strong>Ganho:</strong> arquivos confidenciais são analisados em memória, o layout aprovado é preservado e a mesma arquitetura serve tanto a entregas ágeis quanto a projetos críticos.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: ANTES VS DEPOIS (INTERATIVO) -->
+  <section class="slide" data-slide="4">
     <div class="eyebrow">⚖️ Impacto no Negócio • Compare os Dois Cenários</div>
     <h2>Antes vs. Depois da Fábrica Inteligente</h2>
     <p class="lead">Alterne abaixo para enxergar o que muda no dia a dia da diretoria, do negócio e do time de dados.</p>
@@ -389,8 +459,8 @@
     <div class="compare-grid" id="compareGrid"></div>
   </section>
 
-  <!-- SLIDE 5: DOIS RITMOS PARA NECESSIDADES DIFERENTES -->
-  <section class="slide" data-slide="4">
+  <!-- SLIDE 6: DOIS RITMOS PARA NECESSIDADES DIFERENTES -->
+  <section class="slide" data-slide="5">
     <div class="eyebrow">🎯 Flexibilidade de Governança • Dois Níveis de Rigor</div>
     <h2>Dois Ritmos para Atender Desde Melhorias Rápidas até Dados Regulatórios</h2>
     <p class="lead">A empresa não precisa escolher entre velocidade e segurança: a arquitetura oferece dois fluxos complementares usando a mesma base de dados e qualidade.</p>
@@ -411,7 +481,7 @@
         <p style="color:var(--muted);font-size:14px;line-height:1.55">Ideal para fechamento contábil, regras fiscais, dados sensíveis de clientes e mudanças de alto impacto.</p>
         <ul>
           <li><strong>Escopo selado antes da execução:</strong> define exatamente o que pode ou não ser tocado, com lacre de integridade.</li>
-          <li><strong>Separação de papéis:</strong> quem constrói <strong>não pode</strong> dar o aceite final — exige validação independente.</li>
+          <li><strong>Separação de papéis (regra de governança + trava de tag):</strong> quem constrói não deve dar o aceite final — o sistema prepara um pacote de revisão para uma segunda pessoa e bloqueia o corte de novas tags de release enquanto houver tarefa crítica sem aceite independente.</li>
           <li><strong>Testes ocultos:</strong> evita que a IA "decore" a resposta só para passar na prova visível.</li>
         </ul>
         <div class="honest-note">
@@ -421,8 +491,8 @@
     </div>
   </section>
 
-  <!-- SLIDE 6: OS 5 ESCUDOS CONTRA PESADELOS EXECUTIVOS -->
-  <section class="slide" data-slide="5">
+  <!-- SLIDE 7: OS 5 ESCUDOS CONTRA PESADELOS EXECUTIVOS -->
+  <section class="slide" data-slide="6">
     <div class="eyebrow">🛡️ Blindagem Corporativa • Prevenção Antes do Erro</div>
     <h2>5 Problemas Clássicos que a Fábrica Bloqueia Automaticamente</h2>
     <p class="lead">Em vez de descobrir um erro na reunião de diretoria, a própria esteira interrompe a publicação e avisa o motivo exato.</p>
@@ -443,7 +513,7 @@
         <div style="font-size:24px;margin-bottom:6px">🔒</div>
         <h3>3. Vazamento de Dados Pessoais</h3>
         <div class="shield-risk">Risco: e-mails ou telefones aparecerem abertos em relatórios ou erros.</div>
-        <div class="shield-fix"><strong>Proteção:</strong> só colunas autorizadas passam adiante e qualquer texto com cara de e-mail é mascarado automaticamente, inclusive na área de quarentena.</div>
+        <div class="shield-fix"><strong>Proteção:</strong> só colunas autorizadas passam adiante; e-mails em identificador de pedido, cliente, moeda ou status são mascarados/quarentenados e valores de status fora da lista permitida nunca ficam abertos na quarentena.</div>
       </div>
       <div class="shield-card">
         <div style="font-size:24px;margin-bottom:6px">💸</div>
@@ -455,13 +525,13 @@
         <div style="font-size:24px;margin-bottom:6px">🚪</div>
         <h3>5. Mudanças Sem Permissão</h3>
         <div class="shield-risk">Risco: alteração fora do fluxo ou aprovação por pessoa não autorizada.</div>
-        <div class="shield-fix"><strong>Proteção:</strong> controle de acesso por grupos corporativos no portal e bloqueio automático para mudanças sem demanda registrada (salvo exceção justificada).</div>
+        <div class="shield-fix"><strong>Proteção:</strong> controle de acesso por grupos corporativos no portal e gate de fluxo no CI que bloqueia alterações em caminhos protegidos sem demanda/tarefa aberta (salvo exceção formal em arquivo com dono e prazo).</div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 7: ONDE ESTAMOS E PRÓXIMAS DECISÕES -->
-  <section class="slide" data-slide="6">
+  <!-- SLIDE 8: ONDE ESTAMOS E PRÓXIMAS DECISÕES -->
+  <section class="slide" data-slide="7">
     <div class="eyebrow">📍 Retrato Real de Hoje • Zero Exagero</div>
     <h2>O que Já Está Funcionando vs. Decisões para Avançar</h2>
     <p class="lead">Transparência total para decisão executiva: abaixo está o que já foi comprovado em operação de desenvolvimento e o que depende de autorização para os próximos passos.</p>
@@ -479,7 +549,8 @@
         <h3 style="color:var(--amber)">🧭 Pendente de Decisão Executiva / Ainda Não Verificado em Produção</h3>
         <ul>
           <li><strong>Ambientes de Homologação e Produção:</strong> configurações validadas preventivamente, mas <strong>ainda não implantadas ao vivo</strong> fora do ambiente de teste.</li>
-          <li><strong>Aceite independente das últimas entregas críticas:</strong> aguardando revisão de uma segunda pessoa (mantido aberto de propósito para garantir independência).</li>
+          <li><strong>Aceite independente das últimas entregas críticas:</strong> aguardando revisão de uma segunda pessoa (mantido aberto de propósito no pacote de revisão; nova tag <code>v5.3.1</code> bloqueada até o aceite crítico no modo EDD).</li>
+          <li><strong>Nota de versão:</strong> a tag antiga <code>v5.3.0</code> permanece imutável com aviso de problema conhecido de câmbio (não implantar em <code>hml</code>/<code>prod</code>); toda a evolução consolidada está preparada para <strong><code>v5.3.1</code></strong>.</li>
           <li><strong>Renovação periódica da prova da IA conversacional:</strong> a prova atual vence em <strong>02/01/2027</strong> e tem renovação simples sob demanda.</li>
           <li><strong>Definição corporativa de e-mail oficial de alertas</strong> e janela de entrada em homologação/produção.</li>
         </ul>
@@ -489,13 +560,48 @@
 
   <script>
     const STORIES = [
-      { title: 'Estação 1 — Recepção Inteligente', text: 'O negócio envia o pedido em português comum ("quero receita consolidada em Reais"). A fábrica identifica só o que é novidade e consulta decisões passadas.' },
-      { title: 'Estação 2 — Combinado Antes da Obra', text: 'O pedido vira um contrato claro de entregas e critérios de sucesso. Nada entra em construção sem aprovação humana prévia.' },
-      { title: 'Estação 3 — Refino de Dados & Câmbio Histórico', text: 'Pedidos duplicados são consolidados, erros vão para quarentena, dados pessoais são protegidos e cada venda em Dólar ou Peso usa a cotação oficial do dia do pedido.' },
-      { title: 'Estação 4 — Vistoria de Qualidade & Custos', text: '16 verificações conferem se nenhum pedido sumiu, se o câmbio bate centavo por centavo, se os dados estão em dia e se o consumo de nuvem está dentro do orçamento.' },
-      { title: 'Estação 5 — Dicionário Único & IA Conversacional', text: 'As regras oficiais de Receita, Margem e Ticket Médio ficam centralizadas, alimentando tanto painéis executivos quanto perguntas em português no assistente de IA.' },
-      { title: 'Estação 6 — Estúdio Power BI Seguro', text: 'Painéis existentes evoluem sem quebrar o layout visual e têm seus números conferidos automaticamente contra a base corporativa e a versão Web.' },
-      { title: 'Estação 7 — Portal 24/7 & Relatório Semanal', text: 'A diretoria acompanha os números ao vivo em um único portal seguro e recebe o status semanal de entregas e pendências gerado automaticamente.' }
+      {
+        title: 'Estação 1 — Recepção Inteligente',
+        objective: 'Capturar o pedido em português comum destacando somente o que é novo ou alterado.',
+        intent: 'Eliminar leitura repetitiva e preservar a memória de decisões anteriores da empresa.',
+        gain: 'Menos custo de IA (FinOps de tokens) e entrada rápida sem perda de contexto histórico.'
+      },
+      {
+        title: 'Estação 2 — Combinado Antes da Obra',
+        objective: 'Converter o pedido em contrato claro de escopo, critérios de sucesso e tarefas atômicas.',
+        intent: 'Garantir alinhamento humano antes de gastar esforço construindo e exigir vínculo no gate do CI.',
+        gain: 'Queda drástica de retrabalho e rastreabilidade auditável de cada entrega.'
+      },
+      {
+        title: 'Estação 3 — Refino de Dados & Câmbio Histórico',
+        objective: 'Deduplicar pedidos, isolar inválidos, proteger dados pessoais (LGPD) e converter moedas pela data do pedido.',
+        intent: 'Impedir que cotações de hoje alterem meses fechados ou que dados inválidos contaminem indicadores.',
+        gain: 'Base financeira estável, privacidade por construção e operação resiliente mesmo se a API de câmbio oscilar.'
+      },
+      {
+        title: 'Estação 4 — Vistoria de Qualidade & Custos',
+        objective: 'Conferir 17 regras de integridade (Bronze → Silver → Gold, câmbio, PII, SLA 24h) e teto de nuvem.',
+        intent: 'Interromper publicações com cancelamentos perdidos, valores distorcidos ou gasto fora do orçamento.',
+        gain: 'Confiança executiva nos números e previsibilidade na fatura de nuvem.'
+      },
+      {
+        title: 'Estação 5 — Dicionário Único & IA Conversacional',
+        objective: 'Centralizar fórmulas oficiais (Receita, Margem, Ticket Médio, Real) para painéis e assistente de IA.',
+        intent: 'Eliminar divergência de cálculo entre áreas e dar contexto de negócio governado à IA.',
+        gain: 'Decisões mais rápidas com perguntas em linguagem natural batendo com o relatório oficial.'
+      },
+      {
+        title: 'Estação 6 — Estúdio Power BI Seguro',
+        objective: 'Diagnosticar e evoluir painéis Power BI existentes sem expor arquivos nem quebrar o visual.',
+        intent: 'Modernizar o legado de BI mantendo paridade numérica comprovada entre Power BI, Web e base corporativa.',
+        gain: 'Adoção sem trauma para times de BI e proteção total do layout aprovado pela diretoria.'
+      },
+      {
+        title: 'Estação 7 — Portal 24/7 & Relatório Semanal',
+        objective: 'Entregar acesso único com perfil corporativo e gerar o status semanal automaticamente.',
+        intent: 'Oferecer transparência contínua do andamento real sem trabalho manual de consolidação.',
+        gain: 'Horas de gestão economizadas toda semana e visibilidade honesta para tomada de decisão.'
+      }
     ];
 
     let activeSt = 0;
@@ -505,7 +611,14 @@
       activeSt = (idx + STORIES.length) % STORIES.length;
       document.querySelectorAll('.station').forEach((g, i) => g.classList.toggle('active', i === activeSt));
       const s = STORIES[activeSt];
-      document.getElementById('storyBanner').innerHTML = `<strong>${s.title}:</strong> ${s.text}`;
+      document.getElementById('storyBanner').innerHTML = `
+        <div><strong>${s.title}</strong></div>
+        <div class="story-meta">
+          <div class="story-pill"><strong>🎯 Objetivo</strong>${s.objective}</div>
+          <div class="story-pill"><strong>💡 Intenção</strong>${s.intent}</div>
+          <div class="story-pill gain"><strong>🚀 Ganho</strong>${s.gain}</div>
+        </div>
+      `;
     }
 
     function stepJourney(delta) {
