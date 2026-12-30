@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-027",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b5_portal_intake_inventory_state_dir.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b5_portal_intake_inventory_state_dir.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_r5_b5_portal_intake_inventory_state_dir.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-30T12:16:40.114Z"
+    }
+  ]
+}

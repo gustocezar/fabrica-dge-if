@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-30T12:08:50.961Z",
-    "rev": 122
+    "updated_at": "2026-12-30T12:16:41.964Z",
+    "rev": 130
   },
   "demands": [
     {
@@ -1100,7 +1100,7 @@
         "REQ-028"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b1_flow_gate_hardening.py"
@@ -1121,7 +1121,7 @@
         "REQ-029"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b4_dge_evidence_strict_command.py"
@@ -1142,7 +1142,7 @@
         "REQ-030"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b5_portal_intake_inventory_state_dir.py"
@@ -1163,7 +1163,7 @@
         "REQ-031"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b6_presentations_honest_and_value.py"

@@ -1,0 +1,17 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_r5_b4_dge_evidence_strict_command.py"
+  ],
+  "exit_code": 0,
+  "stdout": "...                                                                      [100%]\n3 passed in 0.25s\n",
+  "stderr": "",
+  "created_at": "2026-12-30T12:16:39.700Z",
+  "artifacts": []
+}
