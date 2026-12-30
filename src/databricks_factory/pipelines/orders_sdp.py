@@ -56,6 +56,7 @@ SILVER_VALIDATION_RULES: dict[str, str] = {
         "(isnan(try_cast(discount_amount AS DOUBLE)) OR abs(try_cast(discount_amount AS DOUBLE)) = double('Infinity')))"
     ),
     "missing_order_id": "order_id IS NULL OR length(trim(cast(order_id AS STRING))) = 0",
+    "invalid_order_id_pii": f"trim(coalesce(cast(order_id AS STRING), '')) RLIKE '{EMAIL_JAVA_REGEX}'",
     "missing_customer_id": "customer_id IS NULL OR length(trim(cast(customer_id AS STRING))) = 0",
     "missing_currency": "currency IS NULL OR length(trim(cast(currency AS STRING))) = 0",
     "unsupported_currency": (
@@ -132,15 +133,22 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
 
     norm_status_raw = F.upper(F.trim(F.coalesce(F.col("status").cast("string"), F.lit(""))))
     norm_currency_raw = F.upper(F.trim(F.coalesce(F.col("currency").cast("string"), F.lit(""))))
-    norm_order_id = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
+    norm_order_id_raw = F.trim(F.coalesce(F.col("order_id").cast("string"), F.lit("")))
     norm_customer_id_raw = F.trim(F.coalesce(F.col("customer_id").cast("string"), F.lit("")))
 
-    # A5: Mascarar textos com formato de e-mail em customer_id, status e currency (Silver e Quarentena)
+    # A5 + A6: Mascarar e-mails em order_id/customer_id/currency e nunca gravar status fora da allowlist em texto claro
+    norm_order_id = F.when(
+        norm_order_id_raw.rlike(EMAIL_JAVA_REGEX),
+        F.concat(F.lit("email_sha256:"), F.substring(F.sha2(F.lower(norm_order_id_raw), 256), 1, 16)),
+    ).otherwise(norm_order_id_raw)
     norm_customer_id = F.when(
         norm_customer_id_raw.rlike(f"^{EMAIL_JAVA_REGEX}$"),
         F.concat(F.lit("email_sha256:"), F.substring(F.sha2(F.lower(norm_customer_id_raw), 256), 1, 16)),
     ).otherwise(F.regexp_replace(norm_customer_id_raw, EMAIL_JAVA_REGEX, "[REDACTED_EMAIL]"))
-    norm_status = F.regexp_replace(norm_status_raw, EMAIL_JAVA_REGEX, "[REDACTED_EMAIL]")
+    norm_status = F.when(
+        norm_status_raw.isin(list(ALLOWED_STATUSES)),
+        norm_status_raw,
+    ).otherwise(F.lit("INVALID_STATUS"))
     norm_currency = F.regexp_replace(norm_currency_raw, EMAIL_JAVA_REGEX, "[REDACTED_EMAIL]")
 
     norm_order_date = F.substring(F.trim(F.coalesce(F.col("order_date").cast("string"), F.lit(""))), 1, 10)
@@ -163,6 +171,7 @@ def build_silver_orders_validated(bronze_df: DataFrame) -> DataFrame:
         F.array(
             F.when(missing_gross, F.lit("missing_gross_amount")),
             F.when(F.expr(SILVER_VALIDATION_RULES["missing_order_id"]), F.lit("missing_order_id")),
+            F.when(F.expr(SILVER_VALIDATION_RULES["invalid_order_id_pii"]), F.lit("invalid_order_id_pii")),
             F.when(F.expr(SILVER_VALIDATION_RULES["missing_customer_id"]), F.lit("missing_customer_id")),
             F.when(F.expr(SILVER_VALIDATION_RULES["missing_currency"]), F.lit("missing_currency")),
             F.when(F.expr(SILVER_VALIDATION_RULES["unsupported_currency"]), F.lit("unsupported_currency")),

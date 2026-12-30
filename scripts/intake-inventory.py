@@ -75,14 +75,26 @@ def load_inventory(inventory_path: Path) -> dict:
     return {"schema_version": "1.0", "updated_at": None, "files": {}}
 
 
+def _resolve_inventory_path(source_dir: Path, inventory_file: Path | None) -> tuple[Path, dict]:
+    """Resolve o caminho do `.intake-inventory.json` (preferindo STATE_DIR quando informado).
+    Se o arquivo em STATE_DIR ainda não existir, herda como seed o inventário baseline do repositório."""
+    repo_inv_path = source_dir / ".intake-inventory.json"
+    if inventory_file is None:
+        return repo_inv_path, load_inventory(repo_inv_path)
+    target = inventory_file.resolve()
+    if target.exists():
+        return target, load_inventory(target)
+    return target, load_inventory(repo_inv_path)
+
+
 def scan_intake(
     repo_root: Path,
     source_rel: str = "docs/raw_notes",
     extra_dirs: list[Path] | None = None,
+    inventory_file: Path | None = None,
 ) -> dict:
     source_dir = (repo_root / source_rel).resolve()
-    inventory_path = source_dir / ".intake-inventory.json"
-    inv = load_inventory(inventory_path)
+    inventory_path, inv = _resolve_inventory_path(source_dir, inventory_file)
     recorded = inv.get("files", {})
     current = discover_raw_files(source_dir, extra_dirs=extra_dirs)
 
@@ -132,10 +144,14 @@ def scan_intake(
     else:
         prompt = "Nenhum arquivo novo ou alterado em docs/raw_notes/. Adicione ou edite um arquivo bruto antes de rodar /intentwise."
 
+    try:
+        inv_display = inventory_path.relative_to(repo_root).as_posix()
+    except ValueError:
+        inv_display = str(inventory_path)
     return {
         "ok": True,
         "source_dir": source_rel,
-        "inventory_file": f"{source_rel}/.intake-inventory.json",
+        "inventory_file": inv_display,
         "counts": {
             "total_present": len(current),
             "new": len(new_files),
@@ -162,11 +178,11 @@ def mark_processed(
     only_paths: list[str] | None = None,
     prune_deleted: bool = False,
     extra_dirs: list[Path] | None = None,
+    inventory_file: Path | None = None,
 ) -> dict:
     source_dir = (repo_root / source_rel).resolve()
-    source_dir.mkdir(parents=True, exist_ok=True)
-    inventory_path = source_dir / ".intake-inventory.json"
-    inv = load_inventory(inventory_path)
+    inventory_path, inv = _resolve_inventory_path(source_dir, inventory_file)
+    inventory_path.parent.mkdir(parents=True, exist_ok=True)
     recorded = inv.get("files", {})
     current = discover_raw_files(source_dir, extra_dirs=extra_dirs)
     now = datetime.now(UTC).isoformat()
@@ -206,13 +222,17 @@ def mark_processed(
     inv["files"] = dict(sorted(recorded.items()))
     inventory_path.write_text(json.dumps(inv, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
+    try:
+        inv_display = inventory_path.relative_to(repo_root).as_posix()
+    except ValueError:
+        inv_display = str(inventory_path)
     return {
         "ok": True,
         "contract_id": contract_id,
         "marked_count": len(marked),
         "marked_files": marked,
         "pruned_deleted": pruned,
-        "inventory_file": f"{source_rel}/.intake-inventory.json",
+        "inventory_file": inv_display,
     }
 
 
@@ -221,8 +241,9 @@ def write_delta_brief(
     source_rel: str = "docs/raw_notes",
     output_rel: str | None = None,
     extra_dirs: list[Path] | None = None,
+    inventory_file: Path | None = None,
 ) -> dict:
-    result = scan_intake(repo_root, source_rel, extra_dirs=extra_dirs)
+    result = scan_intake(repo_root, source_rel, extra_dirs=extra_dirs, inventory_file=inventory_file)
     if output_rel:
         cand = Path(output_rel)
         out_path = cand if cand.is_absolute() else (repo_root / cand)
@@ -266,6 +287,7 @@ def main() -> int:
     parser.add_argument("--repo-root", default=".")
     parser.add_argument("--source-dir", default="docs/raw_notes")
     parser.add_argument("--extra-dir", action="append", default=[], help="Diretório extra de notas (ex.: FACTORY_STATE_DIR/docs/raw_notes)")
+    parser.add_argument("--inventory-file", default=None, help="Caminho persistente para .intake-inventory.json (ex.: em FACTORY_STATE_DIR)")
     parser.add_argument("--contract", default="IW-001", help="ID do contrato/pass que consumiu os arquivos")
     parser.add_argument("--paths", nargs="*", help="Lista opcional de caminhos específicos a marcar")
     parser.add_argument("--prune-deleted", action="store_true")
@@ -274,12 +296,21 @@ def main() -> int:
 
     repo_root = Path(args.repo_root).resolve()
     extra_dirs = [Path(p) for p in (args.extra_dir or []) if p]
+    inv_file = Path(args.inventory_file) if args.inventory_file else None
     if args.command == "scan":
-        out = scan_intake(repo_root, args.source_dir, extra_dirs=extra_dirs)
+        out = scan_intake(repo_root, args.source_dir, extra_dirs=extra_dirs, inventory_file=inv_file)
     elif args.command == "delta-brief":
-        out = write_delta_brief(repo_root, args.source_dir, args.output, extra_dirs=extra_dirs)
+        out = write_delta_brief(repo_root, args.source_dir, args.output, extra_dirs=extra_dirs, inventory_file=inv_file)
     else:
-        out = mark_processed(repo_root, args.contract, args.source_dir, args.paths, args.prune_deleted, extra_dirs=extra_dirs)
+        out = mark_processed(
+            repo_root,
+            args.contract,
+            args.source_dir,
+            args.paths,
+            args.prune_deleted,
+            extra_dirs=extra_dirs,
+            inventory_file=inv_file,
+        )
 
     print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0 if out.get("ok") else 1

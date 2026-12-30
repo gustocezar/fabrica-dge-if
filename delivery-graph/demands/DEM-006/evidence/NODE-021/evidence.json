@@ -1,0 +1,24 @@
+{
+  "node_id": "NODE-021",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a3_fx_cached_fallback.py tests/test_r5_a4_fx_old_orders_policy.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a3_fx_cached_fallback.py tests/test_r5_a4_fx_old_orders_policy.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_r5_a3_fx_cached_fallback.py",
+        "tests/test_r5_a4_fx_old_orders_policy.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-28T02:16:21.661Z"
+    }
+  ]
+}

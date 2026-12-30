@@ -3,7 +3,7 @@
 **Modo de Linhagem:** `databricks-live-unity-catalog (dbx-workshop)`  
 **Owner:** `data-platform-leads` · **FinOps Cost Center:** `CC-DATA-ANALYTICS`  
 **Política PII:** SHA-256 hash on `customer_email -> customer_email_hash` + allowlist explícita de colunas (Silver e Quarentena) + máscara de e-mail em `customer_id`/`status`/`currency` + `_quarantine_reason` categórico  
-**Veredito Reconciliação Autônoma (4 Pontas + BRL):** **`PASS — <= 0.01% DIFF`** (127 comparações executadas [99 nativas + 28 BRL; 16 puladas B3 em separado] entre Power BI DAX ↔ UC Metric View ↔ React App ↔ HTML)
+**Veredito Reconciliação Autônoma (4 Pontas + BRL):** **`PASS — <= 0.01% DIFF`** (127 comparações executadas [99 nativas + 28 BRL locais com taxas de demonstração e avaliação da fórmula em Python; 16 puladas B3 em separado] entre Power BI DAX ↔ UC Metric View ↔ React App ↔ HTML)
 
 ---
 
@@ -47,7 +47,7 @@ flowchart LR
 - **Destino 1 (UC Metric View):** `src/databricks_factory/metrics/orders_executive.metric_view.sql` (`13` medidas `MEASURE()`: `9` nativas + `4` consolidadas em BRL via `main.reference_fx.bcb_ptax_daily_rates`)
 - **Destino 2 (React App & Portal API):** `apps/orders_bi_app` + `apps/factory_portal`
 - **Destino 3 (HTML Dashboard):** `docs/architecture/pbi-rebuilt-fake-demo.html`
-- **Total de comparações executadas:** `127` (`99` nativas + `28` BRL) · **Puladas (B3 multimoneda em separado):** `16` · **Diferença máxima:** `0.0%` · **Divergências:** `0`
+- **Total de comparações executadas:** `127` (`99` nativas + `28` BRL avaliadas localmente em Python sobre a fórmula da Metric View com taxas de demonstração — não execução ao vivo no Databricks) · **Puladas (B3 multimoneda em separado):** `16` · **Diferença máxima:** `0.0%` · **Divergências:** `0`
 
 ## 4. Consulta Ao Vivo no Databricks SQL Warehouse (`9/9` Métricas `MEASURE()`)
 

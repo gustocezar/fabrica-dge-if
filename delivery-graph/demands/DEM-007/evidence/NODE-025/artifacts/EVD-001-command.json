@@ -1,0 +1,17 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_r5_b1_flow_gate_hardening.py"
+  ],
+  "exit_code": 0,
+  "stdout": "........                                                                 [100%]\n8 passed in 1.01s\n",
+  "stderr": "",
+  "created_at": "2026-12-30T12:16:39.038Z",
+  "artifacts": []
+}

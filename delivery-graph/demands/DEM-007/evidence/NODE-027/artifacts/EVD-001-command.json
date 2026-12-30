@@ -1,0 +1,17 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_r5_b5_portal_intake_inventory_state_dir.py"
+  ],
+  "exit_code": 0,
+  "stdout": "..                                                                       [100%]\n2 passed in 0.09s\n",
+  "stderr": "",
+  "created_at": "2026-12-30T12:16:40.113Z",
+  "artifacts": []
+}

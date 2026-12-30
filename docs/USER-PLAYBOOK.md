@@ -1,4 +1,4 @@
-# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.3.0`)
+# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.3.1`)
 
 Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) opera a plataforma no dia a dia.
 
@@ -97,7 +97,7 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 
 ---
 
-## 5. Governança de Fluxo, Alertas & Operação Cloud (`v5.3.0`)
+## 5. Governança de Fluxo, Alertas & Operação Cloud (`v5.3.1`)
 
 - **Gate de Fluxo Obrigatório no CI (`scripts/validate-factory-flow-gate.py`):** qualquer alteração em `src/`, `resources/`, `apps/` ou `ontology/` exige demanda `DEM-###` + contrato aprovado (`.intentwise/`) no DGE-IF, ou `Task-Spec` selada (`tasks/T-*.md`) no EDD — salvo exceção auditável com `FLOW-WAIVER: <motivo>` na mensagem de commit ou em `docs/FLOW-WAIVERS.md`.
 - **Auditoria e Reexecução de Evidências DGE (`scripts/validate-dge-evidences.py --rerun`):** impede que comandos triviais/no-op (como `echo ok`) fechem nós do Delivery Graph e reexecuta os testes gravados no CI Linux.

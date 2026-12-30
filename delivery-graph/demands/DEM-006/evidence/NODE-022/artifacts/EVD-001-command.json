@@ -1,0 +1,17 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_r5_a5_parity_independent_count.py"
+  ],
+  "exit_code": 0,
+  "stdout": "...                                                                      [100%]\n3 passed in 1.28s\n",
+  "stderr": "",
+  "created_at": "2026-12-28T02:16:23.594Z",
+  "artifacts": []
+}

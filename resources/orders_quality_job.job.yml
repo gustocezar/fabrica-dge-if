@@ -30,6 +30,9 @@ resources:
               - "${var.catalog}"
               - "--mode"
               - "spark"
+              - "--allow-cached-fallback"
+              - "--orders-schema"
+              - "${var.schema}"
 
         - task_key: run_orders_sdp
           depends_on:
