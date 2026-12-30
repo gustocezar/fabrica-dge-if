@@ -202,7 +202,7 @@ Result: PASS
 
 ## Actual Change Surface
 
-- `docs/spec/factory-blueprint.yaml`, `docs/RELEASE-v5.0-AUDIT.md`, `docs/DATA-GOVERNANCE-CATALOG.md`
+- `docs/spec/factory-blueprint.yaml`, `docs/RELEASE-v5.0-AUDIT.md`, `docs/DATA-GOVERNANCE-CATALOG.md`, `apps/factory_portal/public/index.html`, `apps/factory_portal/server/index.mjs`
 - `src/databricks_factory/quality/dq_runner.py`
 - `src/databricks_factory/metrics/bcb_ptax_sync.py`, `resources/orders_quality_job.job.yml`
 - `src/databricks_factory/pipelines/orders_sdp.py`, `src/databricks_factory/transformations/orders_medallion.py`
