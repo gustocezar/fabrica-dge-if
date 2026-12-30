@@ -17,7 +17,7 @@ Assegurar que o repositório esteja 100% pronto para uso sob **Licença MIT** (e
 
 ## Outcome
 
-Todos os manifestos do projeto declaram licença `MIT` de forma consistente; nenhum arquivo rastreado contém IDs reais de pipeline/job/run/statement/app-deployment/conversation ou usuário local `human:maintainer`; e `tests/test_privacy_sanitization.py` bloqueia automaticamente qualquer regressão no CI.
+Todos os manifestos do projeto declaram licença `MIT` de forma consistente; nenhum arquivo rastreado contém IDs reais de pipeline/job/run/statement/app-deployment/conversation ou usuário local `human:<local-user>`; e `tests/test_privacy_sanitization.py` bloqueia automaticamente qualquer regressão no CI.
 
 ## Target Experience
 
@@ -33,7 +33,7 @@ docs/raw_notes/DEM-008-mit-license-and-privacy-hygiene.md
 | Trigger or state | Observable result | Persistent meaning or evidence |
 | --- | --- | --- |
 | Inspeção de `LICENSE`, `pyproject.toml` e todos `package.json` | Todos declaram explicitamente licença `MIT` | Provado em `tests/test_privacy_sanitization.py` |
-| Varredura dos arquivos rastreados (`git ls-files`) | Zero IDs reais de pipeline, update, deployment, job, run, SQL statement, app deployment, Genie conversation/message ou `human:maintainer` | Provado em `tests/test_privacy_sanitization.py` |
+| Varredura dos arquivos rastreados (`git ls-files`) | Zero IDs reais de pipeline, update, deployment, job, run, SQL statement, app deployment, Genie conversation/message ou `human:<local-user>` | Provado em `tests/test_privacy_sanitization.py` |
 | Validação de `docs/GENIE-PARITY-PROOF.json` | `validated_at`, `ok`, `comparisons` e `discrepancies` permanecem inalterados; apenas IDs de telemetria são redigidos | Provado por `tests/test_genie_parity_5way.py` + `tests/test_privacy_sanitization.py` |
 
 ## Experience Rules
@@ -89,7 +89,7 @@ Disposition: DEFERRED
 
 ### AC01 — Licença MIT completa e redação total de IDs reais e dados sigilosos
 
-Expected: `LICENSE`, `pyproject.toml`, `package.json`, `apps/orders_bi_app/package.json` e `apps/cockpit/package.json` declaram licença `MIT`; nenhum arquivo rastreado contém IDs reais de execução Databricks ou `human:maintainer`; `tests/test_privacy_sanitization.py` prova ambos os invariantes.
+Expected: `LICENSE`, `pyproject.toml`, `package.json`, `apps/orders_bi_app/package.json` e `apps/cockpit/package.json` declaram licença `MIT`; nenhum arquivo rastreado contém IDs reais de execução Databricks ou `human:<local-user>`; `tests/test_privacy_sanitization.py` prova ambos os invariantes.
 
 Sources: `docs/raw_notes/DEM-008-mit-license-and-privacy-hygiene.md`.
 
