@@ -10,7 +10,7 @@
 
 $ErrorActionPreference = "Stop"
 Write-Host "================================================================" -ForegroundColor Cyan
-Write-Host "  Fábrica Agêntica + Estúdio Power BI — Setup Windows (v4.4.1)" -ForegroundColor Cyan
+Write-Host "  Fábrica Agêntica + Estúdio Power BI — Setup Windows (v5.3.1)" -ForegroundColor Cyan
 Write-Host "================================================================" -ForegroundColor Cyan
 
 # 1. Verificar Python & Node.js
@@ -60,3 +60,4 @@ Write-Host "  1) Subir Portal Unificado:      node apps\factory_portal\server\in
 Write-Host "  2) Extrair TMDL de .pbix/.pbit: .\.venv\Scripts\python.exe scripts\pbi-universal-engine.py extract-tmdl --input C:\caminho\arquivo.pbit --out-zip C:\temp\pbip.zip"
 Write-Host "  3) Gerar Sonda DAX Read-Only:   .\.venv\Scripts\python.exe scripts\pbi-dax-homologator.py generate-probe --date-start 2026-01-01 --date-end 2026-11-11 --out-ps1 C:\temp\probe.ps1"
 Write-Host "  4) Comparar Ground Truth:       .\.venv\Scripts\python.exe scripts\pbi-dax-homologator.py compare --origin pbi_origin_ground_truth.json --target target.json"
+Write-Host "  5) Gates sem Shell (Copilot):   powershell -ExecutionPolicy Bypass -File scripts\run-local-gates.ps1   (gera .tmp-last-run.log)"

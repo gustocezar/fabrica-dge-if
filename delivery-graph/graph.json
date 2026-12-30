@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-30T12:51:13.884Z",
-    "rev": 136
+    "updated_at": "2026-12-30T13:14:58.074Z",
+    "rev": 141
   },
   "demands": [
     {
@@ -75,6 +75,14 @@
       "title": "Licenca MIT Completa e Higienizacao de Dados Sigilosos e IDs Reais",
       "source": "docs/raw_notes/DEM-008-mit-license-and-privacy-hygiene.md",
       "outcome": "Manifestos declaram licenca MIT, todos os IDs reais de execucao Databricks e referencias pessoais/locais sao redigidos em arquivos rastreados, e o gate TDD impede regressao.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-009",
+      "title": "Kit Windows Corporativo sem Shell (BaseContainer) e Sincronizacao de Maturidade v5.3.1",
+      "source": "docs/raw_notes/DEM-009-windows-noshell-kit-and-docs-maturity.md",
+      "outcome": "Permitir operacao completa no Windows corporativo sem shell do agente via scripts/run-local-gates.ps1 (.tmp-last-run.log), alinhando setup-windows.ps1, AGENTS.md, USER-PLAYBOOK.md e README.md a v5.3.1.",
       "constraints": [],
       "non_goals": []
     }
@@ -571,6 +579,21 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_privacy_sanitization.py tests/test_genie_parity_5way.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-033",
+      "demand_id": "DEM-009",
+      "statement": "Disponibilizar scripts/run-local-gates.ps1 gravando .tmp-last-run.log, documentar protocolo BaseContainer em AGENTS.md e USER-PLAYBOOK.md, atualizar setup-windows.ps1 para v5.3.1 e corrigir referencias defasadas.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_windows_noshell_kit.py passa em TDD; zero referencias a v4.4.1 ou FLOW-WAIVER solto no Playbook; README atualizado."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_windows_noshell_kit.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py"
         ]
       }
     }
@@ -1214,6 +1237,27 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_privacy_sanitization.py tests/test_genie_parity_5way.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-008/evidence/NODE-029/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-030",
+      "title": "Implementar kit Windows sem shell e sincronizar documentacao v5.3.1",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-033"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_windows_noshell_kit.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-009/evidence/NODE-030/"
       },
       "sync": {
         "linear_issue_id": null,
