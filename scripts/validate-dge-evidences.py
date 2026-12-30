@@ -91,17 +91,95 @@ def _extract_required_markers(validation_spec: str) -> set[str]:
     return markers
 
 
+INLINE_WRAPPERS = {"python", "python3", "node", "perl", "ruby"}
+SHELL_WRAPPERS = {"sh", "bash", "zsh"}
+
+
+def _strip_env_prefix(tokens: list[str]) -> list[str]:
+    idx = 0
+    while idx < len(tokens) and (tokens[idx] == "env" or "=" in tokens[idx]):
+        idx += 1
+    return tokens[idx:]
+
+
+def _split_shell_segments(tokens: list[str]) -> list[list[str]]:
+    segments: list[list[str]] = []
+    cur: list[str] = []
+    for tok in tokens:
+        if tok in {"&&", "||", ";"}:
+            if cur:
+                segments.append(cur)
+                cur = []
+        else:
+            cur.append(tok)
+    if cur:
+        segments.append(cur)
+    return segments
+
+
+def _extract_invocation_tokens(tokens: list[str], *, allow_inline_c: bool) -> tuple[bool, set[str], str]:
+    """Extrai apenas tokens reais de invocação (executável, módulo `-m` e argumentos de arquivo),
+    bloqueando wrappers inline como `python3 -c 'print("pytest ...")'` quando a validação exige comando real."""
+    collected: set[str] = set()
+    for seg in _split_shell_segments(tokens):
+        clean = _strip_env_prefix(seg)
+        if not clean:
+            continue
+        exe = Path(clean[0]).name.lower()
+        if exe in TRIVIAL_COMMANDS:
+            return False, set(), f"Comando trivial/no-op proibido: '{' '.join(clean)}'"
+        if exe in SHELL_WRAPPERS and "-c" in clean:
+            c_idx = clean.index("-c")
+            if c_idx + 1 >= len(clean):
+                return False, set(), f"Invocação shell vazia: '{' '.join(clean)}'"
+            _, inner_toks = _normalize_cmd(clean[c_idx + 1])
+            ok_in, in_set, err_in = _extract_invocation_tokens(inner_toks, allow_inline_c=allow_inline_c)
+            if not ok_in:
+                return False, set(), err_in
+            collected.update(in_set)
+            continue
+        if exe in INLINE_WRAPPERS and ("-c" in clean or "-e" in clean):
+            if not allow_inline_c:
+                return (
+                    False,
+                    set(),
+                    f"Execução inline via '{exe} -c/-e' não pode satisfazer validação estruturada: '{' '.join(clean)}'",
+                )
+            collected.add(exe)
+            continue
+
+        collected.add(exe)
+        for tok in clean[1:]:
+            if tok.startswith("-"):
+                continue
+            low = tok.lower()
+            collected.add(low)
+            collected.add(Path(low).name)
+    return True, collected, "ok"
+
+
 def _command_matches_validation(validation_spec: str, cmd_str: str, cmd_tokens: list[str]) -> tuple[bool, str]:
     if _is_trivial_noop(cmd_str, cmd_tokens):
         return False, f"Comando trivial/no-op proibido: '{cmd_str}'"
 
+    _, val_tokens = _normalize_cmd(validation_spec)
+    val_allows_inline = any(t in {"-c", "-e"} for t in val_tokens)
+    ok_inv, inv_tokens, inv_err = _extract_invocation_tokens(cmd_tokens, allow_inline_c=val_allows_inline)
+    if not ok_inv:
+        return False, inv_err
+
     req_markers = _extract_required_markers(validation_spec)
-    cmd_lower = cmd_str.lower()
-    missing = [m for m in sorted(req_markers) if m not in cmd_lower and Path(m).name not in cmd_lower]
+    if val_allows_inline:
+        # Quando a própria validação exigida é um comando `-c`, exige correspondência exata do comando
+        if cmd_str.strip() != validation_spec.strip():
+            return False, f"Comando inline '{cmd_str}' diverge exatamente da validação '{validation_spec}'"
+        return True, "ok"
+
+    missing = [m for m in sorted(req_markers) if m not in inv_tokens and Path(m).name not in inv_tokens]
     if missing:
         return (
             False,
-            f"Comando gravado '{cmd_str}' não corresponde à validação exigida '{validation_spec}' (faltando: {missing})",
+            f"Comando gravado '{cmd_str}' não invoca os alvos exigidos por '{validation_spec}' (faltando: {missing})",
         )
     return True, "ok"
 
