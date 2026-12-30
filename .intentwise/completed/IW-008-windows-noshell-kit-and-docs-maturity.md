@@ -9,7 +9,7 @@ timestamp: 2026-12-30T13:15:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -73,7 +73,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -96,8 +96,40 @@ Required evidence: L2
 
 Planned verification: `tests/test_windows_noshell_kit.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Evidence: Pending TDD execution on NODE-030.
+Evidence: `delivery-graph/demands/DEM-009/evidence/NODE-030/artifacts/EVD-001-command.json` (7 passed: Windows no-shell runner + setup v5.3.1 + AGENTS/Playbook fallback + README counts + privacy/MIT).
 
-Result: UNPROVEN
+Result: PASS
+
+## Actual Change Surface
+
+- `scripts/run-local-gates.ps1`, `scripts/setup-windows.ps1`
+- `AGENTS.md`, `docs/USER-PLAYBOOK.md`, `README.md`
+- `tests/test_windows_noshell_kit.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Entregue o kit Windows corporativo sem shell (`scripts/run-local-gates.ps1` gravando `.tmp-last-run.log`), atualizado `scripts/setup-windows.ps1` para `v5.3.1`, documentado o protocolo `BaseContainer` em `AGENTS.md` e `docs/USER-PLAYBOOK.md`, corrigida a documentação de `FLOW-WAIVER-FILE:` e sincronizadas as contagens reais no `README.md`.
+
+### How It Works
+
+Em máquinas Windows onde GPO/Intune bloqueia o `BaseContainer` da sandbox do agente, o usuário executa `scripts/run-local-gates.ps1` no PowerShell integrado e o agente lê `.tmp-last-run.log` diretamente do disco.
+
+### Autonomous Decisions
+
+Mantivemos `.tmp-last-run.log` coberto por `*.log` no `.gitignore` e não cortamos a tag `v5.3.1` enquanto pendem aceites independentes no EDD.
+
+### Drawbacks and Residual Risks
+
+Execução em PowerShell real no Windows foi validada estaticamente e estruturalmente no Linux/macOS; validação em PowerShell corporativo fica a cargo do usuário.
+
+### Verification Summary
+
+`NODE-030` concluído (`30/30` nós `done`), `IW-008` `VALID` em `completed/`, `validate-factory-flow-gate.py` e `ruff` verdes.
+
+## Knowledge Promotion
+
+- Padronizar a troca de feedback entre terminal humano e agente sem shell via arquivo `.tmp-last-run.log` ignorado pelo Git.
