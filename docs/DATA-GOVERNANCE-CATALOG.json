@@ -2,9 +2,9 @@
   "generated_at": "2026-12-23T13:27:47.585645+00:00",
   "lineage_mode": "databricks-live-unity-catalog (dbx-workshop)",
   "live_statement_ids": {
-    "table_lineage": "01f1fed4-a091-18cd-abf4-758bf441e327",
-    "information_schema": "01f1fed4-a2d7-1e76-8c27-cce297fb93d5",
-    "live_9_metrics_query": "01f1fed4-a3d6-1709-84a4-cb69d8f23f41"
+    "table_lineage": "<REDACTED_STATEMENT_ID>",
+    "information_schema": "<REDACTED_STATEMENT_ID>",
+    "live_9_metrics_query": "<REDACTED_STATEMENT_ID>"
   },
   "governance": {
     "contract_name": null,
