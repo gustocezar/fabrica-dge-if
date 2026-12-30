@@ -51,8 +51,8 @@ flowchart LR
 
 ## 4. Consulta Ao Vivo no Databricks SQL Warehouse (`9/9` Métricas `MEASURE()`)
 
-- **Statement ID (`system.access.table_lineage`):** `01f1fed4-a091-18cd-abf4-758bf441e327`
-- **Statement ID (`9/9` Métricas `MEASURE()`):** `01f1fed4-a3d6-1709-84a4-cb69d8f23f41`
+- **Statement ID (`system.access.table_lineage`):** `<REDACTED_STATEMENT_ID>`
+- **Statement ID (`9/9` Métricas `MEASURE()`):** `<REDACTED_STATEMENT_ID>`
 
 | País | Gross Revenue | Net Revenue | Discount Amount (Nova) | Discount Rate % (Nova) | Orders | Gross Ticket (Nova) | Avg Ticket | Net Margin % |
 |:---:|---:|---:|---:|---:|---:|---:|---:|---:|

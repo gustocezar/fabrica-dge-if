@@ -13,9 +13,9 @@
   "genie_space": {
     "space_id": "<GENIE_SPACE_ID>",
     "space_url": "https://<workspace-host>.cloud.databricks.com/genie/rooms/<GENIE_SPACE_ID>",
-    "conversation_id": "01f2012dcfff10ca9d0ef72d31c278e3",
-    "message_id": "01f2012dd014105bb3f90919ecbf4feb",
-    "statement_id": "01f2012d-d165-1dd5-80f3-4ff9d8792267"
+    "conversation_id": "<REDACTED_CONVERSATION_ID>",
+    "message_id": "<REDACTED_MESSAGE_ID>",
+    "statement_id": "<REDACTED_STATEMENT_ID>"
   },
   "question_pt_br": "Qual foi a receita líquida, desconto total e margem líquida por país?",
   "genie_generated_sql": "SELECT `Country Code`, MEASURE(`Net Revenue`) AS net_revenue, MEASURE(`Discount Amount`) AS discount_amount, ROUND(MEASURE(`Net Margin %`) * 100, 2) AS net_margin_pct FROM main.orders_medallion_dev.orders_executive_metrics GROUP BY ALL ORDER BY net_revenue DESC",

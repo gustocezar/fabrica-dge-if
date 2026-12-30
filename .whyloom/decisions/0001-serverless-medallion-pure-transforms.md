@@ -13,7 +13,7 @@ targets:
 constraints: []
 supersedes: []
 verified:
-  - by: human:augustosilva
+  - by: human:maintainer
     at: "2026-12-22T18:12:44.271631+00:00"
 ---
 

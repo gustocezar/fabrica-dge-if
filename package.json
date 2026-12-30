@@ -1,6 +1,7 @@
 {
   "name": "fabrica-dge-if",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "description": "Fabrica Agentica DGE-IF para Projetos de Dados (Databricks)",
   "scripts": {
