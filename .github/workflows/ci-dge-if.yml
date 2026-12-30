@@ -47,11 +47,10 @@ jobs:
       - name: L1 — Ruff Lint Check (src & tests)
         run: ruff check src tests
 
-      - name: L1 — Validate Delivery Graph & Audit Physical Evidences (B3)
+      - name: L1 — Validate Delivery Graph & Audit Physical Evidences (B3/B4)
         run: |
           npx --no-install dge validate
-          python scripts/validate-dge-evidences.py --repo-root . --allow-legacy-demands DEM-001 DEM-002
-          python scripts/validate-dge-evidences.py --repo-root . --demands DEM-003 DEM-005 --rerun
+          python scripts/validate-dge-evidences.py --repo-root . --allow-legacy-demands DEM-001 DEM-002 DEM-004 --rerun
 
       - name: L1 — Factory Workflow Governance Gate (B2)
         run: |

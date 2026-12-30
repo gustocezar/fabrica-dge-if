@@ -1,0 +1,17 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_r5_a7_alert_email_required_and_domains.py"
+  ],
+  "exit_code": 0,
+  "stdout": "......................                                                   [100%]\n22 passed in 0.12s\n",
+  "stderr": "",
+  "created_at": "2026-12-28T02:16:38.770Z",
+  "artifacts": []
+}

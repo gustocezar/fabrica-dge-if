@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-27T14:52:05.986Z",
-    "rev": 86
+    "updated_at": "2026-12-30T12:16:41.964Z",
+    "rev": 130
   },
   "demands": [
     {
@@ -49,6 +49,24 @@
       "source": "docs/raw_notes/DEM-004-rodada-4-parte-b-fluxo-governanca.md",
       "summary": "Hardening Rodada 4 Parte B (B1-B6) governado por IW-004 + DEM-005 antes do codigo.",
       "outcome": "Fechar B1-B6: registro retroativo honesto, gate de fluxo no CI, auditor de evidencias DGE contra echo ok, status semanal real (incl. EDD tasks/_state.yaml), Portal cloud-safe (FACTORY_STATE_DIR, npx --no-install, capabilities, propose-pr real) e apresentacoes v5.3.0.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-006",
+      "title": "Rodada 5 Parte A — Integridade Bronze-Silver, Resiliencia FX, Historico >730d, PII order_id/status, Paridade Independente, alert_email e v5.3.1 (DEM-006)",
+      "source": "docs/raw_notes/DEM-006-rodada-5-parte-a-dados-v531.md",
+      "summary": "Hardening Rodada 5 Parte A (A1-A7) governado por IW-005 + DEM-006 antes do codigo.",
+      "outcome": "Fechar A1-A7 com TDD: preparar v5.3.1 mantendo v5.3.0 intacta, validar versao mais recente e valores Bronze->Silver no DQ Gate, fallback FX <=7d no orquestrador, politica para pedidos >730d, teste independente de paridade, quarentena/mascara de e-mail em order_id e sanitizacao de status, e alert_email obrigatorio sem default vazio no bundle.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-007",
+      "title": "Rodada 5 Parte B — Fluxo CI Real, Evidencias Estritas, Portal STATE_DIR e Apresentacoes com Objetivo/Intencao/Ganho (DEM-007)",
+      "source": "docs/raw_notes/DEM-007-rodada-5-parte-b-fluxo-e-apresentacoes.md",
+      "summary": "Hardening Rodada 5 Parte B (B1, B4, B5, B6) + apresentacoes executivas com objetivos, intencao e ganho.",
+      "outcome": "Endurecer validate-factory-flow-gate.py contra bypasses, fechar brecha python3 -c em validate-dge-evidences.py com rerun dinamico no CI, persistir .intake-inventory.json em STATE_DIR no Portal e entregar apresentacoes honestas enriquecidas com objetivo, intencao e ganho de negocio.",
       "constraints": [],
       "non_goals": []
     }
@@ -362,6 +380,173 @@
         "method": "manual-review",
         "required_evidence": [
           "L1 test_r4_b6_presentations_and_versioning.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-021",
+      "demand_id": "DEM-006",
+      "statement": "A1: Preparar v5.3.1 com hotfix FX ja na main sem mover tag v5.3.0, registrando o problema conhecido de v5.3.0",
+      "priority": "must",
+      "acceptance": [
+        "spec_version=5.3.1",
+        "tag v5.3.0 intacta em 5815ed8/baabf99 e aviso explicito em docs/RELEASE-v5.0-AUDIT.md"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 test_r5_a1_v531_and_v530_known_issue.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-022",
+      "demand_id": "DEM-006",
+      "statement": "A2: DQ Gate compara cada order_id da Silver com a versao valida mais recente da Bronze (updated_at, status, currency, order_date e valores)",
+      "priority": "must",
+      "acceptance": [
+        "Cancelamento recente nao aplicado e valores 10x na Silver reprovam; base limpa e versao recente quarentenada passam"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 PySpark test_r5_a2_bronze_silver_value_and_cdc_integrity.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-023",
+      "demand_id": "DEM-006",
+      "statement": "A3: Orquestrador permite fallback FX degradado com aviso explicito quando API falha mas tabela tem USD/MXN <= 7 dias (falhando sem taxa recente; job diario segue falhando)",
+      "priority": "must",
+      "acceptance": [
+        "bcb_ptax_sync.py --allow-cached-fallback retorna 0 com aviso quando cache <=7d e 1 quando ausente ou >7d"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_a3_a4_fx_resilience_and_old_orders.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-024",
+      "demand_id": "DEM-006",
+      "statement": "A4: Pedidos em moeda estrangeira anteriores a 730 dias nao travam o gate para sempre nem sao ignorados em silencio",
+      "priority": "must",
+      "acceptance": [
+        "Implementacao segue a politica aprovada pelo usuario (lookback dinamico pela menor order_date ou corte explicito em contagem separada)"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_a3_a4_fx_resilience_and_old_orders.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-025",
+      "demand_id": "DEM-006",
+      "statement": "A5: Teste de paridade conta comparacoes de forma independente contra regressao de soma de puladas e textos esclarecem 28 comparacoes BRL com taxas demo em Python",
+      "priority": "must",
+      "acceptance": [
+        "Sabotagem somando puladas ao total reprova test_r5_a5_parity_independent_count.py e textos nao afirmam execucao ao vivo no Databricks para as 28 BRL locais"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_a5_parity_independent_count.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-026",
+      "demand_id": "DEM-006",
+      "statement": "A6: E-mail em order_id vai para quarentena com ID mascarado (alinhado na conferencia Bronze x Silver/Quarentena) e status fora da allowlist nao fica em texto claro na quarentena",
+      "priority": "must",
+      "acceptance": [
+        "order_id joao@x.com mascarado na quarentena e telefone em status sanitizado em Spark e Python"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 PySpark+Python test_r5_a6_order_id_email_and_status_sanitization.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-027",
+      "demand_id": "DEM-006",
+      "statement": "A7: databricks.yml exige alert_email sem default vazio e validacao recusa example.com, example.org e example.net",
+      "priority": "must",
+      "acceptance": [
+        "databricks.yml sem default vazio em alert_email e resolve-target-config.py recusa todos os dominios de exemplo"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 test_r5_a7_alert_email_required_and_domains.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-028",
+      "demand_id": "DEM-007",
+      "statement": "B1: validate-factory-flow-gate.py exige demanda aberta no base_ref, cobertura de arquivos, validacao por commit, fail-closed em git diff, caminhos scripts/databricks.yml/.github/bi e waiver em arquivo estruturado",
+      "priority": "must",
+      "acceptance": [
+        "Todos os 6 casos de bypass da tabela B1 reprovam em tests/test_r5_b1_flow_gate_hardening.py"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_b1_flow_gate_hardening.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-029",
+      "demand_id": "DEM-007",
+      "statement": "B4: validate-dge-evidences.py compara invocacao real contra python3 -c print(pytest) e CI reexecuta todas as demandas nao legadas automaticamente",
+      "priority": "must",
+      "acceptance": [
+        "python3 -c print(pytest) reprova e ci-dge-if.yml usa --allow-legacy-demands --rerun sem lista fixa"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_b4_dge_evidence_strict_command.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-030",
+      "demand_id": "DEM-007",
+      "statement": "B5: Portal grava e le .intake-inventory.json em STATE_DIR (--inventory-file) para sobreviver a novos deploys",
+      "priority": "must",
+      "acceptance": [
+        "Simulacao de redeploy mantendo STATE_DIR preserva notas marcadas como UNCHANGED"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L2 test_r5_b5_portal_intake_inventory_state_dir.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-031",
+      "demand_id": "DEM-007",
+      "statement": "B6: Apresentacoes sem exageros, com objetivo, intencao e ganho de negocio por modulo/passo e apresentacoes/ sincronizada",
+      "priority": "must",
+      "acceptance": [
+        "Deck 05 sem exageros de B6",
+        "objetivo/intencao/ganho nos Decks 05 e 04 e sync em apresentacoes/"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "L1 test_r5_b6_presentations_honest_and_value.py"
         ]
       }
     }
@@ -773,6 +958,217 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b6_presentations_and_versioning.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-005/evidence/NODE-018/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-019",
+      "title": "A1: Preparar v5.3.1 e registrar problema conhecido da tag v5.3.0 sem move-la",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-021"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a1_v531_and_v530_known_issue.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-019/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-020",
+      "title": "A2: Validar versao valida mais recente e valores Bronze->Silver no DQ Gate",
+      "type": "implementation",
+      "track": "TRK-data-quality-gate",
+      "requirement_ids": [
+        "REQ-022"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a2_bronze_silver_value_and_cdc_integrity.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-020/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-021",
+      "title": "A3-A4: Fallback FX <=7d no orquestrador e politica para pedidos >730d",
+      "type": "implementation",
+      "track": "TRK-medallion-transforms",
+      "requirement_ids": [
+        "REQ-023",
+        "REQ-024"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a3_fx_cached_fallback.py tests/test_r5_a4_fx_old_orders_policy.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-021/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-022",
+      "title": "A5: Teste independente de contagem de paridade e transparencia das 28 BRL locais",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-025"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a5_parity_independent_count.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-022/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-023",
+      "title": "A6: Quarentenar/mascarar e-mail em order_id e sanitizar status na quarentena",
+      "type": "implementation",
+      "track": "TRK-medallion-transforms",
+      "requirement_ids": [
+        "REQ-026"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a6_order_id_email_and_status_sanitization.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-023/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-024",
+      "title": "A7: Exigir alert_email sem default vazio no bundle e bloquear dominios de exemplo",
+      "type": "implementation",
+      "track": "TRK-dabs-contracts",
+      "requirement_ids": [
+        "REQ-027"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_a7_alert_email_required_and_domains.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-006/evidence/NODE-024/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-025",
+      "title": "B1: Endurecer validate-factory-flow-gate.py (demanda aberta, por commit, caminhos, fail-closed, waiver em arquivo)",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b1_flow_gate_hardening.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-007/evidence/NODE-025/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-026",
+      "title": "B4: Bloquear bypass python3 -c em validate-dge-evidences.py e reexecutar todas demandas nao legadas no CI",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b4_dge_evidence_strict_command.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-007/evidence/NODE-026/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-027",
+      "title": "B5: Persistir .intake-inventory.json em STATE_DIR no Portal e intake-inventory.py",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b5_portal_intake_inventory_state_dir.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-007/evidence/NODE-027/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-028",
+      "title": "B6: Corrigir exageros nos decks e adicionar objetivo, intencao e ganho de negocio por modulo/passo",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-031"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b6_presentations_honest_and_value.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-007/evidence/NODE-028/"
       },
       "sync": {
         "linear_issue_id": null,

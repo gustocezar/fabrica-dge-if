@@ -72,24 +72,39 @@ def test_b2_flow_gate_passes_with_existing_approved_demand_or_task_or_waiver():
     assert proc_ok.returncode == 0, f"Gate falhou com demanda/tarefa válida: {proc_ok.stdout}\n{proc_ok.stderr}"
     assert json.loads(proc_ok.stdout)["ok"] is True
 
-    # Exceção com justificativa explícita FLOW-WAIVER:
-    proc_waiver = subprocess.run(
-        [
-            sys.executable,
-            str(FLOW_GATE_SCRIPT),
-            "--repo-root",
-            str(REPO_ROOT),
-            "--changed-files",
-            "resources/orders_quality_job.job.yml",
-            "--commit-message",
-            "hotfix: emergency timeout FLOW-WAIVER: incident INC-9001 approved by lead",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc_waiver.returncode == 0, f"Gate deveria aceitar FLOW-WAIVER com justificativa: {proc_waiver.stdout}"
-    assert json.loads(proc_waiver.stdout)["waived"] is True
+    # Exceção com arquivo estruturado FLOW-WAIVER-FILE (substitui FLOW-WAIVER solto na Rodada 5 B1)
+    import tempfile
+    from datetime import date, timedelta
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_repo = Path(tmp)
+        (tmp_repo / "docs" / "flow-waivers").mkdir(parents=True)
+        waiver_rel = "docs/flow-waivers/W-test-b2.yaml"
+        (tmp_repo / waiver_rel).write_text(
+            f"reason: Emergency timeout fix approved by lead\n"
+            f"owner: data-platform-leads\n"
+            f"expires_on: '{(date.today() + timedelta(days=3)).isoformat()}'\n"
+            f"files:\n"
+            f"  - resources/orders_quality_job.job.yml\n",
+            encoding="utf-8",
+        )
+        proc_waiver = subprocess.run(
+            [
+                sys.executable,
+                str(FLOW_GATE_SCRIPT),
+                "--repo-root",
+                str(tmp_repo),
+                "--changed-files",
+                "resources/orders_quality_job.job.yml",
+                "--commit-message",
+                f"hotfix: emergency timeout FLOW-WAIVER-FILE: {waiver_rel}",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc_waiver.returncode == 0, f"Gate deveria aceitar FLOW-WAIVER-FILE estruturado: {proc_waiver.stdout}"
+        assert json.loads(proc_waiver.stdout)["waived"] is True
 
 
 def test_b2_ci_workflow_enforces_flow_gate_and_task_validation():

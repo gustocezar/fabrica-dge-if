@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-025",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b1_flow_gate_hardening.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r5_b1_flow_gate_hardening.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_r5_b1_flow_gate_hardening.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-30T12:16:39.039Z"
+    }
+  ]
+}

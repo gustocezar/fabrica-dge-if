@@ -47,6 +47,15 @@ def _mask_email_text(value: str, *, hash_exact: bool = False) -> str:
     return EMAIL_RE.sub("[REDACTED_EMAIL]", value)
 
 
+def _mask_order_id(value: str) -> str:
+    """Mascara order_id determinística e identicamente ao Spark quando contém formato de e-mail (A6)."""
+    s = value.strip()
+    if s and EMAIL_RE.search(s):
+        digest = hash_pii(s) or ""
+        return f"email_sha256:{digest[:16]}"
+    return s
+
+
 def _sanitize_quarantined_record(
     row: dict[str, Any],
     *,
@@ -61,15 +70,16 @@ def _sanitize_quarantined_record(
     discount_amount: float | None = None,
     net_amount: float | None = None,
 ) -> dict[str, Any]:
-    """Projeta apenas colunas da allowlist na quarentena e mascara e-mails em campos livres."""
+    """Projeta apenas colunas da allowlist na quarentena, mascara e-mails e nunca grava status fora da allowlist."""
+    safe_status = status if status in ALLOWED_STATUSES else "INVALID_STATUS"
     return {
-        "order_id": order_id,
+        "order_id": _mask_order_id(order_id),
         "customer_id": _mask_email_text(customer_id, hash_exact=True),
         "customer_email_hash": hash_pii(row.get("customer_email")),
         "order_date": order_date[:10] if order_date else "",
         "updated_at": updated_at,
         "currency": _mask_email_text(currency),
-        "status": _mask_email_text(status),
+        "status": safe_status,
         "gross_amount": gross_amount,
         "discount_amount": discount_amount,
         "net_amount": net_amount,
@@ -170,6 +180,8 @@ def transform_bronze_to_silver(
         reasons: list[str] = []
         if not order_id:
             reasons.append("missing_order_id")
+        elif EMAIL_RE.search(order_id):
+            reasons.append("invalid_order_id_pii")
         if not customer_id:
             reasons.append("missing_customer_id")
         if not currency:

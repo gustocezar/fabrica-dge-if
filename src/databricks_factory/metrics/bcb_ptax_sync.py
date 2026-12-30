@@ -12,6 +12,55 @@ from typing import Any
 
 DEFAULT_MAX_RATE_AGE_DAYS = 7
 DEFAULT_LOOKBACK_DAYS = 730
+MAX_DYNAMIC_LOOKBACK_DAYS = 3650  # 10 anos de histórico FX como teto seguro
+
+
+def resolve_fx_lookback_days(
+    *,
+    default_lookback_days: int = DEFAULT_LOOKBACK_DAYS,
+    min_foreign_order_date: date | str | None = None,
+    reference_date: date | None = None,
+    buffer_days: int = 7,
+) -> int:
+    """Expande dinamicamente o histórico FX a partir da menor order_date em moeda estrangeira (A4 Opção 1)."""
+    if min_foreign_order_date is None:
+        return default_lookback_days
+    ref = reference_date or date.today()
+    min_dt = (
+        date.fromisoformat(str(min_foreign_order_date)[:10])
+        if isinstance(min_foreign_order_date, str)
+        else min_foreign_order_date
+    )
+    if min_dt >= ref:
+        return default_lookback_days
+    needed = (ref - min_dt).days + max(0, int(buffer_days))
+    return min(MAX_DYNAMIC_LOOKBACK_DAYS, max(int(default_lookback_days), needed))
+
+
+def _query_min_foreign_order_date(catalog: str, orders_schema: str) -> date | None:
+    """Consulta no Spark a menor order_date válida em moeda estrangeira (USD/MXN) para expandir o histórico FX."""
+    if not orders_schema.strip():
+        return None
+    cat = catalog.replace("`", "").replace("'", "")
+    sch = orders_schema.replace("`", "").replace("'", "")
+    try:
+        from pyspark.sql import SparkSession  # type: ignore
+
+        spark = SparkSession.builder.getOrCreate()
+        for tbl in ("bronze_orders_raw", "silver_orders_clean"):
+            try:
+                row = spark.sql(
+                    f"SELECT MIN(TRY_CAST(SUBSTRING(TRIM(CAST(order_date AS STRING)), 1, 10) AS DATE)) AS min_dt "
+                    f"FROM `{cat}`.`{sch}`.`{tbl}` "
+                    f"WHERE UPPER(TRIM(CAST(currency AS STRING))) IN ('USD', 'MXN')"
+                ).first()
+                if row is not None and row["min_dt"] is not None:
+                    return date.fromisoformat(str(row["min_dt"])[:10])
+            except Exception:  # noqa: BLE001, S112
+                continue
+    except Exception:  # noqa: BLE001
+        return None
+    return None
 
 
 def _validate_positive_finite_rate(value: Any, label: str) -> float:
@@ -273,24 +322,112 @@ WHERE rn = 1""",
     ]
 
 
+def _load_cached_fx_rows(catalog: str) -> list[dict[str, Any]]:
+    """Lê as cotações já gravadas em `<catalog>.reference_fx.bcb_ptax_daily_rates` via Spark para fallback degradado."""
+    cat = catalog.replace("`", "").replace("'", "")
+    try:
+        from pyspark.sql import SparkSession  # type: ignore
+
+        spark = SparkSession.builder.getOrCreate()
+        rows = spark.sql(
+            f"SELECT CAST(rate_date AS STRING) AS rate_date, country_code, currency_code, "
+            f"CAST(rate_to_brl AS DOUBLE) AS rate_to_brl, source_name "
+            f"FROM `{cat}`.reference_fx.bcb_ptax_daily_rates "
+            f"WHERE UPPER(currency_code) IN ('USD', 'MXN')"
+        ).collect()
+        return [
+            {
+                "rate_date": str(r["rate_date"])[:10],
+                "country_code": str(r["country_code"] or ""),
+                "currency_code": str(r["currency_code"] or "").upper(),
+                "rate_to_brl": float(r["rate_to_brl"]),
+                "source_name": str(r["source_name"] or ""),
+            }
+            for r in rows
+            if r["rate_date"] is not None and r["rate_to_brl"] is not None
+        ]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Historical FX Sync (BCB PTAX USD + Frankfurter/BCE MXN -> BRL)")
     parser.add_argument("--catalog", default="main")
+    parser.add_argument("--orders-schema", default="", help="Schema de pedidos para expansão dinâmica do histórico FX pela menor order_date em moeda estrangeira.")
     parser.add_argument("--mode", default="spark", choices=["spark", "dry-run"])
     parser.add_argument("--lookback-days", type=int, default=DEFAULT_LOOKBACK_DAYS)
     parser.add_argument("--max-rate-age-days", type=int, default=DEFAULT_MAX_RATE_AGE_DAYS)
+    parser.add_argument(
+        "--allow-cached-fallback",
+        action="store_true",
+        help="No orquestrador, permite seguir com aviso explícito se a API falhar mas já houver USD e MXN <= max-rate-age-days na tabela.",
+    )
     args = parser.parse_args(argv)
 
+    min_foreign_dt = (
+        _query_min_foreign_order_date(args.catalog, args.orders_schema)
+        if args.mode == "spark" and args.orders_schema
+        else None
+    )
+    effective_lookback = resolve_fx_lookback_days(
+        default_lookback_days=args.lookback_days,
+        min_foreign_order_date=min_foreign_dt,
+    )
+
     try:
-        usd_rows = fetch_bcb_ptax_usd_history(lookback_days=args.lookback_days)
-        mxn_rows = fetch_mxn_to_brl_history(lookback_days=args.lookback_days)
+        usd_rows = fetch_bcb_ptax_usd_history(lookback_days=effective_lookback)
+        mxn_rows = fetch_mxn_to_brl_history(lookback_days=effective_lookback)
         freshness = validate_fx_freshness(usd_rows, mxn_rows, max_age_days=args.max_rate_age_days)
         stmts = build_fx_ddl_and_merge_sql(args.catalog, usd_rows, mxn_rows)
     except (RuntimeError, ValueError, OSError) as exc:
+        if args.allow_cached_fallback:
+            cached = _load_cached_fx_rows(args.catalog)
+            cached_usd = [r for r in cached if str(r.get("currency_code") or "").upper() == "USD"]
+            cached_mxn = [r for r in cached if str(r.get("currency_code") or "").upper() == "MXN"]
+            try:
+                cached_freshness = validate_fx_freshness(
+                    cached_usd, cached_mxn, max_age_days=args.max_rate_age_days
+                )
+            except (RuntimeError, ValueError, OSError) as cache_exc:
+                print(
+                    json.dumps(
+                        {
+                            "ok": False,
+                            "degraded_fallback": False,
+                            "mode": args.mode,
+                            "catalog": args.catalog,
+                            "max_rate_age_days": args.max_rate_age_days,
+                            "error": f"API FX falhou ({exc}) e cache não atende frescor <= {args.max_rate_age_days}d ({cache_exc})",
+                        },
+                        indent=2,
+                        ensure_ascii=False,
+                    )
+                )
+                return 1
+            print(
+                json.dumps(
+                    {
+                        "ok": True,
+                        "degraded_fallback": True,
+                        "mode": args.mode,
+                        "catalog": args.catalog,
+                        "table": f"{args.catalog}.reference_fx.bcb_ptax_daily_rates",
+                        "warning": (
+                            f"API FX indisponível ({exc}); seguindo em modo degradado com cotações USD/MXN "
+                            f"já gravadas com idade <= {args.max_rate_age_days}d."
+                        ),
+                        "freshness": cached_freshness,
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+            return 0
         print(
             json.dumps(
                 {
                     "ok": False,
+                    "degraded_fallback": False,
                     "mode": args.mode,
                     "catalog": args.catalog,
                     "max_rate_age_days": args.max_rate_age_days,
@@ -318,6 +455,8 @@ def main(argv: list[str] | None = None) -> int:
                 "table": f"{args.catalog}.reference_fx.bcb_ptax_daily_rates",
                 "latest_view": f"{args.catalog}.reference_fx.bcb_ptax_latest_rates",
                 "freshness": freshness,
+                "effective_lookback_days": effective_lookback,
+                "min_foreign_order_date": min_foreign_dt.isoformat() if min_foreign_dt else None,
                 "usd_history_rows": len(usd_rows),
                 "mxn_history_rows": len(mxn_rows),
                 "latest_rates": [

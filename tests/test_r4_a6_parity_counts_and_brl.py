@@ -38,10 +38,17 @@ def test_a6_reconciliation_excludes_skipped_comparisons_and_reports_them_separat
     assert res["skipped_comparisons_count"] > 0, (
         "Fatias multimoneda (ALL e 2026) pulam medidas monetárias nativas no Power BI — skipped_comparisons_count deve ser > 0"
     )
-    # Sem somar puladas + incluindo 4 medidas BRL, total_comparisons não pode contar os itens pulados
+    # Sem somar puladas + incluindo 4 medidas BRL, total_comparisons deve bater com a contagem independente
     assert res["skipped_comparisons_count"] == 16, (
         f"Esperadas 16 comparações puladas (2 fatias multimoneda x 8 medidas monetárias nativas), obtido: {res['skipped_comparisons_count']}"
     )
+    indep_spec = importlib.util.spec_from_file_location(
+        "test_r5_a5_indep", REPO_ROOT / "tests" / "test_r5_a5_parity_independent_count.py"
+    )
+    assert indep_spec and indep_spec.loader
+    indep_mod = importlib.util.module_from_spec(indep_spec)
+    indep_spec.loader.exec_module(indep_mod)
+    indep_mod.assert_independent_parity_counts(res, REPO_ROOT)
 
 
 def test_a6_reconciliation_includes_all_four_brl_measures():
