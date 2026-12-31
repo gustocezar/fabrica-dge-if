@@ -1,10 +1,10 @@
 {
   "name": "orders-executive-databricks-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "private": true,
   "type": "module",
-  "description": "Databricks App React migrado de Power BI OrdersExecutive sobre Unity Catalog Metric View (YAML 1.1)",
+  "description": "Databricks App React migrado de Power BI OrdersExecutive sobre Unity Catalog Metric View (YAML 1.1) com Apache ECharts e TanStack Table",
   "scripts": {
     "dev": "vite --port 4181",
     "build": "vite build",
@@ -12,6 +12,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@tanstack/react-table": "^8.21.2",
+    "echarts": "^5.6.0",
+    "lucide-react": "^0.475.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

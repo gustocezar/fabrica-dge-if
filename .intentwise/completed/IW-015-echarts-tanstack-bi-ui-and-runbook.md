@@ -4,12 +4,12 @@ schema: intentwise/v0.4
 title: DEM-016 Gráficos Dinâmicos Apache ECharts + TanStack Table no React BI App, Codegen ECharts e Runbook Copilot CLI
 description: Upgrade apps/orders_bi_app with dynamic Apache ECharts visuals, cross-filtering, Dark/Light theme, and TanStack Table; add ECharts TSX codegen to the Power BI migration orchestrator; and publish docs/COPILOT-CLI-MIGRATION-RUNBOOK.md.
 tags: [intentwise, delivery, react, echarts, tanstack-table, powerbi, copilot-cli]
-timestamp: 2026-12-31T21:25:00Z
+timestamp: 2026-12-31T21:30:00Z
 ---
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -58,7 +58,7 @@ Evidence basis: repository
 
 Sources: `docs/raw_notes/DEM-016-echarts-tanstack-bi-ui-and-runbook.md`.
 
-Applicability: `apps/orders_bi_app/`, `src/databricks_factory/powerbi/echarts_codegen.py`, `scripts/pbi-migration-orchestrator.py`, `docs/COPILOT-CLI-MIGRATION-RUNBOOK.md`, `tests/`.
+Applicability: `apps/orders_bi_app/`, `src/databricks_factory/powerbi/echarts_codegen.py`, `src/databricks_factory/powerbi/__init__.py`, `scripts/pbi-migration-orchestrator.py`, `docs/COPILOT-CLI-MIGRATION-RUNBOOK.md`, `tests/`.
 
 ## Constraints
 
@@ -98,6 +98,12 @@ Required evidence: L2
 
 Planned verification: `tests/test_echarts_bi_ui_and_runbook.py`.
 
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-016/evidence/NODE-048/artifacts/EVD-001-command.json`.
+
+Result: PASS
+
 ### AC02 — Gerador `echarts_codegen.py` integrado ao `scripts/pbi-migration-orchestrator.py`
 
 Expected: Orquestrador gera `EChartsDashboard.tsx` dinâmico com cross-filtering e proteção de `dados.json` ausente, livre de mojibake UTF-8.
@@ -108,6 +114,12 @@ Required evidence: L2
 
 Planned verification: `tests/test_echarts_bi_ui_and_runbook.py`.
 
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-016/evidence/NODE-049/artifacts/EVD-001-command.json`.
+
+Result: PASS
+
 ### AC03 — Runbook oficial Copilot CLI (`docs/COPILOT-CLI-MIGRATION-RUNBOOK.md`)
 
 Expected: Documento contém o fluxo de 7 etapas, prompt pronto para Copilot CLI, protocolo Windows `BaseContainer` e checklist honesto de pendências de maturidade.
@@ -117,3 +129,42 @@ Sources: `docs/raw_notes/DEM-016-echarts-tanstack-bi-ui-and-runbook.md`.
 Required evidence: L2
 
 Planned verification: `tests/test_echarts_bi_ui_and_runbook.py`.
+
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-016/evidence/NODE-050/artifacts/EVD-001-command.json`.
+
+Result: PASS
+
+## Actual Change Surface
+
+- `apps/orders_bi_app/package.json`, `apps/orders_bi_app/src/App.tsx`, `apps/orders_bi_app/src/styles.css`, `apps/orders_bi_app/src/components/{EChartCanvas,ExecutiveCharts,LineageDataTable}.tsx`, `apps/orders_bi_app/dist/`
+- `src/databricks_factory/powerbi/echarts_codegen.py`, `src/databricks_factory/powerbi/__init__.py`, `scripts/pbi-migration-orchestrator.py`
+- `docs/COPILOT-CLI-MIGRATION-RUNBOOK.md`
+- `tests/test_echarts_bi_ui_and_runbook.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Modernizado `apps/orders_bi_app` com Apache ECharts (`echarts`), TanStack Table (`@tanstack/react-table`) e `lucide-react` (3 gráficos dinâmicos interativos com cross-filtering ao clicar, exportação PNG/CSV, busca/ordenação em tabelas, alternador Dark/Light e controles de estado de bookmarks), adicionado codegen `EChartsDashboard.tsx` ao orquestrador Power BI e publicado o runbook operacional `docs/COPILOT-CLI-MIGRATION-RUNBOOK.md`.
+
+### How It Works
+
+`EChartCanvas.tsx` encapsula `echarts.init` + `ResizeObserver` + exportação PNG; `ExecutiveCharts.tsx` renderiza combo Barra+Linha (Receita + Margem %), Donut de pedidos e Ticket Médio horizontal com cross-filtering sincronizado com o estado de país e a `CountryMatrixTable`; `echarts_codegen.py` gera o mesmo padrão ECharts para qualquer `.pbit` migrado mantendo aviso explícito quando `dados.json` não existe.
+
+### Autonomous Decisions
+
+QA visual no navegador identificou e corrigiu dois ajustes finos antes do merge: espaçamento `grid.top: 68` / `nameGap: 16` no combo ECharts e `overflow-wrap: anywhere` na metadados do cartão consolidado BRL.
+
+### Drawbacks and Residual Risks
+
+Playwright E2E automatizado no CI e wheelhouse offline Windows permanecem registrados no checklist de evolução futura do runbook.
+
+### Verification Summary
+
+`tsc --noEmit && vite build` limpo, QA visual e interativo confirmado em `http://127.0.0.1:4189` (0 erros de console, 3 canvases ECharts, cross-filtering BR ↔ ALL, tema Dark/Light, busca TanStack Table), `NODE-048..050` concluídos (`50/50` nós `done`), `IW-015` `VALID`, `pytest` e `ruff` verdes.
+
+## Knowledge Promotion
+
+- Usar `Apache ECharts` + `TanStack Table` como padrão React da fábrica garante visual executivo dinâmico, cross-filtering real e funcionamento 100% compatível tanto em preview local offline quanto em Databricks Apps.

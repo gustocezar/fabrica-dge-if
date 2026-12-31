@@ -43,6 +43,7 @@ from databricks_factory.powerbi.dax_translator import (
     VisualContext,
     translate_dax_measure,
 )
+from databricks_factory.powerbi.echarts_codegen import render_echarts_dashboard_tsx
 from databricks_factory.powerbi.homologation_taxonomy import (
     HomologationInput,
     build_coverage_matrix,
@@ -305,6 +306,15 @@ def run_migration_pipeline(
         + render_bookmark_controls_tsx(page_ctrl)
     )
     (out / "InteractiveControls.tsx").write_text(tsx_code, encoding="utf-8")
+
+    echarts_tsx = render_echarts_dashboard_tsx(
+        src_path.stem,
+        source_sha256=manifest["sha256"],
+        measures=sorted(dax_translations.keys()),
+        has_consulted_data=bool(data_readiness["has_consulted_data"]),
+        framework_version=framework_version,
+    )
+    (out / "EChartsDashboard.tsx").write_text(echarts_tsx, encoding="utf-8")
 
     overall_state = (
         "HOMOLOGATED"

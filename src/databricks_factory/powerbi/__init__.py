@@ -21,6 +21,10 @@ from databricks_factory.powerbi.dax_translator import (
     extract_var_bindings,
     translate_dax_measure,
 )
+from databricks_factory.powerbi.echarts_codegen import (
+    build_echarts_metadata_summary,
+    render_echarts_dashboard_tsx,
+)
 from databricks_factory.powerbi.homologation_taxonomy import (
     HomologationInput,
     HomologationRecord,
@@ -90,6 +94,7 @@ __all__ = [
     "VisualLineageSummary",
     "VisualVisibilitySpec",
     "build_coverage_matrix",
+    "build_echarts_metadata_summary",
     "build_hierarchical_matrix",
     "build_typed_lineage_graph",
     "classify_indicator_homologation",
@@ -101,6 +106,7 @@ __all__ = [
     "paginate_dataset",
     "render_bookmark_controls_html",
     "render_bookmark_controls_tsx",
+    "render_echarts_dashboard_tsx",
     "render_interactive_filter_bar_html",
     "render_interactive_filter_bar_tsx",
     "render_matrix_html",
