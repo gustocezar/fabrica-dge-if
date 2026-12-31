@@ -4,12 +4,12 @@ schema: intentwise/v0.4
 title: DEM-015 Consolidação v5.4.0 — Orquestrador E2E Power BI, Sincronia Documental e Apresentações
 description: Wire Blocks 1–3 into a single end-to-end Power BI migration readiness orchestrator CLI and synchronize blueprint spec, documentation, audit report, weekly status, and executive presentations to v5.4.0.
 tags: [intentwise, delivery, release, v5.4.0, powerbi, orchestrator, docs, presentations]
-timestamp: 2026-12-31T20:15:00Z
+timestamp: 2026-12-31T20:20:00Z
 ---
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -98,15 +98,27 @@ Required evidence: L2
 
 Planned verification: `tests/test_pbi_migration_orchestrator.py`.
 
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-015/evidence/NODE-045/artifacts/EVD-001-command.json`.
+
+Result: PASS
+
 ### AC02 — Sincronia `v5.4.0` em spec, docs, auditoria e setup Windows
 
-Expected: `spec_version: "5.4.0"`, tags históricas preservadas, README, playbook, auditoria, `setup-windows.ps1` e `WEEKLY-STATUS.md` sincronizados.
+Expected: `spec_version: "5.4.0"`, tags históricas preservadas, README, playbook, auditoria, `setup-windows.ps1` e status semanal sincronizados.
 
 Sources: `docs/raw_notes/DEM-015-v540-pbi-orchestrator-and-docs-sync.md`.
 
 Required evidence: L2
 
 Planned verification: `tests/test_v540_release_maturity.py`.
+
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-015/evidence/NODE-046/artifacts/EVD-001-command.json`.
+
+Result: PASS
 
 ### AC03 — Apresentações executivas sincronizadas (`v5.4.0`)
 
@@ -117,3 +129,42 @@ Sources: `docs/raw_notes/DEM-015-v540-pbi-orchestrator-and-docs-sync.md`.
 Required evidence: L2
 
 Planned verification: `tests/test_v540_release_maturity.py`.
+
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-015/evidence/NODE-047/artifacts/EVD-001-command.json`.
+
+Result: PASS
+
+## Actual Change Surface
+
+- `scripts/pbi-migration-orchestrator.py`
+- `docs/spec/factory-blueprint.yaml`, `README.md`, `docs/USER-PLAYBOOK.md`, `docs/RELEASE-v5.0-AUDIT.md`, `scripts/setup-windows.ps1`, `docs/reports/weekly/`
+- `docs/architecture/01..05.html` e `../apresentacoes/`
+- `tests/test_pbi_migration_orchestrator.py`, `tests/test_v540_release_maturity.py`, `tests/test_r5_a1_v531_and_v530_known_issue.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Concluída a consolidação `v5.4.0`: unificado o fluxo completo dos Blocos 1–3 em `scripts/pbi-migration-orchestrator.py` e sincronizados blueprint, README, playbook, auditoria factual, setup Windows, status semanal e os 5 decks executivos.
+
+### How It Works
+
+`scripts/pbi-migration-orchestrator.py` encadeia `provenance`, `layout_context`, `dax_translator`, `lineage_validator`, `homologation_taxonomy`, `interactive_filters`, `bookmark_controller`, `matrix_pagination` e `preview_server` gerando um bundle HTML/TSX/JSON auditável, UTF-8 limpo e livre de falsos positivos de homologação.
+
+### Autonomous Decisions
+
+Tags históricas `v5.2.0`, `v5.3.0` e `v5.3.1` preservadas intactas; `docs/GENIE-PARITY-PROOF.json` mantido intocado enquanto o Serverless Starter Warehouse do `dbx-workshop` permanecer temporariamente indisponível na plataforma Databricks.
+
+### Drawbacks and Residual Risks
+
+A renovação ao vivo da Genie (`--live`) permanece dependente da recuperação do `Serverless Starter Warehouse` no workspace `dbx-workshop` antes de `2027-01-02T13:11:24Z`.
+
+### Verification Summary
+
+`NODE-045..047` concluídos (`47/47` nós `done`), `IW-014` `VALID` em `completed/`, `validate-dge-evidences.py --demand DEM-015 --rerun`, `validate-factory-flow-gate.py --base main`, `pytest`, `ruff` e `check-utf8` verdes.
+
+## Knowledge Promotion
+
+- Manter a floor SemVer (`>= (5, 3, 1)`) em testes de regressão histórica permite avançar releases (`v5.4.0`) preservando imutabilidade das tags anteriores e adicionando gates específicos da nova release.

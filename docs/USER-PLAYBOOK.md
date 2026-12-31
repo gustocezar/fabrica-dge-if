@@ -1,4 +1,4 @@
-# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.3.1`)
+# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.4.0`)
 
 Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) opera a plataforma no dia a dia.
 
@@ -30,6 +30,10 @@ bash apps/factory_portal/deploy-databricks-app.sh dev dbx-workshop
 powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
 # Se o agente do VS Code / Copilot estiver sem shell por bloqueio de BaseContainer:
 powershell -ExecutionPolicy Bypass -File scripts\run-local-gates.ps1
+# Preflight operacional (bloqueia raiz Git igual ao diretório home) + Orquestrador E2E Power BI (v5.4.0):
+python scripts/preflight-check.py --offline
+python scripts/pbi-migration-orchestrator.py --input caminho/modelo.pbit --out-dir out_preview/
+python scripts/pbi-preview-server.py serve --dir out_preview/ --port 8088
 ```
 > O script `scripts\run-local-gates.ps1` grava toda a saída em `.tmp-last-run.log` (ignorado pelo `.gitignore`), permitindo ao Copilot ler o log direto do disco e concluir o ciclo TDD sem precisar de terminal próprio.
 

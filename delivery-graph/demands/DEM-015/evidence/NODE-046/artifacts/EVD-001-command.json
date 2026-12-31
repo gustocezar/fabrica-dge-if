@@ -1,0 +1,18 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_v540_release_maturity.py",
+    "tests/test_r5_a1_v531_and_v530_known_issue.py"
+  ],
+  "exit_code": 0,
+  "stdout": ".....                                                                    [100%]\n5 passed in 0.10s\n",
+  "stderr": "",
+  "created_at": "2026-12-31T20:16:23.192Z",
+  "artifacts": []
+}
