@@ -1,19 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  BarChart3,
   Check,
-  Code2,
   Copy,
   FilterX,
+  Info,
   Layers,
   Moon,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   Sun,
-  Table2,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import { ExecutiveCharts, type CountryMetricRow } from './components/ExecutiveCharts';
 import { CountryMatrixTable, LineageDataTable, type LineageItem } from './components/LineageDataTable';
@@ -98,16 +97,24 @@ const fmtCurrency = (v: number | null | undefined, ccy?: string | null) => {
 const fmtInt = (v: number) => Math.round(v).toLocaleString('pt-BR');
 const fmtPct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
+function cleanDemoNotice(notice?: string | null): string {
+  const fallback = 'Exibindo dados sintéticos de exemplo (sem conexão Databricks ativa).';
+  if (!notice) return fallback;
+  return notice.replace(/^modo demonstração local\s*:\s*/i, '').trim() || fallback;
+}
+
 export default function App() {
   const [country, setCountry] = useState('ALL');
   const [year, setYear] = useState('ALL');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [activeModel, setActiveModel] = useState<DataShowModelId>('c-level-boardroom');
   const [agenticResult, setAgenticResult] = useState<AgenticRoutingResult | null>(null);
+  const [showQuickTip, setShowQuickTip] = useState(true);
   const [data, setData] = useState<MetricResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedSql, setCopiedSql] = useState(false);
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   async function loadData(c: string, y: string) {
     setLoading(true);
@@ -119,7 +126,7 @@ export default function App() {
       if (!res.ok) {
         setData(null);
         throw new Error(
-          `Falha HTTP ${res.status} ao consultar Unity Catalog Metric View (nenhum KPI de exemplo exibido)`
+          `Falha HTTP ${res.status} ao consultar a base de métricas (nenhum KPI de exemplo exibido)`
         );
       }
       const json: MetricResponse = await res.json();
@@ -166,10 +173,54 @@ export default function App() {
 
   const handleSelectDataShowModel = (
     modelId: DataShowModelId,
-    meta?: AgenticRoutingResult | null
+    meta?: AgenticRoutingResult | null,
+    options?: { scrollToStage?: boolean }
   ) => {
     setActiveModel(modelId);
     setAgenticResult(meta ?? null);
+    if (options?.scrollToStage) {
+      window.setTimeout(() => {
+        stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+  };
+
+  const copySqlText = (sql: string) => {
+    const finish = () => {
+      setCopiedSql(true);
+      window.setTimeout(() => setCopiedSql(false), 2000);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(sql).then(finish).catch(() => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = sql;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch {
+          // fallback silencioso
+        }
+        finish();
+      });
+    } else {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = sql;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        // fallback silencioso
+      }
+      finish();
+    }
   };
 
   return (
@@ -179,26 +230,28 @@ export default function App() {
           <div>
             <div className="kicker">
               <Layers size={13} />
-              <span>DATABRICKS APP • DATA SHOW • REACT + APACHE ECHARTS + FRAMER MOTION + TANSTACK TABLE</span>
+              <span>PAINEL EXECUTIVO • DATA SHOW FINANÇAS &amp; SEGUROS</span>
             </div>
-            <h1>Orders Executive — Data Show Financeiro &amp; Seguros</h1>
+            <h1>Orders Executive — Receita, Margem &amp; Carteira</h1>
             <p className="subtitle">
-              Migrado do Power BI <code>bi/orders_executive</code> (PBIP/TMDL + PBIR 2.15) para camada semântica governada{' '}
-              <code>{data?.source || 'dev_analytics.orders_medallion_dev.orders_executive_metrics'}</code>
+              Indicadores governados com troca instantânea entre 6 visões analíticas — detalhes técnicos disponíveis em{' '}
+              <strong>Auditoria &amp; SQL</strong>.
             </p>
           </div>
           <div className="badges">
-            <span className={`badge ${data?.parity?.passed ? 'ok' : 'info'}`}>
+            <span
+              className={`badge ${data?.parity?.passed ? 'ok' : 'info'}`}
+              title={`Fonte: ${data?.source || 'orders_executive_metrics'} • Executor: ${data?.executor || 'user'}`}
+            >
               <ShieldCheck size={13} />
               <span>
                 {data?.parity
-                  ? `${!data.demoMode && data.parity.datasetScope === 'sample-data' ? 'Paridade (exemplo)' : 'Paridade'}: ${
-                      data.parity.expired ? 'EXPIRADA' : data.parity.passed ? 'PASS' : data.parity.status || 'FAIL'
+                  ? `${!data.demoMode && data.parity.datasetScope === 'sample-data' ? 'Dados conferidos (exemplo)' : 'Dados conferidos'}: ${
+                      data.parity.expired ? 'EXPIRADO' : data.parity.passed ? 'OK' : data.parity.status || 'FALHA'
                     }${data.parity.maxDiffPct != null ? ` (${Number(data.parity.maxDiffPct).toFixed(2)}%)` : ''}`
-                  : 'Sem prova de paridade'}
+                  : 'Sem conferência recente'}
               </span>
             </span>
-            <span className="badge info">Executor: {data?.executor || 'user'} (OBO UC)</span>
             <button
               type="button"
               className="btn icon-btn"
@@ -211,7 +264,7 @@ export default function App() {
           </div>
         </header>
 
-        <section className="toolbar" aria-label="Filtros analíticos e atalhos rápidos">
+        <section className="toolbar" aria-label="Filtros analíticos">
           <div className="filter-group">
             <label htmlFor="countrySel">País</label>
             <select id="countrySel" value={country} onChange={(e) => setCountry(e.target.value)}>
@@ -222,51 +275,12 @@ export default function App() {
             </select>
           </div>
           <div className="filter-group">
-            <label htmlFor="yearSel">Ano</label>
+            <label htmlFor="yearSel">Período (Ano)</label>
             <select id="yearSel" value={year} onChange={(e) => setYear(e.target.value)}>
               <option value="ALL">2025–2026 (Todos)</option>
               <option value="2026">2026 (Atual)</option>
               <option value="2025">2025 (Ano Anterior)</option>
             </select>
-          </div>
-
-          <div className="bookmark-switcher" role="group" aria-label="Atalhos de modo analítico">
-            <button
-              type="button"
-              className={`bm-btn ${activeModel === 'c-level-boardroom' ? 'active' : ''}`}
-              aria-pressed={activeModel === 'c-level-boardroom'}
-              onClick={() => handleSelectDataShowModel('c-level-boardroom', null)}
-            >
-              <BarChart3 size={14} />
-              <span>Executivo</span>
-            </button>
-            <button
-              type="button"
-              className={`bm-btn ${activeModel === 'finance-pl-waterfall' ? 'active' : ''}`}
-              aria-pressed={activeModel === 'finance-pl-waterfall'}
-              onClick={() => handleSelectDataShowModel('finance-pl-waterfall', null)}
-            >
-              <TrendingUp size={14} />
-              <span>P&amp;L CFO</span>
-            </button>
-            <button
-              type="button"
-              className={`bm-btn ${activeModel === 'operational-command-center' ? 'active' : ''}`}
-              aria-pressed={activeModel === 'operational-command-center'}
-              onClick={() => handleSelectDataShowModel('operational-command-center', null)}
-            >
-              <Table2 size={14} />
-              <span>Operacional</span>
-            </button>
-            <button
-              type="button"
-              className={`bm-btn ${activeModel === 'audit-lineage-inspector' ? 'active' : ''}`}
-              aria-pressed={activeModel === 'audit-lineage-inspector'}
-              onClick={() => handleSelectDataShowModel('audit-lineage-inspector', null)}
-            >
-              <Code2 size={14} />
-              <span>SQL &amp; Linhagem</span>
-            </button>
           </div>
 
           {(country !== 'ALL' || year !== 'ALL') && (
@@ -286,22 +300,27 @@ export default function App() {
           <div className="freshness">
             <RefreshCw size={12} />
             <span>
-              Fonte: <strong>{data?.mode || '...'}</strong> • Atualizado:{' '}
+              {data?.demoMode ? 'Ambiente de demonstração' : 'Base conectada'} • Atualizado às{' '}
               {data ? new Date(data.freshness).toLocaleTimeString('pt-BR') : '—'}
             </span>
           </div>
         </section>
 
-        <DataShowGallery
-          activeModelId={activeModel}
-          onSelectModel={handleSelectDataShowModel}
-          agenticResult={agenticResult}
-        />
-
-        {data?.demoMode && (
-          <div className="state-box warn" role="status">
-            <strong>⚠️ MODO DEMONSTRAÇÃO LOCAL:</strong>{' '}
-            {data.demoNotice || 'Dados sintéticos de exemplo (sem conexão Databricks ativa).'}
+        {showQuickTip && (
+          <div className="quick-tip-banner" role="note">
+            <Info size={14} />
+            <span>
+              <strong>Primeira visita?</strong> Clique em qualquer país (cartão ou gráfico) para filtrar toda a tela, ou
+              troque de visão no <strong>Data Show</strong> abaixo.
+            </span>
+            <button
+              type="button"
+              className="quick-tip-close"
+              onClick={() => setShowQuickTip(false)}
+              aria-label="Dispensar dica rápida"
+            >
+              <X size={14} />
+            </button>
           </div>
         )}
 
@@ -311,6 +330,38 @@ export default function App() {
             <button className="btn" onClick={() => loadData(country, year)}>
               Tentar novamente
             </button>
+          </div>
+        )}
+
+        {!loading && !error && data && data.rowCount === 0 && (
+          <div className="state-box empty" role="status">
+            <h3>
+              Nenhum pedido encontrado para {country} em {year}
+            </h3>
+            <p>
+              A combinação de filtros selecionada não possui registros. Restaure os filtros para voltar aos indicadores.
+            </p>
+            <button
+              className="btn primary"
+              onClick={() => {
+                setCountry('ALL');
+                setYear('ALL');
+              }}
+            >
+              Restaurar Todos os Filtros
+            </button>
+          </div>
+        )}
+
+        <DataShowGallery
+          activeModelId={activeModel}
+          onSelectModel={handleSelectDataShowModel}
+          agenticResult={agenticResult}
+        />
+
+        {data?.demoMode && (
+          <div className="state-box warn" role="status">
+            <strong>⚠️ Modo Demonstração Local:</strong> {cleanDemoNotice(data.demoNotice)}
           </div>
         )}
 
@@ -326,26 +377,6 @@ export default function App() {
           </div>
         )}
 
-        {!loading && !error && data && data.rowCount === 0 && (
-          <div className="state-box empty">
-            <h3>
-              Nenhum pedido encontrado para {country} em {year}
-            </h3>
-            <p>
-              A combinação de filtros selecionada não retornou linhas na tabela Gold. Limpe os filtros para restaurar a visão executiva.
-            </p>
-            <button
-              className="btn primary"
-              onClick={() => {
-                setCountry('ALL');
-                setYear('ALL');
-              }}
-            >
-              Restaurar Todos os Filtros
-            </button>
-          </div>
-        )}
-
         {!loading && !error && data && data.summary && data.rowCount > 0 && (
           <>
             {data.mixedCurrencies ? (
@@ -353,7 +384,7 @@ export default function App() {
                 <div className="state-box info-banner" role="status">
                   <strong>💱 Moedas distintas ({(data.currenciesPresent || []).join(', ')}):</strong>{' '}
                   {data.currencyNotice ||
-                    'Totais consolidados entre países bloqueados até definição da moeda base e fonte FX; valores exibidos por moeda nativa.'}
+                    'Totais consolidados exibidos em BRL com câmbio oficial (BCB PTAX USD + Frankfurter/BCE MXN) e detalhados por moeda nativa.'}
                 </div>
                 <section className="kpi-grid">
                   {data.consolidatedBrl && (
@@ -366,37 +397,53 @@ export default function App() {
                       <div className="kpi-meta">
                         Bruta: {fmtCurrency(data.consolidatedBrl.grossRevenue, 'BRL')} • Ticket:{' '}
                         {fmtCurrency(data.consolidatedBrl.averageTicket, 'BRL')} • Margem{' '}
-                        {fmtPct(data.consolidatedBrl.netMarginPct)} • Fonte: {data.consolidatedBrl.fxSource}
+                        {fmtPct(data.consolidatedBrl.netMarginPct)}
                       </div>
                     </article>
                   )}
-                  {(data.byCurrency || []).map((c) => (
-                    <article
-                      key={c.currency}
-                      className={`kpi-card interactive-kpi ${country === c.country ? 'highlight' : ''}`}
-                      onClick={() => setCountry(country === c.country ? 'ALL' : c.country)}
-                    >
-                      <div className="kpi-head-row">
-                        <span className="kpi-label">
-                          Receita Líquida ({c.currency} • {c.country})
-                        </span>
-                        <span className="margin-chip">{fmtPct(c.netMarginPct)}</span>
-                      </div>
-                      <div className="kpi-value">{fmtCurrency(c.netRevenue, c.currency)}</div>
-                      <div className="kpi-meta">
-                        Bruta: {fmtCurrency(c.grossRevenue, c.currency)} • {fmtInt(c.completedOrders)} pedidos
-                        {c.netRevenueYtd != null
-                          ? ` • YTD ${data.ytdYear || ''}: ${fmtCurrency(c.netRevenueYtd, c.currency)}`
-                          : ''}
-                      </div>
-                    </article>
-                  ))}
+                  {(data.byCurrency || []).map((c) => {
+                    const isSelected = country === c.country;
+                    const toggleCountry = () => setCountry(isSelected ? 'ALL' : c.country);
+                    return (
+                      <article
+                        key={c.currency}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        className={`kpi-card interactive-kpi ${isSelected ? 'highlight' : ''}`}
+                        onClick={toggleCountry}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleCountry();
+                          }
+                        }}
+                      >
+                        <div className="kpi-head-row">
+                          <span className="kpi-label">
+                            Receita Líquida ({c.currency} • {c.country})
+                          </span>
+                          <span className="margin-chip">{fmtPct(c.netMarginPct)}</span>
+                        </div>
+                        <div className="kpi-value">{fmtCurrency(c.netRevenue, c.currency)}</div>
+                        <div className="kpi-meta">
+                          Bruta: {fmtCurrency(c.grossRevenue, c.currency)} • {fmtInt(c.completedOrders)} pedidos
+                          {c.netRevenueYtd != null
+                            ? ` • Acumulado ${data.ytdYear || ''}: ${fmtCurrency(c.netRevenueYtd, c.currency)}`
+                            : ''}
+                        </div>
+                        <div className="kpi-click-hint">
+                          {isSelected ? 'Filtro ativo • clique para limpar' : 'Clique para filtrar este país'}
+                        </div>
+                      </article>
+                    );
+                  })}
                   <article className="kpi-card">
                     <div className="kpi-head-row">
                       <span className="kpi-label">Pedidos Concluídos (Total)</span>
                     </div>
                     <div className="kpi-value">{fmtInt(data.summary.completedOrders)}</div>
-                    <div className="kpi-meta">Contagem adimensional • {data.periodLabel}</div>
+                    <div className="kpi-meta">Soma de todos os mercados • {data.periodLabel}</div>
                   </article>
                 </section>
               </>
@@ -405,242 +452,240 @@ export default function App() {
                 <article className="kpi-card highlight">
                   <div className="kpi-label">Receita Líquida ({data.summary.currency || 'Nativa'})</div>
                   <div className="kpi-value">{fmtCurrency(data.summary.netRevenue, data.summary.currency)}</div>
-                  <div className="kpi-meta">{data.periodLabel} • MEASURE(`Net Revenue`)</div>
+                  <div className="kpi-meta">{data.periodLabel} • Receita após descontos</div>
                 </article>
                 <article className="kpi-card">
                   <div className="kpi-label">Receita Bruta ({data.summary.currency || 'Nativa'})</div>
                   <div className="kpi-value">{fmtCurrency(data.summary.grossRevenue, data.summary.currency)}</div>
-                  <div className="kpi-meta">{data.periodLabel} • MEASURE(`Gross Revenue`)</div>
+                  <div className="kpi-meta">{data.periodLabel} • Faturamento total</div>
                 </article>
                 <article className="kpi-card">
                   <div className="kpi-label">Pedidos Concluídos</div>
                   <div className="kpi-value">{fmtInt(data.summary.completedOrders)}</div>
-                  <div className="kpi-meta">Status COMPLETED • MEASURE(`Completed Orders`)</div>
+                  <div className="kpi-meta">Pedidos faturados no período</div>
                 </article>
                 <article className="kpi-card">
                   <div className="kpi-label">Ticket Médio ({data.summary.currency || 'Nativa'})</div>
                   <div className="kpi-value">{fmtCurrency(data.summary.averageTicket, data.summary.currency)}</div>
-                  <div className="kpi-meta">Composável • TRY_DIVIDE(Net, Orders)</div>
+                  <div className="kpi-meta">Valor líquido médio por pedido</div>
                 </article>
                 <article className="kpi-card">
                   <div className="kpi-label">Margem Líquida %</div>
                   <div className="kpi-value accent">
                     {data.summary.netMarginPct != null ? fmtPct(data.summary.netMarginPct) : '—'}
                   </div>
-                  <div className="kpi-meta">Rentabilidade • TRY_DIVIDE(Net, Gross)</div>
+                  <div className="kpi-meta">Proporção Líquida / Bruta</div>
                 </article>
                 <article className="kpi-card">
-                  <div className="kpi-label">Receita Líquida YTD ({data.summary.currency || 'Nativa'})</div>
+                  <div className="kpi-label">Acumulado no Ano ({data.summary.currency || 'Nativa'})</div>
                   <div className="kpi-value">{fmtCurrency(data.summary.netRevenueYtd, data.summary.currency)}</div>
-                  <div className="kpi-meta">Janela Cumulativa • Window Measure</div>
+                  <div className="kpi-meta">Receita Líquida YTD {data.ytdYear || ''}</div>
                 </article>
               </section>
             )}
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeModel}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
-                className="ds-stage"
-              >
-                <div className="ds-stage-banner">
-                  <div>
-                    <span className="ds-stage-badge">{activeModelMeta.badge}</span>
-                    <strong className="ds-stage-title">{activeModelMeta.name}</strong>
-                    <span className="ds-stage-sub">• {activeModelMeta.audience}</span>
+            <div ref={stageRef} className="ds-stage-anchor">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeModel}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  className="ds-stage"
+                >
+                  <div className="ds-stage-banner">
+                    <div>
+                      <span className="ds-stage-badge">{activeModelMeta.badge}</span>
+                      <strong className="ds-stage-title">{activeModelMeta.name}</strong>
+                      <span className="ds-stage-sub">• {activeModelMeta.audience}</span>
+                    </div>
+                    <span className="ds-stage-engine">{activeModelMeta.engine}</span>
                   </div>
-                  <span className="ds-stage-engine">{activeModelMeta.engine}</span>
-                </div>
 
-                {(activeModel === 'c-level-boardroom' || activeModel === 'agentic-financial-copilot') &&
-                  financialInsights.length > 0 && (
-                    <section className="ds-insights-grid" aria-label="Insights financeiros calculados em tempo real">
-                      {financialInsights.map((ins) => (
-                        <article key={ins.id} className={`ds-insight-card tone-${ins.tone}`}>
-                          <div className="ds-insight-label">
-                            <Sparkles size={12} />
-                            <span>{ins.label}</span>
-                          </div>
-                          <h3>{ins.headline}</h3>
-                          <p>{ins.detail}</p>
-                        </article>
-                      ))}
-                    </section>
-                  )}
+                  {(activeModel === 'c-level-boardroom' || activeModel === 'agentic-financial-copilot') &&
+                    financialInsights.length > 0 && (
+                      <section className="ds-insights-grid" aria-label="Insights financeiros calculados em tempo real">
+                        {financialInsights.map((ins) => (
+                          <article key={ins.id} className={`ds-insight-card tone-${ins.tone}`}>
+                            <div className="ds-insight-label">
+                              <Sparkles size={12} />
+                              <span>{ins.label}</span>
+                            </div>
+                            <h3>{ins.headline}</h3>
+                            <p>{ins.detail}</p>
+                          </article>
+                        ))}
+                      </section>
+                    )}
 
-                {activeModel === 'c-level-boardroom' && (
-                  <ExecutiveCharts
-                    rows={data.byCountry}
-                    periodLabel={data.periodLabel}
-                    activeCountry={country}
-                    theme={theme}
-                    onSelectCountry={setCountry}
-                  />
-                )}
-
-                {activeModel === 'finance-pl-waterfall' && (
-                  <>
-                    <section className="charts-grid" aria-label="Gráficos financeiros P&L e meta de margem">
-                      <FinanceWaterfallChart
-                        mixedCurrencies={Boolean(data.mixedCurrencies)}
-                        consolidatedBrl={data.consolidatedBrl ?? null}
-                        summary={data.summary}
-                        periodLabel={data.periodLabel}
-                        theme={theme}
-                      />
-                      <MarginGaugeChart
-                        marginPct={activeMarginPct}
-                        targetPct={88}
-                        label="Margem Líquida vs. Meta CFO (88%)"
-                        theme={theme}
-                      />
-                    </section>
-                    <CountryMatrixTable
+                  {activeModel === 'c-level-boardroom' && (
+                    <ExecutiveCharts
                       rows={data.byCountry}
+                      periodLabel={data.periodLabel}
                       activeCountry={country}
+                      theme={theme}
                       onSelectCountry={setCountry}
                     />
-                  </>
-                )}
+                  )}
 
-                {activeModel === 'insurance-underwriting-funnel' && (
-                  <>
-                    <section className="charts-grid" aria-label="Gráficos atuariais e de subscrição de seguros">
-                      <InsuranceFunnelChart
-                        rows={data.byCountry}
-                        consolidatedBrl={data.consolidatedBrl ?? null}
-                        mixedCurrencies={Boolean(data.mixedCurrencies)}
-                        summary={data.summary}
-                        theme={theme}
-                      />
-                      <InsuranceRadarChart rows={data.byCountry} theme={theme} />
-                      <div className="chart-span-2">
+                  {activeModel === 'finance-pl-waterfall' && (
+                    <>
+                      <section className="charts-grid" aria-label="Gráficos financeiros P&L e meta de margem">
+                        <FinanceWaterfallChart
+                          mixedCurrencies={Boolean(data.mixedCurrencies)}
+                          consolidatedBrl={data.consolidatedBrl ?? null}
+                          summary={data.summary}
+                          periodLabel={data.periodLabel}
+                          theme={theme}
+                        />
                         <MarginGaugeChart
                           marginPct={activeMarginPct}
                           targetPct={88}
-                          label="Índice de Eficiência Líquida da Carteira Segurada"
+                          label="Margem Líquida vs. Meta CFO (88%)"
                           theme={theme}
                         />
-                      </div>
-                    </section>
-                    <CountryMatrixTable
-                      rows={data.byCountry}
-                      activeCountry={country}
-                      onSelectCountry={setCountry}
-                    />
-                  </>
-                )}
-
-                {activeModel === 'operational-command-center' && (
-                  <>
-                    <section className="charts-grid" aria-label="Dispersão de outliers operacionais">
-                      <div className="chart-span-2">
-                        <OperationalScatterChart
-                          rows={data.byCountry}
-                          activeCountry={country}
-                          theme={theme}
-                          onSelectCountry={setCountry}
-                        />
-                      </div>
-                    </section>
-                    <ExecutiveCharts
-                      rows={data.byCountry}
-                      periodLabel={data.periodLabel}
-                      activeCountry={country}
-                      theme={theme}
-                      onSelectCountry={setCountry}
-                    />
-                    <CountryMatrixTable
-                      rows={data.byCountry}
-                      activeCountry={country}
-                      onSelectCountry={setCountry}
-                    />
-                  </>
-                )}
-
-                {activeModel === 'agentic-financial-copilot' && (
-                  <>
-                    <section className="charts-grid" aria-label="Composição agêntica P&L e Radar">
-                      <FinanceWaterfallChart
-                        mixedCurrencies={Boolean(data.mixedCurrencies)}
-                        consolidatedBrl={data.consolidatedBrl ?? null}
-                        summary={data.summary}
-                        periodLabel={data.periodLabel}
-                        theme={theme}
+                      </section>
+                      <CountryMatrixTable
+                        rows={data.byCountry}
+                        activeCountry={country}
+                        onSelectCountry={setCountry}
                       />
-                      <InsuranceRadarChart rows={data.byCountry} theme={theme} />
-                    </section>
-                    <ExecutiveCharts
-                      rows={data.byCountry}
-                      periodLabel={data.periodLabel}
-                      activeCountry={country}
-                      theme={theme}
-                      onSelectCountry={setCountry}
-                    />
-                    <section className="panel sql-panel">
-                      <div className="panel-head">
-                        <div>
-                          <h2>Query Governada (Unity Catalog Metric View SQL)</h2>
-                          <p className="panel-sub">Consulta real executada para fundamentar os insights acima</p>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn icon-btn"
-                          onClick={() => {
-                            navigator.clipboard?.writeText(data.generatedSql);
-                            setCopiedSql(true);
-                            setTimeout(() => setCopiedSql(false), 1500);
-                          }}
-                        >
-                          {copiedSql ? <Check size={14} /> : <Copy size={14} />}
-                          <span>{copiedSql ? 'Copiado!' : 'Copiar SQL'}</span>
-                        </button>
-                      </div>
-                      <pre className="sql-box">{data.generatedSql}</pre>
-                    </section>
-                  </>
-                )}
+                    </>
+                  )}
 
-                {activeModel === 'audit-lineage-inspector' && (
-                  <>
-                    <section className="panel sql-panel">
-                      <div className="panel-head">
-                        <div>
-                          <h2>Query Governada (Unity Catalog Metric View SQL)</h2>
-                          <p className="panel-sub">Consulta executada dinamicamente sobre a Metric View YAML 1.1</p>
+                  {activeModel === 'insurance-underwriting-funnel' && (
+                    <>
+                      <section className="charts-grid" aria-label="Gráficos atuariais e de subscrição de seguros">
+                        <InsuranceFunnelChart
+                          rows={data.byCountry}
+                          consolidatedBrl={data.consolidatedBrl ?? null}
+                          mixedCurrencies={Boolean(data.mixedCurrencies)}
+                          summary={data.summary}
+                          theme={theme}
+                        />
+                        <InsuranceRadarChart rows={data.byCountry} theme={theme} />
+                        <div className="chart-span-2">
+                          <MarginGaugeChart
+                            marginPct={activeMarginPct}
+                            targetPct={88}
+                            label="Índice de Eficiência Líquida da Carteira Segurada"
+                            theme={theme}
+                          />
                         </div>
-                        <button
-                          type="button"
-                          className="btn icon-btn"
-                          onClick={() => {
-                            navigator.clipboard?.writeText(data.generatedSql);
-                            setCopiedSql(true);
-                            setTimeout(() => setCopiedSql(false), 1500);
-                          }}
-                        >
-                          {copiedSql ? <Check size={14} /> : <Copy size={14} />}
-                          <span>{copiedSql ? 'Copiado!' : 'Copiar SQL'}</span>
-                        </button>
-                      </div>
-                      <pre className="sql-box">{data.generatedSql}</pre>
-                    </section>
-                    <LineageDataTable
-                      lineage={data.parity?.lineage ?? []}
-                      parityBadgeText={parityBadgeText}
-                      parityPassed={Boolean(data.parity?.passed)}
-                    />
-                    <CountryMatrixTable
-                      rows={data.byCountry}
-                      activeCountry={country}
-                      onSelectCountry={setCountry}
-                    />
-                  </>
-                )}
-              </motion.div>
-            </AnimatePresence>
+                      </section>
+                      <CountryMatrixTable
+                        rows={data.byCountry}
+                        activeCountry={country}
+                        onSelectCountry={setCountry}
+                      />
+                    </>
+                  )}
+
+                  {activeModel === 'operational-command-center' && (
+                    <>
+                      <section className="charts-grid" aria-label="Dispersão de outliers operacionais">
+                        <div className="chart-span-2">
+                          <OperationalScatterChart
+                            rows={data.byCountry}
+                            activeCountry={country}
+                            theme={theme}
+                            onSelectCountry={setCountry}
+                          />
+                        </div>
+                      </section>
+                      <ExecutiveCharts
+                        rows={data.byCountry}
+                        periodLabel={data.periodLabel}
+                        activeCountry={country}
+                        theme={theme}
+                        onSelectCountry={setCountry}
+                      />
+                      <CountryMatrixTable
+                        rows={data.byCountry}
+                        activeCountry={country}
+                        onSelectCountry={setCountry}
+                      />
+                    </>
+                  )}
+
+                  {activeModel === 'agentic-financial-copilot' && (
+                    <>
+                      <section className="charts-grid" aria-label="Composição agêntica P&L e Radar">
+                        <FinanceWaterfallChart
+                          mixedCurrencies={Boolean(data.mixedCurrencies)}
+                          consolidatedBrl={data.consolidatedBrl ?? null}
+                          summary={data.summary}
+                          periodLabel={data.periodLabel}
+                          theme={theme}
+                        />
+                        <InsuranceRadarChart rows={data.byCountry} theme={theme} />
+                      </section>
+                      <ExecutiveCharts
+                        rows={data.byCountry}
+                        periodLabel={data.periodLabel}
+                        activeCountry={country}
+                        theme={theme}
+                        onSelectCountry={setCountry}
+                      />
+                      <section className="panel sql-panel">
+                        <div className="panel-head">
+                          <div>
+                            <h2>Consulta Governada (SQL da Base Oficial)</h2>
+                            <p className="panel-sub">
+                              Fonte: <code>{data.source}</code> • Consulta real usada nos gráficos acima
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn icon-btn"
+                            onClick={() => copySqlText(data.generatedSql)}
+                          >
+                            {copiedSql ? <Check size={14} /> : <Copy size={14} />}
+                            <span>{copiedSql ? 'Copiado!' : 'Copiar SQL'}</span>
+                          </button>
+                        </div>
+                        <pre className="sql-box">{data.generatedSql}</pre>
+                      </section>
+                    </>
+                  )}
+
+                  {activeModel === 'audit-lineage-inspector' && (
+                    <>
+                      <section className="panel sql-panel">
+                        <div className="panel-head">
+                          <div>
+                            <h2>Consulta Governada (Unity Catalog Metric View SQL)</h2>
+                            <p className="panel-sub">
+                              Origem: <code>{data.source}</code> • Executor: <code>{data.executor}</code> (OBO UC)
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn icon-btn"
+                            onClick={() => copySqlText(data.generatedSql)}
+                          >
+                            {copiedSql ? <Check size={14} /> : <Copy size={14} />}
+                            <span>{copiedSql ? 'Copiado!' : 'Copiar SQL'}</span>
+                          </button>
+                        </div>
+                        <pre className="sql-box">{data.generatedSql}</pre>
+                      </section>
+                      <LineageDataTable
+                        lineage={data.parity?.lineage ?? []}
+                        parityBadgeText={parityBadgeText}
+                        parityPassed={Boolean(data.parity?.passed)}
+                      />
+                      <CountryMatrixTable
+                        rows={data.byCountry}
+                        activeCountry={country}
+                        onSelectCountry={setCountry}
+                      />
+                    </>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </>
         )}
       </div>

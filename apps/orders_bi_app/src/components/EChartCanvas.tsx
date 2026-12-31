@@ -99,6 +99,8 @@ export function EChartCanvas({
       <div
         ref={containerRef}
         className="echart-host"
+        role="img"
+        aria-label={title ? `${title}${subtitle ? ` — ${subtitle}` : ''}` : 'Gráfico analítico interativo'}
         style={{ width: '100%', height: `${height}px` }}
       />
     </div>
