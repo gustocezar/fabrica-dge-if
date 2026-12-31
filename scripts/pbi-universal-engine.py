@@ -38,8 +38,16 @@ from pathlib import Path
 from typing import Any
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
+SRC_DIR = SCRIPT_DIR.parent / "src"
+for _p in (str(SCRIPT_DIR), str(SRC_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from databricks_factory.powerbi.layout_context import (  # noqa: E402
+    extract_bookmarks_and_layout_metadata,
+    extract_structured_filter_context,
+)
+from databricks_factory.powerbi.provenance import build_source_manifest  # noqa: E402
 
 PBIR_PAGE_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json"
 PBIR_VISUAL_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json"
@@ -92,51 +100,8 @@ def _extract_mashup_m_queries(z: zipfile.ZipFile) -> list[dict[str, str]]:
 
 
 def _extract_filter_context(z: zipfile.ZipFile) -> dict[str, Any]:
-    """Detecta automaticamente filtros ativos de data (ex.: 2026-01-01 a 2026-11-11) e filtros de relatório/página/slicer."""
-    dates_found: set[str] = set()
-    active_filters: list[dict[str, str]] = []
-    date_pat = re.compile(r"(?:datetime'|date')?(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2})?'?")
-
-    def _scan_text(scope: str, txt: str) -> None:
-        if any(k in txt for k in ("filter", "Filter", "slicer", "Between", "GreaterThan", "LessThan", "datetime'", "DateSpan")):
-            for m in date_pat.findall(txt):
-                year = int(m[:4])
-                if 2000 <= year <= 2099:
-                    dates_found.add(m)
-            if '"filters"' in txt or '"filterConfig"' in txt or '"slicer"' in txt:
-                active_filters.append({"scope": scope, "detected": "filter_or_slicer_definition"})
-
-    if "Report/Layout" in z.namelist():
-        try:
-            txt, _ = _decode_utf16(z.read("Report/Layout"))
-            _scan_text("Report/Layout", txt)
-        except Exception:
-            pass
-
-    for name in sorted(z.namelist()):
-        if name.startswith("Report/definition/") and name.endswith(".json"):
-            try:
-                txt = z.read(name).decode("utf-8-sig", errors="replace")
-                _scan_text(name, txt)
-            except Exception:
-                pass
-
-    sorted_dates = sorted(dates_found)
-    date_start = sorted_dates[0] if len(sorted_dates) >= 1 else None
-    date_end = sorted_dates[-1] if len(sorted_dates) >= 2 else (sorted_dates[0] if len(sorted_dates) == 1 else None)
-    warning = None
-    if date_start and date_end:
-        warning = (
-            f"Filtro de período detectado no Power BI original ({date_start} a {date_end}). "
-            f"Use --date-start {date_start} --date-end {date_end} na reconciliação para evitar divergência de contexto!"
-        )
-    return {
-        "detected_date_start": date_start,
-        "detected_date_end": date_end,
-        "detected_dates": sorted_dates[:10],
-        "active_filters_count": len(active_filters),
-        "homologation_warning": warning,
-    }
+    """Extrai filtros estruturados por escopo (report/page/visual/slicer) com detecção de conflitos e parse_errors."""
+    return extract_structured_filter_context(z)
 
 
 def _extract_legacy_layout(z: zipfile.ZipFile) -> dict[str, Any]:
@@ -693,6 +658,7 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
         names = set(z.namelist())
         m_queries = _extract_mashup_m_queries(z)
         filter_context = _extract_filter_context(z)
+        bookmarks_meta = extract_bookmarks_and_layout_metadata(z)
 
         # Layout: PBIR moderno OU Report/Layout legado
         has_pbir = any(n.startswith("Report/definition/pages/") and n.endswith("/page.json") for n in names)
@@ -804,6 +770,8 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
             for v in p["visuals"]:
                 v["fields"] = [f"Anon.{i}" for i, _ in enumerate(v.get("fields", []), 1)]
 
+    source_manifest = build_source_manifest(input_path, tables=tables, relationships=relationships)
+
     tmdl_files_generated: list[str] = []
     if out_zip is not None:
         with tempfile.TemporaryDirectory(prefix="pbi-universal-extract-") as td:
@@ -816,6 +784,10 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
                 m_queries=m_queries,
                 roles=roles,
             )
+            (pbip_dir / "source_manifest.json").write_text(
+                json.dumps(source_manifest, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
             tmdl_files_generated = sorted(p.relative_to(pbip_dir).as_posix() for p in pbip_dir.rglob("*.tmdl"))
             _zip_directory(pbip_dir, out_zip)
 
@@ -825,6 +797,7 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
         "extraction_mode": extraction_mode,
         "anonymized": anonymize,
         "pbixray_installed": importlib.util.find_spec("pbixray") is not None,
+        "source_manifest": source_manifest,
         "counts": {
             "tables": len(tables),
             "columns": sum(len(t.get("columns", [])) for t in tables),
@@ -834,6 +807,7 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
             "relationships": len(relationships),
             "rls_roles": len(roles),
             "pages": len(pages),
+            "bookmarks": bookmarks_meta["bookmarks_count"],
             "visuals": sum(len(p.get("visuals", [])) for p in pages),
             "power_query_m": len(m_queries),
         },
@@ -842,6 +816,7 @@ def extract_universal_to_tmdl(input_path: Path, out_zip: Path | None = None, ano
             {"id": p["id"], "displayName": p["displayName"], "width": p["width"], "height": p["height"], "visuals_count": len(p["visuals"])}
             for p in pages
         ],
+        "bookmarks": bookmarks_meta["bookmarks"],
         "filter_context": filter_context,
         "notes": notes,
         "output_pbip_zip": str(out_zip) if out_zip else None,
