@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-30T13:14:58.074Z",
-    "rev": 141
+    "updated_at": "2026-12-31T14:03:10.219Z",
+    "rev": 146
   },
   "demands": [
     {
@@ -83,6 +83,14 @@
       "title": "Kit Windows Corporativo sem Shell (BaseContainer) e Sincronizacao de Maturidade v5.3.1",
       "source": "docs/raw_notes/DEM-009-windows-noshell-kit-and-docs-maturity.md",
       "outcome": "Permitir operacao completa no Windows corporativo sem shell do agente via scripts/run-local-gates.ps1 (.tmp-last-run.log), alinhando setup-windows.ps1, AGENTS.md, USER-PLAYBOOK.md e README.md a v5.3.1.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-010",
+      "title": "Renovacao Genie Ao Vivo, Validacao hml/prod Databricks e Prontidao Release v5.3.1",
+      "source": "docs/raw_notes/DEM-010-v531-live-proof-hml-prod-and-release.md",
+      "outcome": "Renovar prova ao vivo Genie com redacao automatica de IDs, executar validacao ao vivo hml/prod no Databricks e preparar tag v5.3.1 e limpeza de historico.",
       "constraints": [],
       "non_goals": []
     }
@@ -594,6 +602,22 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_windows_noshell_kit.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-034",
+      "demand_id": "DEM-010",
+      "statement": "Prova ao vivo da Genie renovada com IDs redigidos, validacao ao vivo hml/prod registrada em RELEASE-v5.0-AUDIT.md e teste de invariante de tags pronto para release v5.3.1.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_genie_parity_5way.py",
+        "tests/test_privacy_sanitization.py e tests/test_r5_a1_v531_and_v530_known_issue.py passam verdes."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_genie_parity_5way.py tests/test_privacy_sanitization.py tests/test_r5_a1_v531_and_v530_known_issue.py"
         ]
       }
     }
@@ -1258,6 +1282,27 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_windows_noshell_kit.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-009/evidence/NODE-030/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-031",
+      "title": "Renovar prova Genie ao vivo, validar hml/prod e preparar release v5.3.1",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-034"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_genie_parity_5way.py tests/test_privacy_sanitization.py tests/test_r5_a1_v531_and_v530_known_issue.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-010/evidence/NODE-031/"
       },
       "sync": {
         "linear_issue_id": null,

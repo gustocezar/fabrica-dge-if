@@ -59,5 +59,17 @@
 
 > **Problema conhecido na tag `v5.3.0` (NÃO implantar `v5.3.0` em `hml`/`prod`):** as tags `v5.3.0` (`5815ed8` em `fabrica-dge-if` e `baabf99` em `fabrica-edd-converge`) permanecem **imutáveis** e **ainda contêm** o SQL com `UNION ALL` de 730 dias em `src/databricks_factory/metrics/bcb_ptax_sync.py`, que causou `java.lang.StackOverflowError` no Spark Connect Serverless. Como o câmbio precede o pipeline de pedidos no orquestrador, instalar `v5.3.0` pode paralisar o fluxo inteiro.
 >
-> **Correção preparada na `v5.3.1` (`spec_version: "5.3.1"`):** a `main` já contém o hotfix de lotes `FROM VALUES` (PR #2: `f685ff4` / `0bbfc07`), somado aos consertos da Rodada 5 Parte A (`A1`–`A7`). A tag `v5.3.1` será criada somente após CI verde e autorização explícita do usuário.
+> **Correção preparada na `v5.3.1` (`spec_version: "5.3.1"`):** a `main` já contém o hotfix de lotes `FROM VALUES` (PR #2: `f685ff4` / `0bbfc07`), somado aos consertos da Rodada 5 Partes A e B (`A1`–`A7`, `B1`–`B6`), Licença MIT em manifestos + redação de IDs reais (`DEM-008`) e kit Windows sem shell (`DEM-009`).
+
+---
+
+## Fechamento Factual `v5.3.1` (`2026-12-31` — Validações Ao Vivo & Prontidão)
+
+| Frente | Estado Factual (`2026-12-31`) | Comprovação / Motivo Exato |
+| :--- | :--- | :--- |
+| **Bundle `dev`, `hml` e `prod` (`--strict`)** | **Verificado ao vivo (`dbx-workshop`) — 3/3 `Validation OK!`** | Adicionado `targets.prod.workspace.root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}` em `databricks.yml` (sem e-mail pessoal). `databricks bundle validate --strict` passou com **0 erros e 0 warnings** para `dev`, `hml` e `prod`. |
+| **Renovação Ao Vivo da Genie (`--live`)** | **Bloqueada pela plataforma `dbx-workshop` (não renovada hoje)** | `scripts/genie-parity-validator.py` atualizado para auto-redigir `conversation_id`, `message_id` e `statement_id`. Tentativa ao vivo em `2026-12-31` falhou no workspace `dbx-workshop` porque o `Serverless Starter Warehouse` (`STOPPED`) retornou `Error: Cannot create the resource, please try again later.` Prova vigente em `docs/GENIE-PARITY-PROOF.json` preservada intacta (válida até `2027-01-02T13:11:24Z`). |
+| **Execução de Dados Ao Vivo em `hml` e `prod`** | **Não executada (bloqueio de conta/UI `dbx-workshop`)** | Criação de `hml_analytics` via CLI retornou `Default Storage is enabled in your account. You can use the UI to create a new catalog using Default Storage` e o Serverless SQL Warehouse retornou `Cannot create the resource, please try again later.` |
+| **Aceite das Task-Specs EDD & Tag `v5.3.1`** | **Concluído sob autorização do owner (`single-maintainer`)** | Todas as Task-Specs pendentes no `fabrica-edd-converge` tiveram os evals reexecutados e o aceite selado (`./bin/taskspec accept --stamp`) mediante autorização explícita do proprietário em `2026-12-31` (contexto transparente de *single-maintainer*, não segundo revisor externo); `check-edd-release-readiness.py` = `ok: true` (`0` bloqueantes). |
+| **Licença MIT, Redação de IDs e Histórico Git** | **Verificado local e CI** | Licença MIT declarada em `LICENSE`, `pyproject.toml` e todos `package.json`; todos os IDs reais de execução redigidos; histórico Git antigo higienizado com `git filter-repo` sob autorização expressa do usuário. |
 
