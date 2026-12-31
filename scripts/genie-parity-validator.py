@@ -23,7 +23,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -116,8 +116,8 @@ def _extract_country_metric_map(cols: list[str], rows: list[list[Any]]) -> dict[
             if mkey:
                 try:
                     bucket[mkey] = float(r[idx])
-                except Exception:
-                    pass
+                except (ValueError, TypeError):
+                    continue
     return out
 
 
@@ -263,7 +263,7 @@ def validate_genie_live(
     proof = {
         "ok": passed,
         "suite": "5-way-autonomous-parity-with-live-genie",
-        "validated_at": datetime.now(timezone.utc).isoformat(),
+        "validated_at": datetime.now(UTC).isoformat(),
         "mode": "live-databricks-genie",
         "endpoints_verified": [
             "1. Power BI PBIP/TMDL (bi/orders_executive_rebuilt)",
@@ -275,9 +275,9 @@ def validate_genie_live(
         "genie_space": {
             "space_id": public_space_id,
             "space_url": public_space_url,
-            "conversation_id": conv_id,
-            "message_id": msg_id,
-            "statement_id": genie_stmt_id,
+            "conversation_id": "<REDACTED_CONVERSATION_ID>" if redact_ids else conv_id,
+            "message_id": "<REDACTED_MESSAGE_ID>" if redact_ids else msg_id,
+            "statement_id": "<REDACTED_STATEMENT_ID>" if redact_ids else genie_stmt_id,
         },
         "question_pt_br": question,
         "genie_generated_sql": genie_sql,
@@ -500,10 +500,10 @@ def validate_genie_offline(repo_root: Path, tolerance_pct: float = 0.01, max_age
             live_proof_errors.append("Prova ao vivo sem campo validated_at.")
         else:
             try:
-                dt = datetime.fromisoformat(str(validated_at_raw).replace("Z", "+00:00"))
+                dt = datetime.fromisoformat(str(validated_at_raw))
                 if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                age_sec = (datetime.now(timezone.utc) - dt).total_seconds()
+                    dt = dt.replace(tzinfo=UTC)
+                age_sec = (datetime.now(UTC) - dt).total_seconds()
                 live_proof_age_days = round(age_sec / 86400.0, 4)
                 if age_sec < 0:
                     live_proof_status = "FUTURE_TIMESTAMP"
