@@ -135,6 +135,19 @@
       "non_goals": [
         "Nao executar deploy ou publicacao em workspace remoto nesta demanda."
       ]
+    },
+    {
+      "id": "DEM-015",
+      "title": "Consolidacao v5.4.0 — Orquestrador E2E Power BI, Sincronia Documental e Apresentacoes",
+      "source": "docs/raw_notes/DEM-015-v540-pbi-orchestrator-and-docs-sync.md",
+      "outcome": "Entregar CLI scripts/pbi-migration-orchestrator.py encadeando P0+P1+P2 ponta a ponta e sincronizar spec, README, playbook, auditoria, status semanal e decks executivos para v5.4.0.",
+      "constraints": [
+        "100% fixtures sinteticas genericas; tags historicas v5.2.0, v5.3.0 e v5.3.1 imutaveis.",
+        "Nao editar manualmente docs/GENIE-PARITY-PROOF.json; nao publicar no Power BI."
+      ],
+      "non_goals": [
+        "Nao forcar execucao ao vivo enquanto o Serverless Starter Warehouse estiver indisponivel na plataforma Databricks."
+      ]
     }
   ],
   "requirements": [
@@ -855,6 +868,51 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p2_4_utf8_preview_server.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-048",
+      "demand_id": "DEM-015",
+      "statement": "Orquestrador E2E scripts/pbi-migration-orchestrator.py integrando proveniencia SHA-256, contexto/bookmarks, DAX/M, linhagem tipada, taxonomia anti-falso-positivo, HTML/TSX e indice HTTP UTF-8.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_pbi_migration_orchestrator.py passa."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_pbi_migration_orchestrator.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-049",
+      "demand_id": "DEM-015",
+      "statement": "Sincronia v5.4.0 em factory-blueprint.yaml, README, USER-PLAYBOOK, RELEASE-v5.0-AUDIT, setup-windows.ps1 e WEEKLY-STATUS.md mantendo tags historicas imutaveis.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_v540_release_maturity.py e tests/test_r5_a1_v531_and_v530_known_issue.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v540_release_maturity.py tests/test_r5_a1_v531_and_v530_known_issue.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-050",
+      "demand_id": "DEM-015",
+      "statement": "Sincronia das apresentacoes executivas (docs/architecture/01..05.html e apresentacoes/) para v5.4.0 com checagem anti-mojibake UTF-8.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_v540_release_maturity.py e tests/test_r5_b6_presentations_honest_and_value.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v540_release_maturity.py tests/test_r5_b6_presentations_honest_and_value.py"
         ]
       }
     }
@@ -1817,6 +1875,73 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p2_4_utf8_preview_server.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-014/evidence/NODE-044/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-045",
+      "title": "v5.4.0: Orquestrador E2E Power BI (Blocos 1-3 integrados)",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-048"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_pbi_migration_orchestrator.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-015/evidence/NODE-045/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-046",
+      "title": "v5.4.0: Sincronia spec, README, playbook, auditoria e setup Windows",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-049"
+      ],
+      "depends_on": [
+        "NODE-045"
+      ],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v540_release_maturity.py tests/test_r5_a1_v531_and_v530_known_issue.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-015/evidence/NODE-046/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-047",
+      "title": "v5.4.0: Sincronia das apresentacoes executivas e checagem UTF-8",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-050"
+      ],
+      "depends_on": [
+        "NODE-046"
+      ],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v540_release_maturity.py tests/test_r5_b6_presentations_honest_and_value.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-015/evidence/NODE-047/"
       },
       "sync": {
         "linear_issue_id": null,
