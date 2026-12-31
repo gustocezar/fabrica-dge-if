@@ -9,7 +9,7 @@ timestamp: 2026-12-31T17:00:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -71,7 +71,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -94,8 +94,38 @@ Required evidence: L2
 
 Planned verification: `tests/test_r4_b6_presentations_and_versioning.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Evidence: Pending NODE-032 execution.
+Evidence: `delivery-graph/demands/DEM-011/evidence/NODE-032/artifacts/EVD-001-command.json` (3 passed).
 
-Result: UNPROVEN
+Result: PASS
+
+## Actual Change Surface
+
+- `tests/test_r4_b6_presentations_and_versioning.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Substituída a asserção de prefixo de SHA pré-`git filter-repo` pela verificação comportamental da tag `v5.2.0` (`spec_version < 5.3`, ancestral estrito e diferente de `HEAD`).
+
+### How It Works
+
+`test_b6_spec_version_bumped_to_5_3_0_without_moving_v5_2_0_tag` valida o objeto Git da tag `v5.2.0` independentemente de reescrita de histórico.
+
+### Autonomous Decisions
+
+Mantida paridade exata do teste nos dois repositórios.
+
+### Drawbacks and Residual Risks
+
+Nenhum risco residual identificado.
+
+### Verification Summary
+
+`NODE-032` concluído (`32/32` nós `done`), `IW-010` `VALID` em `completed/`, `validate-factory-flow-gate.py` e `ruff` verdes.
+
+## Knowledge Promotion
+
+- Testes de imutabilidade de tags devem validar conteúdo e ancestralidade via `git show` / `git merge-base` em vez de prefixos de SHA literais.
