@@ -24,10 +24,20 @@ def _run_preflight(*args: str) -> tuple[int, dict]:
     return proc.returncode, payload
 
 
-def test_p0_4_preflight_passes_on_current_repo_in_offline_mode() -> None:
+def test_p0_4_preflight_passes_on_current_repo_in_offline_mode(tmp_path: Path) -> None:
     assert PREFLIGHT_SCRIPT.is_file(), "scripts/preflight-check.py ausente"
-    rc, data = _run_preflight("--project-dir", str(REPO_ROOT), "--offline")
-    assert rc == 0, f"Preflight offline deveria passar no repo atual: {data}"
+    if (REPO_ROOT / ".git").exists():
+        target_dir = REPO_ROOT
+        extra_args: list[str] = []
+    else:
+        # Em containers Docker QA onde .dockerignore omite .git/, usa um repositório isolado limpo
+        target_dir = tmp_path / "clean_repo_docker"
+        target_dir.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=target_dir, check=True)
+        extra_args = ["--home-dir", str(tmp_path)]
+
+    rc, data = _run_preflight("--project-dir", str(target_dir), *extra_args, "--offline")
+    assert rc == 0, f"Preflight offline deveria passar em repositório Git isolado: {data}"
     assert data["ok"] is True
     assert data["git_root_safe"] is True
     assert data["missing_prerequisites"] == []
