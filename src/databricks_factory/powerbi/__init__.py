@@ -9,6 +9,11 @@ from databricks_factory.powerbi.bookmark_controller import (
     render_bookmark_controls_html,
     render_bookmark_controls_tsx,
 )
+from databricks_factory.powerbi.data_show import (
+    DATA_SHOW_CATALOG,
+    list_data_show_templates,
+    route_agentic_intent,
+)
 from databricks_factory.powerbi.dax_translator import (
     Diagnostic,
     MeasureFilter,
@@ -65,6 +70,7 @@ from databricks_factory.powerbi.powerquery_m import (
 )
 
 __all__ = [
+    "DATA_SHOW_CATALOG",
     "BookmarkDefinition",
     "DateRangeFilter",
     "DerivedColumnSpec",
@@ -103,6 +109,7 @@ __all__ = [
     "evaluate_powerquery_calendar",
     "extract_var_bindings",
     "filter_dataset_rows",
+    "list_data_show_templates",
     "paginate_dataset",
     "render_bookmark_controls_html",
     "render_bookmark_controls_tsx",
@@ -110,6 +117,7 @@ __all__ = [
     "render_interactive_filter_bar_html",
     "render_interactive_filter_bar_tsx",
     "render_matrix_html",
+    "route_agentic_intent",
     "translate_dax_measure",
     "validate_report_references",
 ]

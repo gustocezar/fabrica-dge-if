@@ -1,0 +1,18 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_data_show_gallery.py",
+    "tests/test_privacy_sanitization.py"
+  ],
+  "exit_code": 0,
+  "stdout": "......                                                                   [100%]\n6 passed in 0.22s\n",
+  "stderr": "",
+  "created_at": "2026-12-31T22:10:39.158Z",
+  "artifacts": []
+}

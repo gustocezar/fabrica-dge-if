@@ -43,6 +43,7 @@ for _p in (str(SCRIPT_DIR), str(SRC_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from databricks_factory.powerbi.data_show import DATA_SHOW_CATALOG  # noqa: E402
 from databricks_factory.powerbi.layout_context import (  # noqa: E402
     extract_bookmarks_and_layout_metadata,
     extract_structured_filter_context,
@@ -1053,6 +1054,13 @@ WEB_TEMPLATES_CATALOG = {
         "border": "#243554",
     },
 }
+
+for _ds_id, _ds_cfg in DATA_SHOW_CATALOG.items():
+    WEB_TEMPLATES_CATALOG[_ds_id] = {
+        **_ds_cfg,
+        "description": _ds_cfg.get("tagline", _ds_cfg.get("name", _ds_id)),
+        "muted": _ds_cfg.get("muted", "#94a3b8"),
+    }
 
 
 def _extract_theme_palette(z: zipfile.ZipFile | None = None, pbip_dir: Path | None = None) -> dict[str, Any]:
