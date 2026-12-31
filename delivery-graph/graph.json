@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-31T17:37:54.877Z",
-    "rev": 168
+    "updated_at": "2026-12-31T18:19:13.132Z",
+    "rev": 176
   },
   "demands": [
     {
@@ -109,6 +109,19 @@
       "outcome": "Entregar proveniencia por hash SHA-256, extracao estruturada de filtros/bookmarks/grupos, executor SQL Databricks retomavel via stdin/UTF-8 e preflight contra raiz Git ampla.",
       "constraints": [],
       "non_goals": []
+    },
+    {
+      "id": "DEM-013",
+      "title": "Bloco 2 (P1) — Tradutor DAX Multi-Tabela, Power Query M Dinamico, Linhagem Tipada e Taxonomia de Homologacao",
+      "source": "docs/raw_notes/DEM-013-p1-pbi-dax-powerquery-lineage-taxonomy.md",
+      "outcome": "Entregar tradutor DAX multi-tabela com diagnostico fiel de relacoes, motor Power Query M de calendario dinamico, validador de referencias com linhagem tipada e taxonomia unica de homologacao com matriz de cobertura deterministica.",
+      "constraints": [
+        "100% fixtures sinteticas genericas (zero nomes de clientes, relatorios ou caminhos corporativos).",
+        "Nenhuma publicacao ou alteracao em relatorios no Power BI."
+      ],
+      "non_goals": [
+        "Nao alterar interface HTML/React do Bloco 3 nesta demanda."
+      ]
     }
   ],
   "requirements": [
@@ -709,6 +722,66 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_4_preflight_git_root_guard.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-040",
+      "demand_id": "DEM-013",
+      "statement": "P1.1: Tradutor DAX multi-tabela com resolucao de VAR/tabelas virtuais, diagnosticos fieis de M:N e bidirecionalidade, USERELATIONSHIP, TREATAS, ISINSCOPE, SELECTEDVALUE e filtros pos-agregacao/Top N.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_p1_1_multitable_dax_translator.py passa."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_1_multitable_dax_translator.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-041",
+      "demand_id": "DEM-013",
+      "statement": "P1.2: Motor Power Query M de calendario dinamico com suporte a DateTime.LocalNow() sem data fixa arbitraria e Table.AddColumn tipado compilado para Databricks SQL.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_p1_2_powerquery_m_calendar.py passa."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_2_powerquery_m_calendar.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-042",
+      "demand_id": "DEM-013",
+      "statement": "P1.3: Validador de referencias relatorio <-> modelo sem substituicao fuzzy e grafo tipado de linhagem (confirmed/inferred/unknown) com bloqueio de homologacao para arestas nao confirmadas.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_p1_3_reference_validator_and_lineage.py passa."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_3_reference_validator_and_lineage.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-043",
+      "demand_id": "DEM-013",
+      "statement": "P1.4: Taxonomia unica de homologacao anti-falso-positivo e matriz de cobertura com denominador unico integradas em scripts/pbi-dax-homologator.py.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_p1_4_homologation_taxonomy.py e tests/test_pbi_universal_engine.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_4_homologation_taxonomy.py tests/test_pbi_universal_engine.py"
         ]
       }
     }
@@ -1499,6 +1572,94 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_4_preflight_git_root_guard.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-012/evidence/NODE-036/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-037",
+      "title": "P1.1: Tradutor DAX multi-tabela com VAR/tabelas virtuais e diagnosticos M:N/bidirecional",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-040"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_1_multitable_dax_translator.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-013/evidence/NODE-037/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-038",
+      "title": "P1.2: Motor Power Query M de calendario dinamico (DateTime.LocalNow e Table.AddColumn)",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-041"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_2_powerquery_m_calendar.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-013/evidence/NODE-038/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-039",
+      "title": "P1.3: Validador de referencias relatorio <-> modelo e grafo tipado de linhagem",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-042"
+      ],
+      "depends_on": [
+        "NODE-037"
+      ],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_3_reference_validator_and_lineage.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-013/evidence/NODE-039/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-040",
+      "title": "P1.4: Taxonomia unica de homologacao anti-falso-positivo e matriz de cobertura",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-043"
+      ],
+      "depends_on": [
+        "NODE-039"
+      ],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_4_homologation_taxonomy.py tests/test_pbi_universal_engine.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-013/evidence/NODE-040/"
       },
       "sync": {
         "linear_issue_id": null,

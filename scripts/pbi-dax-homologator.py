@@ -26,6 +26,15 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+SRC_DIR = Path(__file__).resolve().parent.parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from databricks_factory.powerbi.homologation_taxonomy import (
+    HomologationInput,
+    build_coverage_matrix,
+)
+
 
 def _parse_date_tuple(iso_date: str) -> tuple[int, int, int]:
     m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", iso_date.strip())
@@ -71,7 +80,6 @@ def generate_windows_ssas_probe(
 ) -> dict[str, Any]:
     """Gera query DAX + PowerShell 100% read-only para coletar ground truth no Windows sem abrir Editor DAX."""
     dax = build_dax_evaluate_query(measures, date_table, date_column, group_by_column, date_start, date_end)
-    dax_escaped = dax.replace('"', '`"')
     ps_script = f"""# PowerShell Read-Only SSAS Local Probe (Windows Corporate Safe — ZERO GUI / ZERO Editor DAX)
 # Pré-requisito: apenas deixe o .pbix/.pbip aberto no Power BI Desktop (somente leitura na porta local SSAS)
 $wsRoot = Join-Path $env:LOCALAPPDATA "Microsoft\\Power BI Desktop\\AnalysisServicesWorkspaces"
@@ -137,6 +145,17 @@ def query_xmla_rest(dax_query: str, dataset_id: str, token: str, date_start: str
     }
 
 
+def _extract_metric_map(payload: dict[str, Any]) -> dict[str, float]:
+    metrics: dict[str, float] = {}
+    if "metrics" in payload:
+        return {str(k): float(v) for k, v in payload["metrics"].items()}
+    for idx, row in enumerate(payload.get("rows", [])):
+        for k, v in row.items():
+            if isinstance(v, (int, float)):
+                metrics[f"row{idx}.{k.strip('[]')}"] = float(v)
+    return metrics
+
+
 def compare_origin_and_target(origin: dict[str, Any], target: dict[str, Any], tolerance_pct: float = 0.01) -> dict[str, Any]:
     """Compara ground truth do Power BI contra Databricks/React/HTML exigindo Filter Context Parity estrita."""
     orig_fc = origin.get("filter_context") or {}
@@ -145,7 +164,25 @@ def compare_origin_and_target(origin: dict[str, Any], target: dict[str, Any], to
     o_start, o_end = str(orig_fc.get("date_start") or "ALL"), str(orig_fc.get("date_end") or "ALL")
     t_start, t_end = str(tgt_fc.get("date_start") or "ALL"), str(tgt_fc.get("date_end") or "ALL")
 
+    orig_metrics = _extract_metric_map(origin)
+    tgt_metrics = _extract_metric_map(target)
+
     if (o_start != t_start) or (o_end != t_end):
+        mismatch_inputs = [
+            HomologationInput(
+                page="homologation",
+                visual_id="dax_probe",
+                measure=k,
+                translation_status="translated",
+                executed_rows_persisted=k in tgt_metrics,
+                target_value=tgt_metrics.get(k),
+                desktop_reference_value=ov,
+                filter_context_equivalent=False,
+                lineage_all_confirmed=True,
+                tolerance_pct=tolerance_pct,
+            )
+            for k, ov in sorted(orig_metrics.items())
+        ]
         return {
             "ok": False,
             "error_code": "FILTER_CONTEXT_MISMATCH",
@@ -155,32 +192,30 @@ def compare_origin_and_target(origin: dict[str, Any], target: dict[str, Any], to
             ),
             "origin_filter_context": {"date_start": o_start, "date_end": o_end},
             "target_filter_context": {"date_start": t_start, "date_end": t_end},
+            "taxonomy_matrix": build_coverage_matrix(mismatch_inputs),
         }
 
-    # Normaliza métricas escalares ou dicionário por slice
-    orig_metrics: dict[str, float] = {}
-    tgt_metrics: dict[str, float] = {}
-
-    if "metrics" in origin and "metrics" in target:
-        orig_metrics = {str(k): float(v) for k, v in origin["metrics"].items()}
-        tgt_metrics = {str(k): float(v) for k, v in target["metrics"].items()}
-    else:
-        # Formato rows: [{key_col: ..., "[Measure]": val}]
-        for idx, row in enumerate(origin.get("rows", [])):
-            for k, v in row.items():
-                if isinstance(v, (int, float)):
-                    orig_metrics[f"row{idx}.{k.strip('[]')}"] = float(v)
-        for idx, row in enumerate(target.get("rows", [])):
-            for k, v in row.items():
-                if isinstance(v, (int, float)):
-                    tgt_metrics[f"row{idx}.{k.strip('[]')}"] = float(v)
-
     discrepancies: list[dict[str, Any]] = []
+    taxonomy_inputs: list[HomologationInput] = []
     comparisons = 0
     max_diff_pct = 0.0
     for k, ov in sorted(orig_metrics.items()):
         if k not in tgt_metrics:
             discrepancies.append({"metric": k, "reason": "MISSING_IN_TARGET", "origin": ov, "target": None})
+            taxonomy_inputs.append(
+                HomologationInput(
+                    page="homologation",
+                    visual_id="dax_probe",
+                    measure=k,
+                    translation_status="translated",
+                    executed_rows_persisted=False,
+                    target_value=None,
+                    desktop_reference_value=ov,
+                    filter_context_equivalent=True,
+                    lineage_all_confirmed=True,
+                    tolerance_pct=tolerance_pct,
+                )
+            )
             continue
         tv = tgt_metrics[k]
         diff = 0.0 if abs(ov - tv) <= 1e-6 else round(abs(ov - tv) / max(abs(ov), 1e-9) * 100.0, 6)
@@ -188,6 +223,20 @@ def compare_origin_and_target(origin: dict[str, Any], target: dict[str, Any], to
         max_diff_pct = max(max_diff_pct, diff)
         if diff > tolerance_pct:
             discrepancies.append({"metric": k, "origin": ov, "target": tv, "diff_pct": diff})
+        taxonomy_inputs.append(
+            HomologationInput(
+                page="homologation",
+                visual_id="dax_probe",
+                measure=k,
+                translation_status="translated",
+                executed_rows_persisted=True,
+                target_value=tv,
+                desktop_reference_value=ov,
+                filter_context_equivalent=True,
+                lineage_all_confirmed=True,
+                tolerance_pct=tolerance_pct,
+            )
+        )
 
     return {
         "ok": len(discrepancies) == 0 and comparisons > 0,
@@ -197,6 +246,7 @@ def compare_origin_and_target(origin: dict[str, Any], target: dict[str, Any], to
         "max_diff_pct": max_diff_pct,
         "tolerance_pct": tolerance_pct,
         "discrepancies": discrepancies,
+        "taxonomy_matrix": build_coverage_matrix(taxonomy_inputs),
     }
 
 
