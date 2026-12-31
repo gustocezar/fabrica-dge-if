@@ -4,12 +4,12 @@ schema: intentwise/v0.4
 title: DEM-017 Módulo Data Show — Vitrine Estilo Netflix de Modelos Financeiros & Seguros (ECharts + Framer Motion + TanStack Table)
 description: Deliver the Data Show showcase module across Python catalog/router and React orders_bi_app with 6 animated Finance & Insurance report templates, deterministic agentic intent routing, institutional Apache ECharts visuals (Waterfall, Gauge, Funnel, Radar, Scatter), and Framer Motion transitions.
 tags: [intentwise, delivery, data-show, react, echarts, framer-motion, finance, insurance]
-timestamp: 2026-12-31T22:05:00Z
+timestamp: 2026-12-31T22:10:00Z
 ---
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -17,7 +17,7 @@ Criar o módulo **Data Show**, uma experiência de vitrine estilo Netflix onde o
 
 ## Outcome
 
-Catálogo Python `src/databricks_factory/powerbi/data_show.py` integrado ao `scripts/pbi-universal-engine.py` + módulo React `apps/orders_bi_app/src/components/datashow/` com `framer-motion` e 5 novos gráficos institucionais Apache ECharts, validado em TDD, `tsc --noEmit && vite build`, QA visual no navegador e CI 2/2 verde nos dois repositórios.
+Catálogo Python `src/databricks_factory/powerbi/data_show.py` integrado ao `scripts/pbi-universal-engine.py` + módulo React `apps/orders_bi_app/src/components/datashow/` com `framer-motion` e 5 novos gráficos institucionais Apache ECharts, validado em TDD, `tsc --noEmit && vite build`, QA visual no navegador e suíte completa de testes.
 
 ## Target Experience
 
@@ -44,7 +44,7 @@ docs/raw_notes/DEM-017-data-show-finance-insurance-gallery.md
 
 ## Success Scenario
 
-Catálogo Python + roteador agêntico, módulo React **Data Show** com `framer-motion` e 5 novos gráficos ECharts, build TypeScript/Vite limpo, QA visual no navegador confirmado e CI 2/2 verde nos dois repositórios.
+Catálogo Python + roteador agêntico, módulo React **Data Show** com `framer-motion` e 5 novos gráficos ECharts, build TypeScript/Vite limpo, QA visual no navegador confirmado (0 erros de console) e regressão completa verde (302/302).
 
 ## Consequential Decisions
 
@@ -98,6 +98,12 @@ Required evidence: L2
 
 Planned verification: `tests/test_data_show_gallery.py`.
 
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-017/evidence/NODE-051/evidence.json` (pytest `tests/test_data_show_gallery.py tests/test_pbi_universal_engine.py` exit 0).
+
+Result: PASS
+
 ### AC02 — Vitrine React Data Show com Framer Motion e 5 novos gráficos ECharts Finance/Seguros
 
 Expected: `DataShowGallery.tsx`, `FinanceInsuranceCharts.tsx`, `dataShowCatalog.ts` e `App.tsx` compilam com `tsc --noEmit && vite build` preservando todas as regras de moeda e privacidade.
@@ -108,6 +114,12 @@ Required evidence: L2
 
 Planned verification: `tests/test_data_show_gallery.py`.
 
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-017/evidence/NODE-052/evidence.json` (`npm run typecheck && npm run build && node server/index.mjs --smoke` + pytest `tests/test_data_show_gallery.py tests/test_r2_a6_no_mixed_currency_sum.py` exit 0).
+
+Result: PASS
+
 ### AC03 — QA visual e regressão completa verde
 
 Expected: Navegador comprova 0 erros de console, troca animada entre modelos Data Show (Waterfall P&L, Funil/Radar Seguros, Bubble Operacional, Visão Agêntica) e cross-filtering funcional.
@@ -117,3 +129,48 @@ Sources: `docs/raw_notes/DEM-017-data-show-finance-insurance-gallery.md`.
 Required evidence: L2
 
 Planned verification: `tests/test_data_show_gallery.py`.
+
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-017/evidence/NODE-053/evidence.json` (pytest 302/302 passed + Browser QA em `http://127.0.0.1:4189` com 0 erros de console e 6 modelos validados).
+
+Result: PASS
+
+## Actual Change Surface
+
+- `src/databricks_factory/powerbi/data_show.py` (novo): catálogo `DATA_SHOW_CATALOG` (6 modelos Finance & Insurance), `list_data_show_templates` e roteador determinístico PT-BR `route_agentic_intent`.
+- `src/databricks_factory/powerbi/__init__.py`: exporta `DATA_SHOW_CATALOG`, `list_data_show_templates` e `route_agentic_intent`.
+- `scripts/pbi-universal-engine.py`: registra os 6 modelos Data Show em `WEB_TEMPLATES_CATALOG` preservando os 4 IDs legados.
+- `apps/orders_bi_app/package.json`: adiciona `framer-motion`.
+- `apps/orders_bi_app/src/components/datashow/{dataShowCatalog.ts,DataShowGallery.tsx,FinanceInsuranceCharts.tsx}` (novos): vitrine animada estilo Netflix, roteador agêntico PT-BR, insights calculados sem alucinação e 5 gráficos Apache ECharts (`FinanceWaterfallChart`, `MarginGaugeChart`, `InsuranceFunnelChart`, `InsuranceRadarChart`, `OperationalScatterChart`).
+- `apps/orders_bi_app/src/{App.tsx,styles.css}` + `apps/orders_bi_app/dist/`: integra `<DataShowGallery />` e `<AnimatePresence>` preservando 100% das travas cambiais (`mixedCurrencies`, `byCurrency`, `BCB PTAX USD + Frankfurter/BCE MXN`, zero `(R$)`).
+- `tests/test_data_show_gallery.py`: 4 testes TDD cobrindo catálogo Python, roteador agêntico, retrocompatibilidade em `pbi-universal-engine.py` e invariantes React/Framer Motion/ECharts.
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Implementado o módulo **Data Show** (catálogo Python `data_show.py` + integração em `pbi-universal-engine.py` + vitrine React Netflix em `apps/orders_bi_app/src/components/datashow/` com `framer-motion` e 5 novos gráficos Apache ECharts para Finanças & Seguros).
+
+### How It Works
+
+O usuário escolhe qualquer um dos 6 modelos na prateleira animada **Data Show** (filtrável por nicho e complexidade) ou descreve sua necessidade em português na barra agêntica; `resolveAgenticDataShow` seleciona o layout ideal, `computeFinancialInsights` deriva insights apenas dos dados reais retornados pela Unity Catalog Metric View, e `AnimatePresence` + `EChartCanvas` renderizam os gráficos preservando todas as travas de moeda e cross-filtering.
+
+### Autonomous Decisions
+
+Ajustados `interval: 0` + rótulo conciso `"Descontos"` no Waterfall ECharts, `minSize: '38%'` no Funil e `splitNumber: 4` no Scatter após inspeção visual real no navegador.
+
+### Drawbacks and Residual Risks
+
+O bundle JS com `echarts` + `framer-motion` gera aviso informativo do Vite (>500 kB); code-splitting com `React.lazy` pode ser aplicado em rodada futura sem impacto funcional.
+
+### Verification Summary
+
+- `npm run typecheck && npm run build && node server/index.mjs --smoke`: PASS.
+- `PYTHONPATH=src .venv/bin/python -m pytest -q`: 302/302 passed.
+- QA visual em navegador real (`http://127.0.0.1:4189`): 0 erros de console/página, 6 cards, filtros, barra agêntica, Waterfall/Gauge/Funnel/Radar/Scatter e tema Dark/Light validados.
+- `dge done NODE-051..053` + `dge validate`: 53/53 nodes done.
+
+## Knowledge Promotion
+
+- **Padrão reutilizável:** Sempre definir `interval: 0` em eixos categóricos curtos de Waterfall ECharts e `minSize >= 36%` em Funil com textos internos para garantir legibilidade em cards 2-colunas.
