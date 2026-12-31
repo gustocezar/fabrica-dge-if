@@ -31,7 +31,7 @@ PROTECTED_EXACT = {"databricks.yml", "azure-pipelines.yml"}
 WAIVER_FILE_RE = re.compile(r"FLOW-WAIVER-FILE:\s*([^\s]+)", re.IGNORECASE)
 DEMAND_RE = re.compile(r"\b(DEM-\d+)\b")
 TASK_RE = re.compile(r"\b(T-\d{8}-[A-Za-z0-9_-]+)\b")
-SIG_FORMAT_RE = re.compile(r"^hmac-sha256-v2:([0-9a-f]{8}):([0-9a-f]{64})$")
+SIG_FORMAT_RE = re.compile(r"^hmac-sha256-v[23]:([0-9a-f]{8}):([0-9a-f]{64})$")
 
 
 def _is_protected(path: str) -> bool:

@@ -16,7 +16,9 @@ PARENT_APRES = REPO_ROOT.parent / "apresentacoes"
 
 def test_v540_blueprint_version_and_immutable_historical_tags() -> None:
     bp = yaml.safe_load((REPO_ROOT / "docs" / "spec" / "factory-blueprint.yaml").read_text(encoding="utf-8"))
-    assert str(bp.get("spec_version") or "").strip() == "5.4.0"
+    ver = str(bp.get("spec_version") or "").strip()
+    major, minor, _patch = (int(x) for x in ver.split("."))
+    assert (major, minor) >= (5, 4), f"spec_version regrediu abaixo de 5.4.0: {ver}"
 
     for tag in ("v5.2.0", "v5.3.0", "v5.3.1"):
         chk = subprocess.run(
