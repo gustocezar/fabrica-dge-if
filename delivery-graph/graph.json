@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-31T22:10:39.212Z",
-    "rev": 199
+    "updated_at": "2026-12-31T22:37:44.813Z",
+    "rev": 204
   },
   "demands": [
     {
@@ -174,6 +174,14 @@
       "non_goals": [
         "Nao publicar nem alterar relatorios no Power BI."
       ]
+    },
+    {
+      "id": "DEM-018",
+      "title": "Polimento de Usabilidade para Usuario Novo no Painel Executivo e Data Show",
+      "source": "docs/raw_notes/DEM-018-datashow-first-time-ux-polish.md",
+      "outcome": "13 friccoes UX da auditoria de usuario novo corrigidas com KPIs acima da dobra, estados vazios claros, contraste Tema Claro e revalidacao no navegador",
+      "constraints": [],
+      "non_goals": []
     }
   ],
   "requirements": [
@@ -1029,6 +1037,37 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_data_show_gallery.py tests/test_privacy_sanitization.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-057",
+      "demand_id": "DEM-018",
+      "statement": "Data Show compacto por padrao com seletor de 6 modelos, empty state de filtros, feedback de prompt vazio/fallback, total filtrado na matriz e ARIA nos graficos.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_datashow_first_time_ux.py e tests/test_data_show_gallery.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_datashow_first_time_ux.py tests/test_data_show_gallery.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-058",
+      "demand_id": "DEM-018",
+      "statement": "Above-the-fold 1280x800, estado vazio global no topo, linguagem de negocio limpa, feedback Copiar SQL garantido e contraste Tema Claro preservando travas cambiais e privacidade.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_datashow_first_time_ux.py",
+        "tests/test_r2_a6_no_mixed_currency_sum.py e tests/test_privacy_sanitization.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_datashow_first_time_ux.py tests/test_r2_a6_no_mixed_currency_sum.py tests/test_privacy_sanitization.py"
         ]
       }
     }
@@ -2192,6 +2231,48 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_data_show_gallery.py tests/test_privacy_sanitization.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-017/evidence/NODE-053/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-054",
+      "title": "UX Usuario Novo: Data Show compacto, empty states, total filtrado e acessibilidade",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-057"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_datashow_first_time_ux.py tests/test_data_show_gallery.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-018/evidence/NODE-054/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-055",
+      "title": "UX Usuario Novo: Above-the-fold, Tema Claro, Copiar SQL e privacidade",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-058"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_datashow_first_time_ux.py tests/test_r2_a6_no_mixed_currency_sum.py tests/test_privacy_sanitization.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-018/evidence/NODE-055/"
       },
       "sync": {
         "linear_issue_id": null,
