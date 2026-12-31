@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-31T18:19:13.132Z",
-    "rev": 176
+    "updated_at": "2026-12-31T19:53:45.817Z",
+    "rev": 184
   },
   "demands": [
     {
@@ -1748,7 +1748,7 @@
         "REQ-044"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p2_1_interactive_filters.py"
@@ -1769,7 +1769,7 @@
         "REQ-045"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p2_2_bookmark_and_field_selector.py"
@@ -1790,7 +1790,7 @@
         "REQ-046"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p2_3_matrix_pagination_and_data_guard.py"
@@ -1811,7 +1811,7 @@
         "REQ-047"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p2_4_utf8_preview_server.py"
