@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v5.4.0)</title>
+  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v5.5.0)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -122,9 +122,17 @@
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .mobile-menu-toggle {
+      display: none; width: 100%; margin-top: 10px;
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; align-items: center; justify-content: space-between;
+    }
     @media (max-width: 980px) {
       body { flex-direction: column; }
-      aside { width: 100%; min-width: 100%; height: auto; position: static; }
+      aside { width: 100%; min-width: 100%; height: auto; position: static; padding: 12px 14px; }
+      .mobile-menu-toggle { display: flex; }
+      aside.mobile-collapsed .sidebar-nav-body { display: none; }
       main { padding: 18px; }
       .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     }
@@ -253,12 +261,17 @@
   </style>
 </head>
 <body>
-  <aside>
+  <aside class="mobile-collapsed" id="portalSidebar">
     <div class="brand">
-      <div class="brand-eyebrow">Plataforma Dual • v5.4.0</div>
+      <div class="brand-eyebrow">Plataforma Dual • v5.5.0</div>
       <h1 id="brandTitle">Fábrica Agêntica</h1>
       <span class="runtime-pill"><span class="dot"></span><span id="runtimeText">Carregando...</span></span>
+      <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-expanded="false" onclick="toggleMobileSidebar()">
+        <span>☰ Menu da Fábrica &amp; Estúdio Power BI</span>
+        <span id="mobileMenuChevron">▾</span>
+      </button>
     </div>
+    <div class="sidebar-nav-body">
 
     <!-- 2-Factory Switcher -->
     <div class="mode-switcher" role="tablist" aria-label="Escolher fábrica">
@@ -352,6 +365,7 @@
       <div style="margin-top:4px;"><a href="/api/setup-windows.ps1" style="color:var(--green);text-decoration:none;font-weight:600;">🪟 Setup Windows 1-Clique (.ps1) ⬇</a></div>
       <div style="margin-top:4px;">Modo Dual: Local/Docker e Databricks Apps (1 slot).</div>
     </div>
+    </div>
   </aside>
 
   <main>
@@ -396,7 +410,7 @@
               <li><span>✅</span><span><strong>Diagnóstico & Portfólio</strong> — manter, corrigir ou remover KPIs com segurança</span></li>
               <li><span>✅</span><span><strong>Upload <code>.pbit</code> Privado em Memória</strong> — adiciona KPIs e baixa alterado (Zero-Git)</span></li>
               <li><span>✅</span><span><strong>Ontologia & Databricks Genie</strong> — glossário PT-BR, LGPD e score 100/100</span></li>
-              <li><span>✅</span><span><strong>Prova Autônoma 4 Pontas</strong> — Power BI = Databricks = React = HTML (0,00% diff)</span></li>
+              <li><span>✅</span><span><strong>Prova Autônoma 5 Pontas</strong> — Power BI = Databricks = Genie = React = HTML (0,00% diff)</span></li>
             </ul>
           </div>
           <button class="btn purple" onclick="openWorkspace('pbi', 'pbi-1')" style="width:100%;justify-content:center;">
@@ -453,7 +467,7 @@
           </div>
           <div class="flow-box pbi" onclick="openWorkspace('pbi','pbi-4')">
             <div class="f-num">PASSO 4</div>
-            <div class="f-name">Prova 4 Pontas</div>
+            <div class="f-name">Prova 5 Pontas</div>
             <div class="f-io">Garante 0,00% diff entre Power BI, UC, React e HTML.<br><span class="f-out">Saída:</span> BI auditado</div>
           </div>
         </div>
@@ -715,7 +729,7 @@
           <p class="card-desc">Não sabe exportar TMDL/PBIR? Basta enviar seu <strong><code>.pbix</code> ou <code>.pbit</code></strong> — extraímos layout exato, Power Query (M) e TMDL em memória (<strong>Zero-Git</strong>).</p>
           <div class="field">
             <label>Selecione um arquivo .pbix ou .pbit do seu computador</label>
-            <input class="input" type="file" id="pbitFileInspect" accept=".pbix,.pbit" />
+            <input class="input" type="file" id="pbitFileInspect" accept=".pbix,.pbit" aria-label="Selecionar arquivo Power BI (.pbix ou .pbit) para inspeção" />
           </div>
           <div class="btn-row">
             <button class="btn secondary" id="btnInspectPbit" onclick="extractUniversalTmdl(false)">🔍 Inspecionar &amp; Extrair TMDL</button>
@@ -815,7 +829,7 @@
         <h3>🔧 Injetar Novo KPI no seu arquivo <code>.pbit</code> privado (Zero-Git)</h3>
         <p class="card-desc">Mantém todas as suas páginas originais intactas, adiciona o novo indicador via código em memória e baixa o <code>.pbit</code> recriado.</p>
         <div class="grid-4">
-          <div class="field"><label>Arquivo .pbit de origem</label><input class="input" type="file" id="pbitFileEdit" accept=".pbit" /></div>
+          <div class="field"><label for="pbitFileEdit">Arquivo .pbit de origem</label><input class="input" type="file" id="pbitFileEdit" accept=".pbit" aria-label="Selecionar arquivo .pbit de origem para edição" /></div>
           <div class="field"><label>Nome do novo indicador</label><input class="input" id="newKpiName" value="Margem_Operacional_Nova" /></div>
           <div class="field"><label>Formato</label><input class="input" id="newKpiFmt" value="#,##0.0%" /></div>
           <div class="field"><label>Fórmula DAX</label><input class="input" id="newKpiExpr" value="DIVIDE(SUM(Orders[net_revenue]), SUM(Orders[gross_revenue]), 0)" /></div>
@@ -825,8 +839,42 @@
       </div>
 
       <div class="card">
-        <h3>🎨 Modo C — Modelos Sugeridos para HTML e React (Paridade 0,00%)</h3>
-        <p class="card-desc">Além de manter o layout original, escolha um dos <strong>4 modelos modernos</strong> abaixo para visualizar ao vivo ou baixar pronto em <strong>HTML</strong> ou <strong>React (.tsx)</strong>:</p>
+        <h3>🎬 Modo C — Data Show (Finanças &amp; Seguros) + Modelos Clássicos HTML &amp; React</h3>
+        <p class="card-desc">Escolha entre os <strong>6 modelos animados Data Show</strong> (Apache ECharts + Framer Motion + TanStack Table) ou os <strong>4 modelos clássicos</strong> para visualizar ao vivo ou baixar pronto em <strong>HTML</strong> ou <strong>React (.tsx)</strong>:</p>
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--cyan);margin-bottom:8px;">Data Show — Vitrine Finanças &amp; Seguros (6 Modelos)</div>
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="flow-box pbi" onclick="previewWebTemplate('c-level-boardroom')">
+            <div class="f-num">DATA SHOW • SIMPLES</div>
+            <div class="f-name">Boardroom Executivo (IBCS)</div>
+            <div class="f-io">KPIs limpos, combo Receita × Margem e participação.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+          <div class="flow-box pbi" onclick="previewWebTemplate('finance-pl-waterfall')">
+            <div class="f-num">DATA SHOW • CFO / P&amp;L</div>
+            <div class="f-name">Ponte Financeira P&amp;L &amp; Margem</div>
+            <div class="f-io">Waterfall Bruta → Descontos → Líquida + Gauge 88%.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+          <div class="flow-box pbi" onclick="previewWebTemplate('insurance-underwriting-funnel')">
+            <div class="f-num">DATA SHOW • SEGUROS</div>
+            <div class="f-name">Seguros: Subscrição, Funil &amp; Risco</div>
+            <div class="f-io">Funil de retenção de prêmio + Radar 4D de carteira.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+          <div class="flow-box pbi" onclick="previewWebTemplate('operational-command-center')">
+            <div class="f-num">DATA SHOW • OPERACIONAL</div>
+            <div class="f-name">Torre de Controle Operacional</div>
+            <div class="f-io">Scatter/Bubble de outliers + Matriz TanStack CSV.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+          <div class="flow-box pbi" onclick="previewWebTemplate('agentic-financial-copilot')">
+            <div class="f-num">DATA SHOW • AGÊNTICO IA</div>
+            <div class="f-name">Visão Agêntica Financeira</div>
+            <div class="f-io">Auto-layout por pergunta em PT-BR + insights reais.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+          <div class="flow-box pbi" onclick="previewWebTemplate('audit-lineage-inspector')">
+            <div class="f-num">DATA SHOW • AUDITORIA</div>
+            <div class="f-name">Auditoria, Linhagem &amp; Compliance</div>
+            <div class="f-io">Selo de paridade, fonte FX, SQL e linhagem DAX → UC.<br><span class="f-out">Clique p/ visualizar</span></div>
+          </div>
+        </div>
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;">Modelos Clássicos &amp; Espelho Fiel (4 Modelos)</div>
         <div class="grid-4" style="margin-bottom:12px;">
           <div class="flow-box pbi" onclick="previewWebTemplate('mirror')">
             <div class="f-num">MODELO 1</div>
@@ -850,6 +898,7 @@
           </div>
         </div>
         <div class="btn-row">
+          <a class="btn success" href="/bi/" target="_blank">🎬 Abrir Data Show Interativo Ao Vivo ↗</a>
           <button class="btn purple" onclick="downloadWebTemplate('html')">⬇ Baixar Modelo em HTML</button>
           <button class="btn secondary" onclick="downloadWebTemplate('react')">⚛️ Baixar Componente React (.tsx)</button>
           <a class="btn secondary" href="/demo-pbi" target="_blank">🔗 Demo Power BI Recriado Completo ↗</a>
@@ -934,17 +983,17 @@
       </div>
 
       <div class="card">
-        <h3>⚖️ Conciliação Autônoma 4 Pontas (com Paridade de Período / Filtros)</h3>
-        <p class="card-desc">Defina o <strong>mesmo período de datas do Power BI original</strong> (ex.: <code>2026-01-01</code> a <code>2026-11-11</code>) ou deixe em branco para todos os dados. A fábrica compara Power BI ↔ Databricks UC ↔ React ↔ HTML sob o mesmo contexto exato.</p>
+        <h3>⚖️ Conciliação Autônoma 5 Pontas (com Paridade de Período / Filtros)</h3>
+        <p class="card-desc">Defina o <strong>mesmo período de datas do Power BI original</strong> (ex.: <code>2026-01-01</code> a <code>2026-11-11</code>) ou deixe em branco para todos os dados. A fábrica compara Power BI ↔ Databricks UC ↔ Genie ↔ React ↔ HTML sob o mesmo contexto exato.</p>
         <div class="grid-4" style="margin-bottom:12px;">
-          <div class="field"><label>Data Inicial (opcional)</label><input class="input" type="date" id="recDateStart" onchange="loadLiveMetrics()" /></div>
-          <div class="field"><label>Data Final (opcional)</label><input class="input" type="date" id="recDateEnd" onchange="loadLiveMetrics()" /></div>
+          <div class="field"><label for="recDateStart">Data Inicial (opcional)</label><input class="input" type="date" id="recDateStart" onchange="loadLiveMetrics()" /></div>
+          <div class="field"><label for="recDateEnd">Data Final (opcional)</label><input class="input" type="date" id="recDateEnd" onchange="loadLiveMetrics()" /></div>
           <div class="field"><label>Atalho de Período</label><button class="btn secondary" style="width:100%;justify-content:center;" onclick="setPeriodPreset('2026-01-01','2026-11-11')">📅 01/01/2026 a 11/11/2026</button></div>
           <div class="field"><label>Limpar Período</label><button class="btn secondary" style="width:100%;justify-content:center;" onclick="setPeriodPreset('','')">🌐 Sem filtro de data</button></div>
         </div>
         <div class="btn-row">
-          <button class="btn success" id="btnReconcile" onclick="runReconcile4Way()">▶ Executar Prova das 4 Pontas Agora</button>
-          <a class="btn secondary" href="/bi/" target="_blank">🚀 Abrir App React BI em Nova Aba ↗</a>
+          <button class="btn success" id="btnReconcile" onclick="runReconcile4Way()">▶ Executar Prova das 5 Pontas Agora</button>
+          <a class="btn secondary" href="/bi/" target="_blank">🚀 Abrir Data Show React BI em Nova Aba ↗</a>
         </div>
         <div class="status-banner" id="reconcileBanner"></div>
         <div class="grid-4" id="reconcileKpis" style="margin-top:12px;display:none"></div>
@@ -967,7 +1016,7 @@
         <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
           <h4 style="margin:0 0 8px;font-size:14px;">⚖️ Comparador Visual: <code>pbi_origin_ground_truth.json</code> ↔ Metric View Destino</h4>
           <div class="grid-2">
-            <div class="field"><label>Enviar arquivo pbi_origin_ground_truth.json (opcional)</label><input class="input" type="file" id="gtOriginFile" accept=".json" /></div>
+            <div class="field"><label for="gtOriginFile">Enviar arquivo pbi_origin_ground_truth.json (opcional)</label><input class="input" type="file" id="gtOriginFile" accept=".json" aria-label="Selecionar arquivo JSON de ground truth do Power BI" /></div>
             <div class="field"><label>Testes rápidos de homologação (com o período acima)</label>
               <div class="btn-row">
                 <button class="btn secondary" onclick="compareGroundTruth('match')">✅ Testar Paridade 0,00%</button>
@@ -986,7 +1035,7 @@
         <p class="card-desc">Filtre por país ou ano para consultar os números governados em tempo real.</p>
         <div class="grid-2" style="max-width:440px;margin-bottom:12px;">
           <div class="field"><label>País</label>
-            <select id="liveCountry" onchange="loadLiveMetrics()">
+            <select id="liveCountry" aria-label="Filtrar país no BI ao vivo" onchange="loadLiveMetrics()">
               <option value="ALL">Todos (BR, US, MX)</option>
               <option value="BR">Brasil (BR)</option>
               <option value="US">Estados Unidos (US)</option>
@@ -994,7 +1043,7 @@
             </select>
           </div>
           <div class="field"><label>Ano</label>
-            <select id="liveYear" onchange="loadLiveMetrics()">
+            <select id="liveYear" aria-label="Filtrar ano no BI ao vivo" onchange="loadLiveMetrics()">
               <option value="ALL">Todos os Anos</option>
               <option value="2026">2026</option>
               <option value="2025">2025</option>
@@ -1183,7 +1232,7 @@
         document.getElementById('d3ResourcesList').innerHTML = resList.join('') || 'Nenhum recurso listado.';
 
         document.getElementById('d3CommitsList').innerHTML = (snap.recentCommits || []).slice(0, 6).map(c =>
-          `<div class="commit-row"><code>${esc(c.hash)}</code><span style="color:var(--muted);min-width:74px">${esc(c.date)}</span><span>${esc(c.subject)}</span></div>`
+          `<div class="commit-row"><code>${esc(c.hash)}</code><span style="color:var(--muted);min-width:86px;margin:0 4px;">• ${esc(c.date)} •</span><span>${esc(c.subject)}</span></div>`
         ).join('') || '<div style="color:var(--muted)">Sem commits recentes.</div>';
 
         // Data Step 4 Learnings & Weekly
@@ -1361,7 +1410,7 @@
             <td><span class="badge info">${esc(r.ontology_owner || 'bi')}</span><br><span style="font-size:11.5px;color:var(--muted)">${r.visuals_count || 0} visuais</span></td>
             <td>${depBadge}</td>
             <td>
-              <select class="input" style="padding:5px 8px;font-size:12px;" data-portfolio-measure="${esc(r.measure)}">
+              <select class="input" style="padding:5px 8px;font-size:12px;" aria-label="Ação de portfólio para ${esc(r.measure)}" data-portfolio-measure="${esc(r.measure)}">
                 <option value="keep" ${r.decision === 'keep' ? 'selected' : ''}>Manter (KEEP)</option>
                 <option value="optimize" ${r.decision === 'optimize' ? 'selected' : ''}>Otimizar</option>
                 <option value="retire" ${r.decision === 'retire' ? 'selected' : ''}>Descontinuar</option>
@@ -1378,7 +1427,7 @@
           wrap.innerHTML = `<h4 style="margin:0 0 8px;font-size:14px;">Melhorias Sugeridas (marque as que você aprova)</h4>` +
             imps.map(i => `<div class="gate-row">
               <div><strong>${esc(i.id)} • ${esc(i.rule)}</strong> (${esc(i.target)})<br><span style="font-size:12px;color:var(--muted)">${esc(i.description || i.recommendation || '')}</span></div>
-              <select class="input" style="width:150px;padding:5px 8px;font-size:12px;" data-imp-id="${esc(i.id)}">
+              <select class="input" style="width:150px;padding:5px 8px;font-size:12px;" aria-label="Decisão de aprovação para ${esc(i.id)}" data-imp-id="${esc(i.id)}">
                 <option value="approved" ${i.decision === 'approved' ? 'selected' : ''}>✅ Aprovar</option>
                 <option value="pending" ${i.decision === 'pending' ? 'selected' : ''}>⏳ Pendente</option>
                 <option value="rejected" ${i.decision === 'rejected' ? 'selected' : ''}>❌ Rejeitar</option>
@@ -1756,10 +1805,33 @@
         `).join('') || '<tr><td colspan="3">Glossário carregado.</td></tr>';
 
         if (data.liveGenie && data.liveGenie.space_id) {
+          const rawUrl = String(data.liveGenie.space_url || '');
+          const rawId = String(data.liveGenie.space_id || '');
+          const rawHost = String(data.liveGenie.workspace_host || '');
+          const isPlaceholderGenie = /<[^>]+>/.test(rawUrl) || /<[^>]+>/.test(rawId) || /<[^>]+>/.test(rawHost);
           document.getElementById('liveGenieCard').style.display = 'block';
-          document.getElementById('liveGenieUrl').href = data.liveGenie.space_url || '#';
-          document.getElementById('liveGenieIdBadge').textContent = 'Space ID: ' + data.liveGenie.space_id;
-          document.getElementById('liveGenieDesc').textContent = `${data.liveGenie.title} — publicado no workspace ${data.liveGenie.workspace_host}.`;
+          const urlBtn = document.getElementById('liveGenieUrl');
+          const idBadge = document.getElementById('liveGenieIdBadge');
+          const descEl = document.getElementById('liveGenieDesc');
+          if (isPlaceholderGenie) {
+            urlBtn.removeAttribute('href');
+            urlBtn.setAttribute('aria-disabled', 'true');
+            urlBtn.style.opacity = '0.6';
+            urlBtn.style.pointerEvents = 'none';
+            urlBtn.textContent = '⚙️ Configure DATABRICKS_HOST e GENIE_SPACE_ID';
+            idBadge.className = 'badge info';
+            idBadge.textContent = 'Ambiente local (sem Genie Space vinculado)';
+            descEl.textContent = 'Defina DATABRICKS_HOST e GENIE_SPACE_ID no ambiente para abrir o Genie Space diretamente no seu workspace.';
+          } else {
+            urlBtn.href = rawUrl || '#';
+            urlBtn.removeAttribute('aria-disabled');
+            urlBtn.style.opacity = '1';
+            urlBtn.style.pointerEvents = 'auto';
+            urlBtn.textContent = '🚀 Abrir Genie Space no Databricks ↗';
+            idBadge.className = 'badge ok';
+            idBadge.textContent = 'Space ID: ' + rawId;
+            descEl.textContent = `${data.liveGenie.title} — publicado no workspace ${rawHost}.`;
+          }
         }
       } catch (e) {
         console.error(e);
@@ -1936,6 +2008,16 @@
           </div>
         `;
       }
+    }
+
+    function toggleMobileSidebar() {
+      const aside = document.getElementById('portalSidebar');
+      const btn = document.getElementById('mobileMenuToggle');
+      const chev = document.getElementById('mobileMenuChevron');
+      if (!aside || !btn) return;
+      const collapsed = aside.classList.toggle('mobile-collapsed');
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      if (chev) chev.textContent = collapsed ? '▾' : '▴';
     }
 
     initPortal();

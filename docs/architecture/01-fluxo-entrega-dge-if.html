@@ -460,7 +460,7 @@
   </section>
 
   <section class="slide" data-slide="6">
-    <div class="eyebrow">Release v5.4.0 (evolução v5.3.1) • Hardening Power BI (Blocos 1–3 + Orquestrador E2E) + Fluxo Governado no CI + DQ BRL + Paridade 5 Pontas</div>
+    <div class="eyebrow">Release v5.5.0 (evolução v5.4.0 / v5.3.1) • Data Show (6 Modelos Finanças &amp; Seguros) + Apache ECharts/TanStack + Hardening Power BI + Fluxo Governado</div>
     <h2>Da Ideia à Produção 24/7: Portal Dual, Power BI Universal &amp; Homologação 5 Pontas</h2>
     <p class="lead">Além dos pilotos <code>DEM-001</code> e <code>DEM-002</code>, a fábrica opera <strong>ao vivo em <code>dev</code> no Databricks Apps</strong> com persistência durável em <strong>UC Volume exclusivo (<code>portal_state</code>)</strong>, Ontologia <code>100/100 A+</code>, FX histórico 730d (<strong>BCB PTAX USD + Frankfurter/BCE MXN</strong>) e paridade <strong>5 pontas (127 locais executadas [99 nativas + 28 BRL; 16 puladas B3] + 9 ao vivo Genie)</strong> com expiração governada de 7 dias.</p>
     <div class="grid-2" style="margin-bottom:16px">
@@ -481,7 +481,7 @@
         <p><strong>UC Metric View (YAML 1.1)</strong> com join histórico <code>bcb_ptax_daily_rates</code> na data do pedido (sem soma de moedas mistas) e paridade verificada separadamente: <strong>127 comparações locais executadas (99 nativas + 28 BRL; 16 puladas B3) + 9 ao vivo (Genie <code>&lt;GENIE_SPACE_ID&gt;</code>)</strong>.</p>
       </div>
       <div class="card">
-        <h3>4. Qualidade &amp; Hardening v5.4.0 (v5.3.1 + Blocos 1–3 Power BI) — Fluxo no CI, Evidências &amp; Docker QA</h3>
+        <h3>4. Qualidade &amp; Hardening v5.5.0 (v5.4.0 + Data Show + UX Usuário Novo + Code-Splitting) — Fluxo no CI, Evidências &amp; Docker QA</h3>
         <p><strong>187 testes <code>pytest</code></strong> (PySpark 4.0.5 real, DQ 16 checks BRL/completude/freshness, FX 730d com lotes <code>VALUES</code> ≤ 200 linhas Serverless-safe e idade máx. 7d no join, allowlist/máscara PII, ISO estrito), <strong>gate de fluxo (<code>validate-factory-flow-gate.py</code>)</strong>, <strong>reexecução de provas DGE (<code>validate-dge-evidences.py --rerun</code>)</strong>, <strong>Gitleaks v8.30.1</strong>, <code>bundle validate --strict</code> (<code>dev/hml/prod</code>) e <strong>12/12 Docker Linux QA</strong>.</p>
       </div>
     </div>

@@ -1,0 +1,25 @@
+{
+  "node_id": "NODE-056",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py -k portal or chunks passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py -k 'portal or chunks'",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_v550_release_maturity.py",
+        "-k",
+        "portal or chunks"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-31T23:02:21.585Z"
+    }
+  ]
+}
