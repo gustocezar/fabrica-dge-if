@@ -69,11 +69,14 @@ def _normalize_ratio(a: float, b: float) -> tuple[float, float]:
 
 
 def _query_warehouse_sql(profile: str, warehouse_id: str, statement: str) -> tuple[list[str], list[list[Any]]]:
-    payload = json.dumps({"warehouse_id": warehouse_id, "statement": statement, "wait_timeout": "30s"})
+    payload = json.dumps({"warehouse_id": warehouse_id, "statement": statement, "wait_timeout": "30s"}, ensure_ascii=False)
     proc = subprocess.run(
-        ["databricks", "api", "post", "/api/2.0/sql/statements", "--profile", profile, "--json", payload],
+        ["databricks", "api", "post", "/api/2.0/sql/statements", "--profile", profile, "--json", "-"],
+        input=payload,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=True,
     )
     resp = json.loads(proc.stdout)
