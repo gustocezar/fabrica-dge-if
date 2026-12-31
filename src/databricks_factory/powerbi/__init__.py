@@ -1,5 +1,14 @@
-"""Power BI migration hardening utilities (provenance, layout context, DAX, Power Query M, lineage, taxonomy)."""
+"""Power BI migration hardening utilities (provenance, layout context, DAX, Power Query M, lineage, taxonomy, UI)."""
 
+from databricks_factory.powerbi.bookmark_controller import (
+    BookmarkDefinition,
+    FieldParameterOption,
+    FieldParameterSpec,
+    PageStateController,
+    VisualVisibilitySpec,
+    render_bookmark_controls_html,
+    render_bookmark_controls_tsx,
+)
 from databricks_factory.powerbi.dax_translator import (
     Diagnostic,
     MeasureFilter,
@@ -19,6 +28,14 @@ from databricks_factory.powerbi.homologation_taxonomy import (
     build_coverage_matrix,
     classify_indicator_homologation,
 )
+from databricks_factory.powerbi.interactive_filters import (
+    DateRangeFilter,
+    InteractiveFilterState,
+    SlicerDefinition,
+    filter_dataset_rows,
+    render_interactive_filter_bar_html,
+    render_interactive_filter_bar_tsx,
+)
 from databricks_factory.powerbi.lineage_validator import (
     LineageEdge,
     ReferenceIssue,
@@ -30,6 +47,12 @@ from databricks_factory.powerbi.lineage_validator import (
     build_typed_lineage_graph,
     validate_report_references,
 )
+from databricks_factory.powerbi.matrix_pagination import (
+    build_hierarchical_matrix,
+    evaluate_data_readiness,
+    paginate_dataset,
+    render_matrix_html,
+)
 from databricks_factory.powerbi.powerquery_m import (
     DerivedColumnSpec,
     PowerQueryCalendarPlan,
@@ -38,19 +61,26 @@ from databricks_factory.powerbi.powerquery_m import (
 )
 
 __all__ = [
+    "BookmarkDefinition",
+    "DateRangeFilter",
     "DerivedColumnSpec",
     "Diagnostic",
+    "FieldParameterOption",
+    "FieldParameterSpec",
     "HomologationInput",
     "HomologationRecord",
     "HomologationState",
+    "InteractiveFilterState",
     "LineageEdge",
     "MeasureFilter",
+    "PageStateController",
     "PowerQueryCalendarPlan",
     "ReferenceIssue",
     "ReferenceValidationResult",
     "Relationship",
     "ReportReference",
     "SemanticModel",
+    "SlicerDefinition",
     "SourceOriginMapping",
     "TableSchema",
     "TopNSpec",
@@ -58,12 +88,22 @@ __all__ = [
     "TypedLineageGraph",
     "VisualContext",
     "VisualLineageSummary",
+    "VisualVisibilitySpec",
     "build_coverage_matrix",
+    "build_hierarchical_matrix",
     "build_typed_lineage_graph",
     "classify_indicator_homologation",
     "compile_powerquery_calendar",
+    "evaluate_data_readiness",
     "evaluate_powerquery_calendar",
     "extract_var_bindings",
+    "filter_dataset_rows",
+    "paginate_dataset",
+    "render_bookmark_controls_html",
+    "render_bookmark_controls_tsx",
+    "render_interactive_filter_bar_html",
+    "render_interactive_filter_bar_tsx",
+    "render_matrix_html",
     "translate_dax_measure",
     "validate_report_references",
 ]
