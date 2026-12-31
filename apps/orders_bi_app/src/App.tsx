@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react';
-
-type CountryRow = {
-  country: string;
-  currency?: string;
-  gross: number;
-  net: number;
-  orders: number;
-  avgTicket: number;
-  marginPct: number;
-};
+import {
+  BarChart3,
+  Check,
+  Code2,
+  Copy,
+  FilterX,
+  Layers,
+  Moon,
+  RefreshCw,
+  ShieldCheck,
+  Sun,
+  Table2,
+  TrendingUp,
+} from 'lucide-react';
+import { ExecutiveCharts, type CountryMetricRow } from './components/ExecutiveCharts';
+import { CountryMatrixTable, LineageDataTable, type LineageItem } from './components/LineageDataTable';
 
 type CurrencySummary = {
   currency: string;
@@ -19,12 +25,6 @@ type CurrencySummary = {
   averageTicket: number;
   netMarginPct: number;
   netRevenueYtd: number | null;
-};
-
-type LineageRow = {
-  measure: string;
-  pbi_dax: string;
-  uc_sql: string;
 };
 
 type MetricResponse = {
@@ -62,7 +62,7 @@ type MetricResponse = {
     netRevenueYtd: number | null;
   } | null;
   byCurrency?: CurrencySummary[];
-  byCountry: CountryRow[];
+  byCountry: CountryMetricRow[];
   generatedSql: string;
   parity: {
     passed: boolean;
@@ -74,9 +74,11 @@ type MetricResponse = {
     maxDiffPct: number | null;
     comparisonsCount: number | null;
     validatedAt?: string | null;
-    lineage?: LineageRow[];
+    lineage?: LineageItem[];
   } | null;
 };
+
+type ViewBookmark = 'executive' | 'matrix' | 'governance';
 
 const CURRENCY_PREFIX: Record<string, string> = { BRL: 'R$', USD: 'US$', MXN: 'MX$' };
 const fmtCurrency = (v: number | null | undefined, ccy?: string | null) => {
@@ -90,6 +92,8 @@ const fmtPct = (v: number) => (v * 100).toFixed(1) + '%';
 export default function App() {
   const [country, setCountry] = useState('ALL');
   const [year, setYear] = useState('ALL');
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [activeBookmark, setActiveBookmark] = useState<ViewBookmark>('executive');
   const [data, setData] = useState<MetricResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -99,10 +103,14 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/metric-view/orders_executive?country=${encodeURIComponent(c)}&year=${encodeURIComponent(y)}`);
+      const res = await fetch(
+        `/api/metric-view/orders_executive?country=${encodeURIComponent(c)}&year=${encodeURIComponent(y)}`
+      );
       if (!res.ok) {
         setData(null);
-        throw new Error(`Falha HTTP ${res.status} ao consultar Unity Catalog Metric View (nenhum KPI de exemplo exibido)`);
+        throw new Error(
+          `Falha HTTP ${res.status} ao consultar Unity Catalog Metric View (nenhum KPI de exemplo exibido)`
+        );
       }
       const json: MetricResponse = await res.json();
       setData(json);
@@ -118,239 +126,316 @@ export default function App() {
     loadData(country, year);
   }, [country, year]);
 
-  const maxNet = Math.max(1, ...(data?.byCountry.map((r) => r.net) || [1]));
+  const parityBadgeText = data?.parity
+    ? `${!data.demoMode && data.parity.datasetScope === 'sample-data' ? 'Dados de exemplo • ' : ''}${
+        data.parity.expired ? 'EXPIRADA • ' : ''
+      }${data.parity.comparisonsCount ?? 0} comparações • divergência ${
+        typeof data.parity.maxDiffPct === 'number' ? `${data.parity.maxDiffPct.toFixed(2)}%` : 'N/A'
+      }`
+    : 'Sem prova de paridade recente';
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div>
-          <div className="kicker">DEM-002 • DATABRICKS APP (REACT + UNITY CATALOG METRIC VIEW YAML 1.1)</div>
-          <h1>Orders Executive — Receita Líquida e Rentabilidade por País</h1>
-          <p className="subtitle">
-            Migrado do Power BI <code>bi/orders_executive</code> (PBIP/TMDL + PBIR 2.15) para camada semântica governada{' '}
-            <code>{data?.source || 'dev_analytics.orders_medallion_dev.orders_executive_metrics'}</code>
-          </p>
-        </div>
-        <div className="badges">
-          <span className={`badge ${data?.parity?.passed ? 'ok' : 'info'}`}>
-            {data?.parity
-              ? `${!data.demoMode && data.parity.datasetScope === 'sample-data' ? 'Paridade (dados de exemplo)' : 'Paridade'}: ${
-                  data.parity.expired
-                    ? 'EXPIRADA'
-                    : data.parity.passed
-                      ? 'PASS'
-                      : (data.parity.status || 'FAIL')
-                }${data.parity.maxDiffPct != null ? ` (${Number(data.parity.maxDiffPct).toFixed(2)}%)` : ''}`
-              : 'Sem prova de paridade'}
-          </span>
-          <span className="badge info">Executor: {data?.executor || 'user'} (OBO UC)</span>
-        </div>
-      </header>
-
-      <section className="toolbar" aria-label="Filtros analíticos">
-        <div className="filter-group">
-          <label htmlFor="countrySel">País</label>
-          <select id="countrySel" value={country} onChange={(e) => setCountry(e.target.value)}>
-            <option value="ALL">Todos os Países</option>
-            <option value="BR">BR — Brasil</option>
-            <option value="US">US — Estados Unidos</option>
-            <option value="MX">MX — México</option>
-          </select>
-        </div>
-        <div className="filter-group">
-          <label htmlFor="yearSel">Ano</label>
-          <select id="yearSel" value={year} onChange={(e) => setYear(e.target.value)}>
-            <option value="ALL">2025–2026 (Todos)</option>
-            <option value="2026">2026 (Atual)</option>
-            <option value="2025">2025 (Ano Anterior)</option>
-          </select>
-        </div>
-        <button className="btn" onClick={() => { setCountry('ALL'); setYear('ALL'); }}>
-          Limpar Filtros
-        </button>
-        <div className="freshness">
-          Fonte: <strong>{data?.mode || '...'}</strong> • Atualizado: {data ? new Date(data.freshness).toLocaleTimeString('pt-BR') : '—'}
-        </div>
-      </section>
-
-      {data?.demoMode && (
-        <div className="state-box" role="status" style={{ borderColor: '#f59e0b', background: 'rgba(245, 158, 11, 0.14)', color: '#fde68a' }}>
-          <strong>⚠️ MODO DEMONSTRAÇÃO LOCAL:</strong> {data.demoNotice || 'Dados sintéticos de exemplo (sem conexão Databricks ativa).'}
-        </div>
-      )}
-
-      {error && (
-        <div className="state-box error" role="alert">
-          <strong>Erro ao carregar métricas:</strong> {error}
-          <button className="btn" onClick={() => loadData(country, year)}>Tentar novamente</button>
-        </div>
-      )}
-
-      {loading && (
-        <div className="kpi-grid" aria-busy="true">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="kpi-card skeleton">
-              <div className="sk-line sm" />
-              <div className="sk-line lg" />
-              <div className="sk-line md" />
+    <div className="app-root" data-theme={theme}>
+      <div className="app-shell">
+        <header className="topbar">
+          <div>
+            <div className="kicker">
+              <Layers size={13} />
+              <span>DATABRICKS APP • REACT + APACHE ECHARTS + TANSTACK TABLE + UNITY CATALOG METRIC VIEW</span>
             </div>
-          ))}
-        </div>
-      )}
+            <h1>Orders Executive — Inteligência de Receita e Rentabilidade</h1>
+            <p className="subtitle">
+              Migrado do Power BI <code>bi/orders_executive</code> (PBIP/TMDL + PBIR 2.15) para camada semântica governada{' '}
+              <code>{data?.source || 'dev_analytics.orders_medallion_dev.orders_executive_metrics'}</code>
+            </p>
+          </div>
+          <div className="badges">
+            <span className={`badge ${data?.parity?.passed ? 'ok' : 'info'}`}>
+              <ShieldCheck size={13} />
+              <span>
+                {data?.parity
+                  ? `${!data.demoMode && data.parity.datasetScope === 'sample-data' ? 'Paridade (exemplo)' : 'Paridade'}: ${
+                      data.parity.expired ? 'EXPIRADA' : data.parity.passed ? 'PASS' : data.parity.status || 'FAIL'
+                    }${data.parity.maxDiffPct != null ? ` (${Number(data.parity.maxDiffPct).toFixed(2)}%)` : ''}`
+                  : 'Sem prova de paridade'}
+              </span>
+            </span>
+            <span className="badge info">Executor: {data?.executor || 'user'} (OBO UC)</span>
+            <button
+              type="button"
+              className="btn icon-btn"
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              aria-label="Alternar tema claro ou escuro"
+            >
+              {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+              <span>{theme === 'dark' ? 'Tema Claro' : 'Tema Escuro'}</span>
+            </button>
+          </div>
+        </header>
 
-      {!loading && !error && data && data.rowCount === 0 && (
-        <div className="state-box empty">
-          <h3>Nenhum pedido encontrado para {country} em {year}</h3>
-          <p>A combinação de filtros selecionada não retornou linhas na tabela Gold. Limpe os filtros para restaurar a visão executiva.</p>
-          <button className="btn primary" onClick={() => { setCountry('ALL'); setYear('ALL'); }}>
-            Restaurar Todos os Filtros
-          </button>
-        </div>
-      )}
+        <section className="toolbar" aria-label="Filtros analíticos e controles de estado">
+          <div className="filter-group">
+            <label htmlFor="countrySel">País</label>
+            <select id="countrySel" value={country} onChange={(e) => setCountry(e.target.value)}>
+              <option value="ALL">Todos os Países</option>
+              <option value="BR">BR — Brasil</option>
+              <option value="US">US — Estados Unidos</option>
+              <option value="MX">MX — México</option>
+            </select>
+          </div>
+          <div className="filter-group">
+            <label htmlFor="yearSel">Ano</label>
+            <select id="yearSel" value={year} onChange={(e) => setYear(e.target.value)}>
+              <option value="ALL">2025–2026 (Todos)</option>
+              <option value="2026">2026 (Atual)</option>
+              <option value="2025">2025 (Ano Anterior)</option>
+            </select>
+          </div>
 
-      {!loading && !error && data && data.summary && data.rowCount > 0 && (
-        <>
-          {data.mixedCurrencies ? (
-            <>
-              <div className="state-box" role="status" style={{ borderColor: '#38bdf8', background: 'rgba(56, 189, 248, 0.12)', color: '#e0f2fe' }}>
-                <strong>💱 Moedas distintas ({(data.currenciesPresent || []).join(', ')}):</strong>{' '}
-                {data.currencyNotice || 'Totais consolidados entre países bloqueados até definição da moeda base e fonte FX; valores exibidos por moeda nativa.'}
-              </div>
-              <section className="kpi-grid">
-                {data.consolidatedBrl && (
-                  <article className="kpi-card highlight">
-                    <div className="kpi-label">Consolidado em BRL (R$ — BCB PTAX USD + Frankfurter/BCE MXN)</div>
-                    <div className="kpi-value">{fmtCurrency(data.consolidatedBrl.netRevenue, 'BRL')}</div>
-                    <div className="kpi-meta">
-                      Bruta: {fmtCurrency(data.consolidatedBrl.grossRevenue, 'BRL')} • Ticket: {fmtCurrency(data.consolidatedBrl.averageTicket, 'BRL')} • Margem {fmtPct(data.consolidatedBrl.netMarginPct)} • Fonte: {data.consolidatedBrl.fxSource}
-                    </div>
-                  </article>
-                )}
-                {(data.byCurrency || []).map((c) => (
-                  <article key={c.currency} className="kpi-card highlight">
-                    <div className="kpi-label">Receita Líquida ({c.currency} • {c.country})</div>
-                    <div className="kpi-value">{fmtCurrency(c.netRevenue, c.currency)}</div>
-                    <div className="kpi-meta">
-                      Bruta: {fmtCurrency(c.grossRevenue, c.currency)} • {fmtInt(c.completedOrders)} pedidos • Margem {fmtPct(c.netMarginPct)}
-                      {c.netRevenueYtd != null ? ` • YTD ${data.ytdYear || ''}: ${fmtCurrency(c.netRevenueYtd, c.currency)}` : ''}
-                    </div>
-                  </article>
-                ))}
-                <article className="kpi-card">
-                  <div className="kpi-label">Pedidos Concluídos (Total)</div>
-                  <div className="kpi-value">{fmtInt(data.summary.completedOrders)}</div>
-                  <div className="kpi-meta">Contagem adimensional • {data.periodLabel}</div>
-                </article>
-              </section>
-            </>
-          ) : (
-            <section className="kpi-grid">
-              <article className="kpi-card highlight">
-                <div className="kpi-label">Receita Líquida ({data.summary.currency || 'Nativa'})</div>
-                <div className="kpi-value">{fmtCurrency(data.summary.netRevenue, data.summary.currency)}</div>
-                <div className="kpi-meta">{data.periodLabel} • MEASURE(`Net Revenue`)</div>
-              </article>
-              <article className="kpi-card">
-                <div className="kpi-label">Receita Bruta ({data.summary.currency || 'Nativa'})</div>
-                <div className="kpi-value">{fmtCurrency(data.summary.grossRevenue, data.summary.currency)}</div>
-                <div className="kpi-meta">{data.periodLabel} • MEASURE(`Gross Revenue`)</div>
-              </article>
-              <article className="kpi-card">
-                <div className="kpi-label">Pedidos Concluídos</div>
-                <div className="kpi-value">{fmtInt(data.summary.completedOrders)}</div>
-                <div className="kpi-meta">Status COMPLETED • MEASURE(`Completed Orders`)</div>
-              </article>
-              <article className="kpi-card">
-                <div className="kpi-label">Ticket Médio ({data.summary.currency || 'Nativa'})</div>
-                <div className="kpi-value">{fmtCurrency(data.summary.averageTicket, data.summary.currency)}</div>
-                <div className="kpi-meta">Composável • TRY_DIVIDE(Net, Orders)</div>
-              </article>
-              <article className="kpi-card">
-                <div className="kpi-label">Margem Líquida %</div>
-                <div className="kpi-value accent">{data.summary.netMarginPct != null ? fmtPct(data.summary.netMarginPct) : '—'}</div>
-                <div className="kpi-meta">Rentabilidade • TRY_DIVIDE(Net, Gross)</div>
-              </article>
-              <article className="kpi-card">
-                <div className="kpi-label">Receita Líquida YTD ({data.summary.currency || 'Nativa'})</div>
-                <div className="kpi-value">{fmtCurrency(data.summary.netRevenueYtd, data.summary.currency)}</div>
-                <div className="kpi-meta">Janela Cumulativa • Window Measure</div>
-              </article>
-            </section>
+          <div className="bookmark-switcher" role="group" aria-label="Controles de estado (Bookmarks)">
+            <button
+              type="button"
+              className={`bm-btn ${activeBookmark === 'executive' ? 'active' : ''}`}
+              aria-pressed={activeBookmark === 'executive'}
+              onClick={() => setActiveBookmark('executive')}
+            >
+              <BarChart3 size={14} />
+              <span>Visão Executiva</span>
+            </button>
+            <button
+              type="button"
+              className={`bm-btn ${activeBookmark === 'matrix' ? 'active' : ''}`}
+              aria-pressed={activeBookmark === 'matrix'}
+              onClick={() => setActiveBookmark('matrix')}
+            >
+              <Table2 size={14} />
+              <span>Matriz &amp; Comparativo</span>
+            </button>
+            <button
+              type="button"
+              className={`bm-btn ${activeBookmark === 'governance' ? 'active' : ''}`}
+              aria-pressed={activeBookmark === 'governance'}
+              onClick={() => setActiveBookmark('governance')}
+            >
+              <Code2 size={14} />
+              <span>SQL &amp; Linhagem</span>
+            </button>
+          </div>
+
+          {(country !== 'ALL' || year !== 'ALL') && (
+            <button
+              type="button"
+              className="btn icon-btn accent-btn"
+              onClick={() => {
+                setCountry('ALL');
+                setYear('ALL');
+              }}
+            >
+              <FilterX size={14} />
+              <span>Limpar Filtros ({country}/{year})</span>
+            </button>
           )}
 
-          <section className="grid-2">
-            <div className="panel">
-              <div className="panel-head">
-                <h2>Receita Líquida por País e Moeda Nativa — {data.periodLabel}</h2>
-                <span className="tag">Visual PBIR Migrado</span>
-              </div>
-              <div className="bars">
-                {data.byCountry.map((row) => (
-                  <div key={row.country} className="bar-item">
-                    <div className="bar-top">
-                      <strong>{row.country} ({row.currency || 'Nativa'})</strong>
-                      <span>
-                        {fmtCurrency(row.net, row.currency)} • <em>{fmtInt(row.orders)} pedidos ({fmtPct(row.marginPct)} margem)</em>
-                      </span>
-                    </div>
-                    <div className="bar-track">
-                      <div className="bar-fill" style={{ width: `${Math.round((row.net / maxNet) * 100)}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="freshness">
+            <RefreshCw size={12} />
+            <span>
+              Fonte: <strong>{data?.mode || '...'}</strong> • Atualizado:{' '}
+              {data ? new Date(data.freshness).toLocaleTimeString('pt-BR') : '—'}
+            </span>
+          </div>
+        </section>
 
-            <div className="panel">
-              <div className="panel-head">
-                <h2>Query Governada (Unity Catalog Metric View SQL)</h2>
-                <button
-                  className="btn"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(data.generatedSql);
-                    setCopiedSql(true);
-                    setTimeout(() => setCopiedSql(false), 1500);
-                  }}
-                >
-                  {copiedSql ? 'Copiado!' : 'Copiar SQL'}
-                </button>
-              </div>
-              <pre className="sql-box">{data.generatedSql}</pre>
-            </div>
-          </section>
+        {data?.demoMode && (
+          <div className="state-box warn" role="status">
+            <strong>⚠️ MODO DEMONSTRAÇÃO LOCAL:</strong>{' '}
+            {data.demoNotice || 'Dados sintéticos de exemplo (sem conexão Databricks ativa).'}
+          </div>
+        )}
 
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Linhagem Auditável: Power BI DAX → Unity Catalog Metric View (YAML 1.1)</h2>
-              <span className={`badge ${data.parity?.passed ? 'ok' : 'info'}`}>
-                {data.parity
-                  ? `${!data.demoMode && data.parity.datasetScope === 'sample-data' ? 'Dados de exemplo • ' : ''}${data.parity.expired ? 'EXPIRADA • ' : ''}${data.parity.comparisonsCount ?? 0} comparações • divergência ${typeof data.parity.maxDiffPct === 'number' ? `${data.parity.maxDiffPct.toFixed(2)}%` : 'N/A'}`
-                  : 'Sem prova de paridade recente'}
-              </span>
-            </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Medida</th>
-                    <th>Expressão DAX Original (Power BI TMDL)</th>
-                    <th>Expressão Unity Catalog Metric View (YAML 1.1)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(data.parity?.lineage ?? []).map((l) => (
-                    <tr key={l.measure}>
-                      <td><strong>{l.measure}</strong></td>
-                      <td><code>{l.pbi_dax}</code></td>
-                      <td><code className="sql-inline">{l.uc_sql}</code></td>
-                    </tr>
+        {error && (
+          <div className="state-box error" role="alert">
+            <strong>Erro ao carregar métricas:</strong> {error}
+            <button className="btn" onClick={() => loadData(country, year)}>
+              Tentar novamente
+            </button>
+          </div>
+        )}
+
+        {loading && (
+          <div className="kpi-grid" aria-busy="true">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="kpi-card skeleton">
+                <div className="sk-line sm" />
+                <div className="sk-line lg" />
+                <div className="sk-line md" />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!loading && !error && data && data.rowCount === 0 && (
+          <div className="state-box empty">
+            <h3>
+              Nenhum pedido encontrado para {country} em {year}
+            </h3>
+            <p>
+              A combinação de filtros selecionada não retornou linhas na tabela Gold. Limpe os filtros para restaurar a visão executiva.
+            </p>
+            <button
+              className="btn primary"
+              onClick={() => {
+                setCountry('ALL');
+                setYear('ALL');
+              }}
+            >
+              Restaurar Todos os Filtros
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && data && data.summary && data.rowCount > 0 && (
+          <>
+            {data.mixedCurrencies ? (
+              <>
+                <div className="state-box info-banner" role="status">
+                  <strong>💱 Moedas distintas ({(data.currenciesPresent || []).join(', ')}):</strong>{' '}
+                  {data.currencyNotice ||
+                    'Totais consolidados entre países bloqueados até definição da moeda base e fonte FX; valores exibidos por moeda nativa.'}
+                </div>
+                <section className="kpi-grid">
+                  {data.consolidatedBrl && (
+                    <article className="kpi-card highlight">
+                      <div className="kpi-head-row">
+                        <span className="kpi-label">Consolidado em BRL (BCB PTAX USD + Frankfurter/BCE MXN)</span>
+                        <TrendingUp size={15} className="kpi-icon" />
+                      </div>
+                      <div className="kpi-value">{fmtCurrency(data.consolidatedBrl.netRevenue, 'BRL')}</div>
+                      <div className="kpi-meta">
+                        Bruta: {fmtCurrency(data.consolidatedBrl.grossRevenue, 'BRL')} • Ticket:{' '}
+                        {fmtCurrency(data.consolidatedBrl.averageTicket, 'BRL')} • Margem{' '}
+                        {fmtPct(data.consolidatedBrl.netMarginPct)} • Fonte: {data.consolidatedBrl.fxSource}
+                      </div>
+                    </article>
+                  )}
+                  {(data.byCurrency || []).map((c) => (
+                    <article
+                      key={c.currency}
+                      className={`kpi-card interactive-kpi ${country === c.country ? 'highlight' : ''}`}
+                      onClick={() => setCountry(country === c.country ? 'ALL' : c.country)}
+                    >
+                      <div className="kpi-head-row">
+                        <span className="kpi-label">
+                          Receita Líquida ({c.currency} • {c.country})
+                        </span>
+                        <span className="margin-chip">{fmtPct(c.netMarginPct)}</span>
+                      </div>
+                      <div className="kpi-value">{fmtCurrency(c.netRevenue, c.currency)}</div>
+                      <div className="kpi-meta">
+                        Bruta: {fmtCurrency(c.grossRevenue, c.currency)} • {fmtInt(c.completedOrders)} pedidos
+                        {c.netRevenueYtd != null
+                          ? ` • YTD ${data.ytdYear || ''}: ${fmtCurrency(c.netRevenueYtd, c.currency)}`
+                          : ''}
+                      </div>
+                    </article>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </>
-      )}
+                  <article className="kpi-card">
+                    <div className="kpi-head-row">
+                      <span className="kpi-label">Pedidos Concluídos (Total)</span>
+                    </div>
+                    <div className="kpi-value">{fmtInt(data.summary.completedOrders)}</div>
+                    <div className="kpi-meta">Contagem adimensional • {data.periodLabel}</div>
+                  </article>
+                </section>
+              </>
+            ) : (
+              <section className="kpi-grid">
+                <article className="kpi-card highlight">
+                  <div className="kpi-label">Receita Líquida ({data.summary.currency || 'Nativa'})</div>
+                  <div className="kpi-value">{fmtCurrency(data.summary.netRevenue, data.summary.currency)}</div>
+                  <div className="kpi-meta">{data.periodLabel} • MEASURE(`Net Revenue`)</div>
+                </article>
+                <article className="kpi-card">
+                  <div className="kpi-label">Receita Bruta ({data.summary.currency || 'Nativa'})</div>
+                  <div className="kpi-value">{fmtCurrency(data.summary.grossRevenue, data.summary.currency)}</div>
+                  <div className="kpi-meta">{data.periodLabel} • MEASURE(`Gross Revenue`)</div>
+                </article>
+                <article className="kpi-card">
+                  <div className="kpi-label">Pedidos Concluídos</div>
+                  <div className="kpi-value">{fmtInt(data.summary.completedOrders)}</div>
+                  <div className="kpi-meta">Status COMPLETED • MEASURE(`Completed Orders`)</div>
+                </article>
+                <article className="kpi-card">
+                  <div className="kpi-label">Ticket Médio ({data.summary.currency || 'Nativa'})</div>
+                  <div className="kpi-value">{fmtCurrency(data.summary.averageTicket, data.summary.currency)}</div>
+                  <div className="kpi-meta">Composável • TRY_DIVIDE(Net, Orders)</div>
+                </article>
+                <article className="kpi-card">
+                  <div className="kpi-label">Margem Líquida %</div>
+                  <div className="kpi-value accent">
+                    {data.summary.netMarginPct != null ? fmtPct(data.summary.netMarginPct) : '—'}
+                  </div>
+                  <div className="kpi-meta">Rentabilidade • TRY_DIVIDE(Net, Gross)</div>
+                </article>
+                <article className="kpi-card">
+                  <div className="kpi-label">Receita Líquida YTD ({data.summary.currency || 'Nativa'})</div>
+                  <div className="kpi-value">{fmtCurrency(data.summary.netRevenueYtd, data.summary.currency)}</div>
+                  <div className="kpi-meta">Janela Cumulativa • Window Measure</div>
+                </article>
+              </section>
+            )}
+
+            {(activeBookmark === 'executive' || activeBookmark === 'matrix') && (
+              <ExecutiveCharts
+                rows={data.byCountry}
+                periodLabel={data.periodLabel}
+                activeCountry={country}
+                theme={theme}
+                onSelectCountry={setCountry}
+              />
+            )}
+
+            {(activeBookmark === 'executive' || activeBookmark === 'matrix') && (
+              <CountryMatrixTable
+                rows={data.byCountry}
+                activeCountry={country}
+                onSelectCountry={setCountry}
+              />
+            )}
+
+            {(activeBookmark === 'executive' || activeBookmark === 'governance') && (
+              <section className="panel sql-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Query Governada (Unity Catalog Metric View SQL)</h2>
+                    <p className="panel-sub">Consulta executada dinamicamente sobre a Metric View YAML 1.1</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn icon-btn"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(data.generatedSql);
+                      setCopiedSql(true);
+                      setTimeout(() => setCopiedSql(false), 1500);
+                    }}
+                  >
+                    {copiedSql ? <Check size={14} /> : <Copy size={14} />}
+                    <span>{copiedSql ? 'Copiado!' : 'Copiar SQL'}</span>
+                  </button>
+                </div>
+                <pre className="sql-box">{data.generatedSql}</pre>
+              </section>
+            )}
+
+            {(activeBookmark === 'executive' || activeBookmark === 'governance') && (
+              <LineageDataTable
+                lineage={data.parity?.lineage ?? []}
+                parityBadgeText={parityBadgeText}
+                parityPassed={Boolean(data.parity?.passed)}
+              />
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
