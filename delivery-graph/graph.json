@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-31T16:59:39.140Z",
-    "rev": 151
+    "updated_at": "2026-12-31T17:37:54.877Z",
+    "rev": 168
   },
   "demands": [
     {
@@ -99,6 +99,14 @@
       "title": "Invariante Comportamental da Tag v5.2.0 pos-git-filter-repo",
       "source": "docs/raw_notes/DEM-011-fix-v520-tag-invariant.md",
       "outcome": "Validar imutabilidade comportamental da tag v5.2.0 em test_r4_b6_presentations_and_versioning.py para manter CI 2/2 verde apos sanitizacao de historico.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-012",
+      "title": "Bloco 1 (P0) — Proveniencia SHA-256, Contexto Estruturado/Bookmarks, Executor SQL Windows e Preflight Git",
+      "source": "docs/raw_notes/DEM-012-p0-pbi-provenance-context-executor-preflight.md",
+      "outcome": "Entregar proveniencia por hash SHA-256, extracao estruturada de filtros/bookmarks/grupos, executor SQL Databricks retomavel via stdin/UTF-8 e preflight contra raiz Git ampla.",
       "constraints": [],
       "non_goals": []
     }
@@ -641,6 +649,66 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b6_presentations_and_versioning.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-036",
+      "demand_id": "DEM-012",
+      "statement": "P0.1: Manifesto SHA-256 em streaming, inventario exato de relacoes e trava SOURCE_MISMATCH integrados em pbi-universal-engine.py.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_p0_1_source_provenance.py e tests/test_pbi_universal_engine.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_1_source_provenance.py tests/test_pbi_universal_engine.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-037",
+      "demand_id": "DEM-012",
+      "statement": "P0.2: Extracao estruturada de filtros por escopo sem engolir excecoes, bookmarks separados de paginas e resolucao de grupos/referencias.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_p0_2_structured_filter_and_bookmarks.py passa."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_2_structured_filter_and_bookmarks.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-038",
+      "demand_id": "DEM-012",
+      "statement": "P0.3: Executor SQL Databricks Windows-safe (stdin/UTF-8), retomavel por checkpoint atomico e protecao contra truncamento >50k linhas.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_p0_3_dbx_sql_executor_resilient.py passa."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-039",
+      "demand_id": "DEM-012",
+      "statement": "P0.4: Preflight operacional bloqueando raiz Git igual ao home (UNSAFE_GIT_ROOT) e separando pre-requisito de erro de codigo.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_p0_4_preflight_git_root_guard.py passa."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_4_preflight_git_root_guard.py"
         ]
       }
     }
@@ -1347,6 +1415,90 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r4_b6_presentations_and_versioning.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-011/evidence/NODE-032/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-033",
+      "title": "P0.1: Proveniencia SHA-256 e bloqueio de mistura de fontes",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-036"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_1_source_provenance.py tests/test_pbi_universal_engine.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-012/evidence/NODE-033/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-034",
+      "title": "P0.2: Contexto estruturado de filtros, bookmarks e grupos",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-037"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_2_structured_filter_and_bookmarks.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-012/evidence/NODE-034/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-035",
+      "title": "P0.3: Executor SQL Databricks Windows-safe e retomavel",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-038"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-012/evidence/NODE-035/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-036",
+      "title": "P0.4: Preflight operacional e trava UNSAFE_GIT_ROOT",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-039"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_4_preflight_git_root_guard.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-012/evidence/NODE-036/"
       },
       "sync": {
         "linear_issue_id": null,

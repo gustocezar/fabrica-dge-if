@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-035",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_p0_3_dbx_sql_executor_resilient.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-31T17:37:53.003Z"
+    }
+  ]
+}
