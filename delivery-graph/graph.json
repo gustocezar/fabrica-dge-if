@@ -161,6 +161,19 @@
       "non_goals": [
         "Nao publicar nem alterar relatorios no Power BI."
       ]
+    },
+    {
+      "id": "DEM-017",
+      "title": "Modulo Data Show — Vitrine Estilo Netflix de Modelos Financeiros & Seguros",
+      "source": "docs/raw_notes/DEM-017-data-show-finance-insurance-gallery.md",
+      "outcome": "Entregar o modulo Data Show (catalogo Python + roteador agentico + vitrine React animada com Framer Motion e 5 novos graficos Apache ECharts institucionais) mantendo 100% de paridade e seguranca de moedas.",
+      "constraints": [
+        "Preservar os 4 IDs legados de WEB_TEMPLATES_CATALOG e todas as travas de moeda nativa/BRL.",
+        "Zero dados ou nomes reais de seguradoras/clientes; zero publicacao no Power BI."
+      ],
+      "non_goals": [
+        "Nao publicar nem alterar relatorios no Power BI."
+      ]
     }
   ],
   "requirements": [
@@ -971,6 +984,51 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_echarts_bi_ui_and_runbook.py tests/test_privacy_sanitization.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-054",
+      "demand_id": "DEM-017",
+      "statement": "Catalogo Python Data Show (6 modelos Financas & Seguros) e roteador agentico deterministico PT-BR integrados em scripts/pbi-universal-engine.py preservando os 4 modelos legados.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_data_show_gallery.py e tests/test_pbi_universal_engine.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_data_show_gallery.py tests/test_pbi_universal_engine.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-055",
+      "demand_id": "DEM-017",
+      "statement": "Modulo React Data Show em apps/orders_bi_app com Framer Motion, vitrine estilo Netflix, barra agentica e 5 graficos Apache ECharts institucionais (Waterfall P&L, Gauge Margem, Funil Seguros, Radar Risco, Bubble Operacional).",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_data_show_gallery.py e tests/test_r2_a6_no_mixed_currency_sum.py passam e tsc --noEmit && vite build compila limpo."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_data_show_gallery.py tests/test_r2_a6_no_mixed_currency_sum.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-056",
+      "demand_id": "DEM-017",
+      "statement": "Integridade de privacidade e regressao completa do modulo Data Show sem vazamento de dados reais nem mojibake UTF-8.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_data_show_gallery.py e tests/test_privacy_sanitization.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_data_show_gallery.py tests/test_privacy_sanitization.py"
         ]
       }
     }
@@ -2067,6 +2125,73 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_echarts_bi_ui_and_runbook.py tests/test_privacy_sanitization.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-016/evidence/NODE-050/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-051",
+      "title": "Data Show: Catalogo Python (6 modelos Financas/Seguros) e roteador agentico PT-BR",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-054"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_data_show_gallery.py tests/test_pbi_universal_engine.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-017/evidence/NODE-051/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-052",
+      "title": "Data Show: Vitrine React Netflix animada (Framer Motion + 5 graficos ECharts institucionais)",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-055"
+      ],
+      "depends_on": [
+        "NODE-051"
+      ],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_data_show_gallery.py tests/test_r2_a6_no_mixed_currency_sum.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-017/evidence/NODE-052/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-053",
+      "title": "Data Show: Validacao de privacidade, UTF-8 e regressao completa",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-056"
+      ],
+      "depends_on": [
+        "NODE-052"
+      ],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_data_show_gallery.py tests/test_privacy_sanitization.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-017/evidence/NODE-053/"
       },
       "sync": {
         "linear_issue_id": null,
