@@ -105,7 +105,9 @@ export function CountryMatrixTable({ rows, activeCountry, onSelectCountry }: Cou
     getFilteredRowModel: getFilteredRowModel(),
   });
 
-  const totalOrders = rows.reduce((acc, r) => acc + r.orders, 0);
+  const filteredRows = table.getFilteredRowModel().rows;
+  const totalOrders = filteredRows.reduce((acc, r) => acc + r.original.orders, 0);
+  const isFiltered = globalFilter.trim().length > 0;
 
   return (
     <section className="panel">
@@ -132,20 +134,20 @@ export function CountryMatrixTable({ rows, activeCountry, onSelectCountry }: Cou
               exportCsv(
                 'matriz-executiva-pedidos.csv',
                 ['Pais', 'Moeda', 'Receita_Bruta', 'Receita_Liquida', 'Pedidos', 'Ticket_Medio', 'Margem_Pct'],
-                rows.map((r) => [
-                  r.country,
-                  r.currency || 'Nativa',
-                  r.gross.toFixed(2),
-                  r.net.toFixed(2),
-                  String(Math.round(r.orders)),
-                  r.avgTicket.toFixed(2),
-                  (r.marginPct * 100).toFixed(2),
+                filteredRows.map((r) => [
+                  r.original.country,
+                  r.original.currency || 'Nativa',
+                  r.original.gross.toFixed(2),
+                  r.original.net.toFixed(2),
+                  String(Math.round(r.original.orders)),
+                  r.original.avgTicket.toFixed(2),
+                  (r.original.marginPct * 100).toFixed(2),
                 ])
               )
             }
           >
             <Download size={14} />
-            <span>CSV</span>
+            <span>Exportar CSV</span>
           </button>
         </div>
       </div>
@@ -171,24 +173,32 @@ export function CountryMatrixTable({ rows, activeCountry, onSelectCountry }: Cou
             ))}
           </thead>
           <tbody>
-            {table.getRowModel().rows.map((row) => {
-              const isSelected = activeCountry === row.original.country;
-              return (
-                <tr
-                  key={row.id}
-                  className={isSelected ? 'row-selected' : 'row-clickable'}
-                  onClick={() => onSelectCountry(isSelected ? 'ALL' : row.original.country)}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
-                  ))}
-                </tr>
-              );
-            })}
+            {table.getRowModel().rows.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="empty-table-cell">
+                  Nenhum país ou moeda corresponde a &ldquo;{globalFilter}&rdquo;.
+                </td>
+              </tr>
+            ) : (
+              table.getRowModel().rows.map((row) => {
+                const isSelected = activeCountry === row.original.country;
+                return (
+                  <tr
+                    key={row.id}
+                    className={isSelected ? 'row-selected' : 'row-clickable'}
+                    onClick={() => onSelectCountry(isSelected ? 'ALL' : row.original.country)}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                    ))}
+                  </tr>
+                );
+              })
+            )}
           </tbody>
           <tfoot>
             <tr className="total-row">
-              <td><strong>Total (Adimensional)</strong></td>
+              <td><strong>{isFiltered ? 'Total filtrado (Adimensional)' : 'Total (Adimensional)'}</strong></td>
               <td><span className="tag">Sem soma mista</span></td>
               <td>—</td>
               <td>—</td>

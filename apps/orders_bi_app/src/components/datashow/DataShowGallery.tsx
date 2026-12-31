@@ -5,10 +5,11 @@ import {
   ChevronDown,
   ChevronUp,
   Clapperboard,
-  Play,
+  RotateCcw,
   Send,
   Sparkles,
   Wand2,
+  X,
 } from 'lucide-react';
 import {
   AGENTIC_QUICK_PROMPTS,
@@ -23,8 +24,21 @@ import {
 
 type DataShowGalleryProps = {
   activeModelId: DataShowModelId;
-  onSelectModel: (modelId: DataShowModelId, agenticMeta?: AgenticRoutingResult | null) => void;
+  onSelectModel: (
+    modelId: DataShowModelId,
+    agenticMeta?: AgenticRoutingResult | null,
+    options?: { scrollToStage?: boolean }
+  ) => void;
   agenticResult: AgenticRoutingResult | null;
+};
+
+const QUICK_SHORT_LABEL: Record<DataShowModelId, string> = {
+  'c-level-boardroom': 'Executivo',
+  'finance-pl-waterfall': 'P&L & Margem',
+  'insurance-underwriting-funnel': 'Seguros & Risco',
+  'operational-command-center': 'Operacional',
+  'agentic-financial-copilot': 'Agêntico IA',
+  'audit-lineage-inspector': 'Auditoria & SQL',
 };
 
 const CATEGORIES: Array<'Todos' | DataShowCategory> = [
@@ -125,12 +139,8 @@ export function DataShowGallery({
   const [selectedCategory, setSelectedCategory] = useState<'Todos' | DataShowCategory>('Todos');
   const [selectedComplexity, setSelectedComplexity] = useState<'Todas' | DataShowComplexity>('Todas');
   const [prompt, setPrompt] = useState('');
-  const [collapsed, setCollapsed] = useState(false);
-
-  const activeModel = useMemo(
-    () => DATA_SHOW_MODELS.find((m) => m.id === activeModelId) || DATA_SHOW_MODELS[0],
-    [activeModelId]
-  );
+  const [promptHint, setPromptHint] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState(true);
 
   const visibleModels = useMemo(() => {
     return DATA_SHOW_MODELS.filter((m) => {
@@ -142,12 +152,25 @@ export function DataShowGallery({
 
   const applyAgenticPrompt = (text: string) => {
     const clean = text.trim();
-    if (!clean) return;
+    if (!clean) {
+      setPromptHint(
+        'Digite uma pergunta (ex.: "descontos P&L", "risco de seguros" ou "outliers") ou clique em uma sugestão abaixo.'
+      );
+      return;
+    }
     setPrompt(clean);
+    setPromptHint(null);
     const routed = resolveAgenticDataShow(clean);
+    const enriched: AgenticRoutingResult =
+      routed.confidence === 'default'
+        ? {
+            ...routed,
+            rationale: `Não encontramos um termo específico para "${clean}" — ativamos a Visão Agêntica (Auto-Layout) com panorama completo. Você também pode escolher uma das sugestões rápidas.`,
+          }
+        : routed;
     setSelectedCategory('Todos');
     setSelectedComplexity('Todas');
-    onSelectModel(routed.modelId, routed);
+    onSelectModel(enriched.modelId, enriched, { scrollToStage: true });
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -155,34 +178,52 @@ export function DataShowGallery({
     applyAgenticPrompt(prompt);
   };
 
+  const handleManualSelect = (modelId: DataShowModelId, scrollToStage: boolean) => {
+    setPrompt('');
+    setPromptHint(null);
+    onSelectModel(modelId, null, { scrollToStage });
+  };
+
+  const resetCatalogFilters = () => {
+    setSelectedCategory('Todos');
+    setSelectedComplexity('Todas');
+  };
+
   return (
     <section className="panel datashow-shell" aria-label="Data Show — Vitrine de Modelos Financeiros e de Seguros">
       <div className="ds-header">
-        <div>
+        <div className="ds-title-block">
           <div className="ds-kicker">
             <Clapperboard size={14} />
-            <span>DATA SHOW • NETFLIX DE MODELOS ANALÍTICOS (FINANÇAS &amp; SEGUROS)</span>
+            <span>DATA SHOW • 6 VISÕES DE FINANÇAS &amp; SEGUROS</span>
           </div>
-          <h2>Escolha sua lente executiva, financeira ou de seguros sobre os mesmos dados governados</h2>
-          <p className="panel-sub">
-            Troque de visualização instantaneamente (do simples C-Level ao avançado atuarial/auditoria) com Apache ECharts +
-            Framer Motion — 100% conectado à Unity Catalog Metric View, sem misturar moedas.
-          </p>
+          <div className="ds-quick-strip" role="group" aria-label="Selecionar modelo do Data Show">
+            {DATA_SHOW_MODELS.map((m) => {
+              const isActive = m.id === activeModelId;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`ds-quick-pill ${isActive ? 'active' : ''}`}
+                  aria-pressed={isActive}
+                  onClick={() => handleManualSelect(m.id, false)}
+                >
+                  {QUICK_SHORT_LABEL[m.id]}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="ds-header-actions">
-          <span className="ds-now-playing">
-            <Play size={12} fill="currentColor" />
-            <span>Em Exibição: {activeModel.name}</span>
-          </span>
           <button
             type="button"
-            className="btn icon-btn"
+            className="btn icon-btn accent-btn"
             onClick={() => setCollapsed((c) => !c)}
             aria-expanded={!collapsed}
           >
             {collapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
-            <span>{collapsed ? `Abrir Data Show (${DATA_SHOW_MODELS.length})` : 'Recolher Vitrine'}</span>
+            <span>{collapsed ? `Explorar Catálogo & IA (${DATA_SHOW_MODELS.length})` : 'Recolher Catálogo'}</span>
           </button>
         </div>
       </div>
@@ -197,21 +238,48 @@ export function DataShowGallery({
             transition={{ duration: 0.25, ease: 'easeOut' }}
             style={{ overflow: 'hidden' }}
           >
+            <p className="panel-sub ds-expanded-intro">
+              Compare os 6 modelos (do resumo executivo ao detalhamento atuarial/auditoria) ou descreva o que deseja analisar
+              em português — todos usam os mesmos números oficiais, sem misturar moedas.
+            </p>
+
             <form className="ds-agentic-bar" onSubmit={handleSubmit}>
               <div className="ds-agentic-input-wrap">
                 <Wand2 size={16} className="ds-wand-icon" />
                 <input
                   type="text"
                   value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
+                  onChange={(e) => {
+                    setPrompt(e.target.value);
+                    if (promptHint) setPromptHint(null);
+                  }}
                   placeholder="Peça ao Data Show Agêntico (ex.: 'Ponte P&L de descontos', 'Funil de subscrição e risco', 'Outliers operacionais')..."
                   aria-label="Solicitação em linguagem natural para o Data Show Agêntico"
                 />
+                {prompt && (
+                  <button
+                    type="button"
+                    className="ds-clear-input"
+                    onClick={() => {
+                      setPrompt('');
+                      setPromptHint(null);
+                    }}
+                    aria-label="Limpar pedido"
+                    title="Limpar pedido"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
                 <button type="submit" className="btn primary icon-btn">
                   <Send size={13} />
                   <span>Aplicar Visão</span>
                 </button>
               </div>
+              {promptHint && (
+                <div className="ds-prompt-hint" role="alert">
+                  {promptHint}
+                </div>
+              )}
               <div className="ds-prompt-chips" role="list" aria-label="Sugestões rápidas do Data Show">
                 <span className="ds-chips-label">
                   <Sparkles size={12} /> Sugestões:
@@ -269,56 +337,69 @@ export function DataShowGallery({
               </div>
             </div>
 
-            <div className="ds-shelf-grid">
-              {visibleModels.map((model, idx) => {
-                const isActive = model.id === activeModelId;
-                return (
-                  <motion.button
-                    key={model.id}
-                    type="button"
-                    layout
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.24, delay: idx * 0.04 }}
-                    whileHover={{ y: -4 }}
-                    whileTap={{ scale: 0.99 }}
-                    className={`ds-card ${isActive ? 'active' : ''}`}
-                    onClick={() => onSelectModel(model.id, null)}
-                    aria-pressed={isActive}
-                  >
-                    <div className="ds-card-banner" style={{ background: model.gradient }}>
-                      <div className="ds-card-badges">
-                        <span className="ds-cat-badge">{model.category}</span>
-                        <span className="ds-cmp-badge">{model.complexity}</span>
+            {visibleModels.length === 0 ? (
+              <div className="ds-empty-filter" role="status">
+                <p>
+                  Nenhum modelo encontrado para <strong>{selectedCategory}</strong> com nível{' '}
+                  <strong>{selectedComplexity}</strong>.
+                </p>
+                <button type="button" className="btn primary icon-btn" onClick={resetCatalogFilters}>
+                  <RotateCcw size={13} />
+                  <span>Limpar filtros do Data Show</span>
+                </button>
+              </div>
+            ) : (
+              <div className="ds-shelf-grid">
+                {visibleModels.map((model, idx) => {
+                  const isActive = model.id === activeModelId;
+                  return (
+                    <motion.button
+                      key={model.id}
+                      type="button"
+                      layout
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.24, delay: idx * 0.04 }}
+                      whileHover={{ y: -4 }}
+                      whileTap={{ scale: 0.99 }}
+                      className={`ds-card ${isActive ? 'active' : ''}`}
+                      onClick={() => handleManualSelect(model.id, true)}
+                      aria-pressed={isActive}
+                    >
+                      <div className="ds-card-banner" style={{ background: model.gradient }}>
+                        <div className="ds-card-badges">
+                          <span className="ds-cat-badge">{model.category}</span>
+                          <span className="ds-cmp-badge">{model.complexity}</span>
+                        </div>
+                        <MiniPreviewArt kind={model.previewKind} accent={model.accent} />
                       </div>
-                      <MiniPreviewArt kind={model.previewKind} accent={model.accent} />
-                    </div>
-                    <div className="ds-card-body">
-                      <div className="ds-card-title-row">
-                        <h3>{model.name}</h3>
-                        {isActive && (
-                          <span className="ds-playing-pill">
-                            <CheckCircle2 size={12} /> Em Exibição
-                          </span>
-                        )}
+                      <div className="ds-card-body">
+                        <div className="ds-card-title-row">
+                          <h3>{model.name}</h3>
+                          {isActive && (
+                            <span className="ds-playing-pill">
+                              <CheckCircle2 size={12} /> Em Exibição
+                            </span>
+                          )}
+                        </div>
+                        <p className="ds-card-tagline">{model.tagline}</p>
+                        <div className="ds-visual-tags">
+                          {model.visuals.map((v) => (
+                            <span key={v} className="ds-vtag">
+                              {v}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="ds-card-foot">
+                          <span>{model.audience}</span>
+                          <span>{model.engine}</span>
+                        </div>
                       </div>
-                      <p className="ds-card-tagline">{model.tagline}</p>
-                      <div className="ds-visual-tags">
-                        {model.visuals.map((v) => (
-                          <span key={v} className="ds-vtag">
-                            {v}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="ds-card-foot">
-                        <span>{model.audience}</span>
-                        <span>{model.engine}</span>
-                      </div>
-                    </div>
-                  </motion.button>
-                );
-              })}
-            </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
