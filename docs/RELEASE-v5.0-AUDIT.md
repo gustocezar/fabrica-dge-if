@@ -73,3 +73,15 @@
 | **Aceite das Task-Specs EDD & Tag `v5.3.1`** | **Concluído sob autorização do owner (`single-maintainer`)** | Todas as Task-Specs pendentes no `fabrica-edd-converge` tiveram os evals reexecutados e o aceite selado (`./bin/taskspec accept --stamp`) mediante autorização explícita do proprietário em `2026-12-31` (contexto transparente de *single-maintainer*, não segundo revisor externo); `check-edd-release-readiness.py` = `ok: true` (`0` bloqueantes). |
 | **Licença MIT, Redação de IDs e Histórico Git** | **Verificado local e CI** | Licença MIT declarada em `LICENSE`, `pyproject.toml` e todos `package.json`; todos os IDs reais de execução redigidos; histórico Git antigo higienizado com `git filter-repo` sob autorização expressa do usuário. |
 
+---
+
+## Fechamento Factual `v5.4.0` (`2026-12-31` — Hardening Completo de Migração Power BI: Blocos 1, 2 e 3 + Orquestrador E2E)
+
+| Bloco / Frente | Estado Factual (`2026-12-31`) | Evidência Reexecutável |
+| :--- | :--- | :--- |
+| **Bloco 1 (P0) — Proveniência SHA-256, Contexto/Bookmarks, Executor SQL Windows e Preflight Git** | **Verificado local + CI 2/2 GREEN (PR #9)** | `src/databricks_factory/powerbi/{provenance,layout_context,dbx_sql_executor}.py`, `scripts/{dbx-sql-executor,preflight-check}.py`, `tests/test_p0_*.py`. |
+| **Bloco 2 (P1) — Tradutor DAX Multi-Tabela, Power Query M Dinâmico, Linhagem Tipada e Taxonomia Anti-Falso-Positivo** | **Verificado local + CI 2/2 GREEN (PR #10)** | `src/databricks_factory/powerbi/{dax_translator,powerquery_m,lineage_validator,homologation_taxonomy}.py`, `scripts/pbi-dax-homologator.py`, `tests/test_p1_*.py`. |
+| **Bloco 3 (P1/P2) — Slicers Simultâneos, Bookmarks como Estado, Matriz >50k e Preview HTTP UTF-8 (`127.0.0.1`)** | **Verificado local + CI 2/2 GREEN (PR #11)** | `src/databricks_factory/powerbi/{interactive_filters,bookmark_controller,matrix_pagination,preview_server}.py`, `scripts/pbi-preview-server.py`, `tests/test_p2_*.py`. |
+| **Orquestrador E2E (`scripts/pbi-migration-orchestrator.py`) + Sincronia `v5.4.0`** | **Verificado local + CI (PR #12)** | Encadeia P0+P1+P2 em uma única CLI offline-first (`tests/test_pbi_migration_orchestrator.py`, `tests/test_v540_release_maturity.py`), preservando tags históricas `v5.2.0`, `v5.3.0` e `v5.3.1` imutáveis. |
+| **Renovação Ao Vivo da Genie (`--live`)** | **Aguardando recuperação do Serverless Starter Warehouse (`dbx-workshop`)** | Nova tentativa em `2026-12-31 17:09 BRT` ainda retornou `Error: Cannot create the resource, please try again later.` na plataforma Databricks. Prova vigente em `docs/GENIE-PARITY-PROOF.json` permanece intacta e válida até `2027-01-02T13:11:24Z`. |
+

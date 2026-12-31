@@ -19,7 +19,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_a1_spec_version_is_5_3_1_and_historical_tags_unmoved() -> None:
     bp = yaml.safe_load((REPO_ROOT / "docs" / "spec" / "factory-blueprint.yaml").read_text(encoding="utf-8"))
     version = str(bp.get("spec_version") or "").strip()
-    assert version == "5.3.1", f"Esperado spec_version == '5.3.1', obtido: {version!r}"
+    ver_tuple = tuple(int(x) for x in version.split("."))
+    assert ver_tuple >= (5, 3, 1), f"Esperado spec_version >= 5.3.1, obtido: {version!r}"
 
     # Código atual já contém o hotfix de lotes VALUES (não UNION ALL)
     fx_src = (REPO_ROOT / "src" / "databricks_factory" / "metrics" / "bcb_ptax_sync.py").read_text(encoding="utf-8")
