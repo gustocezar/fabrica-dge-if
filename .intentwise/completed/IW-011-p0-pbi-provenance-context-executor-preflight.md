@@ -9,7 +9,7 @@ timestamp: 2026-12-31T17:35:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -76,7 +76,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -99,11 +99,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_p0_1_source_provenance.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Evidence: Pending NODE-033 execution.
+Evidence: `delivery-graph/demands/DEM-012/evidence/NODE-033/artifacts/EVD-001-command.json`.
 
-Result: UNPROVEN
+Result: PASS
 
 ### AC02 — Contexto estruturado de filtros, bookmarks separados e grupos resolvidos (P0.2)
 
@@ -115,11 +115,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_p0_2_structured_filter_and_bookmarks.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Evidence: Pending NODE-034 execution.
+Evidence: `delivery-graph/demands/DEM-012/evidence/NODE-034/artifacts/EVD-001-command.json`.
 
-Result: UNPROVEN
+Result: PASS
 
 ### AC03 — Executor SQL Databricks Windows-safe e retomável (P0.3)
 
@@ -131,11 +131,11 @@ Required evidence: L2
 
 Planned verification: `tests/test_p0_3_dbx_sql_executor_resilient.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Evidence: Pending NODE-035 execution.
+Evidence: `delivery-graph/demands/DEM-012/evidence/NODE-035/artifacts/EVD-001-command.json`.
 
-Result: UNPROVEN
+Result: PASS
 
 ### AC04 — Preflight operacional com trava de raiz Git ampla (P0.4)
 
@@ -147,8 +147,41 @@ Required evidence: L2
 
 Planned verification: `tests/test_p0_4_preflight_git_root_guard.py`.
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Evidence: Pending NODE-036 execution.
+Evidence: `delivery-graph/demands/DEM-012/evidence/NODE-036/artifacts/EVD-001-command.json`.
 
-Result: UNPROVEN
+Result: PASS
+
+## Actual Change Surface
+
+- `src/databricks_factory/powerbi/__init__.py`, `provenance.py`, `layout_context.py`, `dbx_sql_executor.py`
+- `scripts/pbi-universal-engine.py`, `scripts/genie-parity-validator.py`, `scripts/dbx-sql-executor.py`, `scripts/preflight-check.py`
+- `tests/test_p0_1_source_provenance.py`, `tests/test_p0_2_structured_filter_and_bookmarks.py`, `tests/test_p0_3_dbx_sql_executor_resilient.py`, `tests/test_p0_4_preflight_git_root_guard.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Entregues as 4 capacidades P0 do Bloco 1 em TDD (RED → GREEN): proveniência SHA-256 em streaming + inventário exato de relações (`SOURCE_MISMATCH`), extração estruturada de filtros/bookmarks/grupos sem `except: pass`, executor SQL Databricks Windows-safe (stdin/UTF-8, retomável por checkpoint e trava >50k linhas) e preflight operacional (`UNSAFE_GIT_ROOT`).
+
+### How It Works
+
+`pbi-universal-engine.py` delega contexto/bookmarks para `layout_context.py` e gera `source_manifest.json` via `provenance.py`; `dbx_sql_executor.py` isola transporte stdin/UTF-8 e checkpoint atômico; `preflight-check.py` protege contra raiz Git ampla.
+
+### Autonomous Decisions
+
+Fixtures 100% sintéticas e genéricas; zero dados ou nomes reais de relatórios de terceiros.
+
+### Drawbacks and Residual Risks
+
+Blocos 2 (motor DAX multi-tabela / M de calendário / taxonomia) e 3 (slicers combináveis / bookmarks interativos / paginação HTML/React) seguem planejados para as próximas entregas.
+
+### Verification Summary
+
+`NODE-033..036` concluídos (`36/36` nós `done`), `IW-011` `VALID` em `completed/`, `validate-factory-flow-gate.py` e `ruff` verdes.
+
+## Knowledge Promotion
+
+- Nunca usar regex global em JSON cru de layout Power BI para inferir filtros ativos; sempre ler nós estruturados por escopo e expor `parse_errors` e `has_conflicts`.
+- No Windows, payloads SQL devem sempre trafegar via stdin UTF-8 (`--json -`), nunca inline em argv (`WinError 206`).

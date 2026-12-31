@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-036",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_4_preflight_git_root_guard.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_4_preflight_git_root_guard.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_p0_4_preflight_git_root_guard.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-31T17:37:54.413Z"
+    }
+  ]
+}

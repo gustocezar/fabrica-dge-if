@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-31T17:33:16.651Z",
-    "rev": 160
+    "updated_at": "2026-12-31T17:37:54.877Z",
+    "rev": 168
   },
   "demands": [
     {
@@ -1430,7 +1430,7 @@
         "REQ-036"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_1_source_provenance.py tests/test_pbi_universal_engine.py"
@@ -1451,7 +1451,7 @@
         "REQ-037"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_2_structured_filter_and_bookmarks.py"
@@ -1472,7 +1472,7 @@
         "REQ-038"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py"
@@ -1493,7 +1493,7 @@
         "REQ-039"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_4_preflight_git_root_guard.py"
