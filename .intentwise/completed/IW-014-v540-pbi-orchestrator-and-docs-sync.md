@@ -58,7 +58,7 @@ Evidence basis: repository
 
 Sources: `docs/raw_notes/DEM-015-v540-pbi-orchestrator-and-docs-sync.md`.
 
-Applicability: `scripts/pbi-migration-orchestrator.py`, `docs/`, `apresentacoes/`, `tests/`.
+Applicability: `scripts/pbi-migration-orchestrator.py`, `apps/factory_portal/`, `docs/`, `apresentacoes/`, `tests/`.
 
 ## Constraints
 
@@ -138,7 +138,7 @@ Result: PASS
 
 ## Actual Change Surface
 
-- `scripts/pbi-migration-orchestrator.py`
+- `scripts/pbi-migration-orchestrator.py`, `apps/factory_portal/public/index.html`, `apps/factory_portal/server/index.mjs`
 - `docs/spec/factory-blueprint.yaml`, `README.md`, `docs/USER-PLAYBOOK.md`, `docs/RELEASE-v5.0-AUDIT.md`, `scripts/setup-windows.ps1`, `docs/reports/weekly/`
 - `docs/architecture/01..05.html` e `../apresentacoes/`
 - `tests/test_pbi_migration_orchestrator.py`, `tests/test_v540_release_maturity.py`, `tests/test_r5_a1_v531_and_v530_known_issue.py`
