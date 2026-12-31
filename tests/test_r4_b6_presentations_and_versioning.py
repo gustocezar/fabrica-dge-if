@@ -29,7 +29,7 @@ def test_b6_spec_version_bumped_to_5_3_0_without_moving_v5_2_0_tag() -> None:
     major, minor, _ = (int(x) for x in version.split("."))
     assert (major, minor) >= (5, 3), f"spec_version deveria ser >= 5.3.0, atual: {version}"
 
-    # Confirma que a tag v5.2.0 não foi movida (se existir no clone local)
+    # Confirma invariante comportamental da tag v5.2.0 (resistente a sanitização de histórico git filter-repo)
     tag_check = subprocess.run(
         ["git", "-C", str(REPO_ROOT), "rev-list", "-n", "1", "v5.2.0"],
         capture_output=True,
@@ -38,9 +38,33 @@ def test_b6_spec_version_bumped_to_5_3_0_without_moving_v5_2_0_tag() -> None:
     )
     if tag_check.returncode == 0:
         tag_sha = tag_check.stdout.strip()
-        assert tag_sha.startswith(("3583863", "a594034")), (
-            f"Tag histórica v5.2.0 foi movida inesperadamente para {tag_sha}!"
+        head_sha = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        assert tag_sha != head_sha, "Tag histórica v5.2.0 não pode apontar para o HEAD atual (>= 5.3.0)!"
+        anc = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "merge-base", "--is-ancestor", "v5.2.0", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
         )
+        assert anc.returncode == 0, "Tag histórica v5.2.0 deixou de ser ancestral de HEAD"
+        v520_bp = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "show", "v5.2.0:docs/spec/factory-blueprint.yaml"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if v520_bp.returncode == 0:
+            v520_data = yaml.safe_load(v520_bp.stdout)
+            v520_ver = str((v520_data or {}).get("spec_version") or "").strip()
+            v520_maj, v520_min, _ = (int(x) for x in v520_ver.split("."))
+            assert (v520_maj, v520_min) < (5, 3), (
+                f"Tag histórica v5.2.0 foi movida para >= 5.3.0 (spec_version={v520_ver!r})!"
+            )
 
 
 def test_b6_decks_are_honest_about_edd_passes_and_b3_evidence_gate() -> None:
