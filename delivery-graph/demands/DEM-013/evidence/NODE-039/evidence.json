@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-039",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_3_reference_validator_and_lineage.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p1_3_reference_validator_and_lineage.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_p1_3_reference_validator_and_lineage.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2026-12-31T18:19:11.235Z"
+    }
+  ]
+}

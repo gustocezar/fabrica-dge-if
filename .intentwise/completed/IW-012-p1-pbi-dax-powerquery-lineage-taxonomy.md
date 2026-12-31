@@ -4,12 +4,12 @@ schema: intentwise/v0.4
 title: DEM-013 Bloco 2 (P1) — Tradutor DAX Multi-Tabela, Power Query M Dinâmico, Linhagem Tipada e Taxonomia de Homologação
 description: Implement Block 2 (P1) semantic hardening for multi-table Power BI migrations: VAR/virtual-table-aware DAX translator with relationship diagnostics, dynamic Power Query M calendar engine, report-to-model reference validator with typed lineage, and unified anti-false-positive homologation taxonomy.
 tags: [intentwise, delivery, powerbi, dax, powerquery, lineage, homologation, p1]
-timestamp: 2026-12-31T17:45:00Z
+timestamp: 2026-12-31T18:20:00Z
 ---
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -100,6 +100,12 @@ Required evidence: L2
 
 Planned verification: `tests/test_p1_1_multitable_dax_translator.py`.
 
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-013/evidence/NODE-037/artifacts/EVD-001-command.json`.
+
+Result: PASS
+
 ### AC02 — Power Query M de calendário dinâmico (P1.2)
 
 Expected: `DateTime.LocalNow()` e `Table.AddColumn` avaliados com data dinâmica (sem data fixa) e compilados para Databricks SQL `CURRENT_DATE()`.
@@ -109,6 +115,12 @@ Sources: `docs/raw_notes/DEM-013-p1-pbi-dax-powerquery-lineage-taxonomy.md`.
 Required evidence: L2
 
 Planned verification: `tests/test_p1_2_powerquery_m_calendar.py`.
+
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-013/evidence/NODE-038/artifacts/EVD-001-command.json`.
+
+Result: PASS
 
 ### AC03 — Validador de referências relatório ↔ modelo e linhagem tipada (P1.3)
 
@@ -120,6 +132,12 @@ Required evidence: L2
 
 Planned verification: `tests/test_p1_3_reference_validator_and_lineage.py`.
 
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-013/evidence/NODE-039/artifacts/EVD-001-command.json`.
+
+Result: PASS
+
 ### AC04 — Taxonomia única de homologação e matriz de cobertura (P1.4)
 
 Expected: Estados mutuamente exclusivos, bloqueio contra promoção indevida a `HOMOLOGATED`, separação de KPIs extras e integração em `scripts/pbi-dax-homologator.py`.
@@ -129,3 +147,42 @@ Sources: `docs/raw_notes/DEM-013-p1-pbi-dax-powerquery-lineage-taxonomy.md`.
 Required evidence: L2
 
 Planned verification: `tests/test_p1_4_homologation_taxonomy.py`.
+
+Observed evidence: L2
+
+Evidence: `delivery-graph/demands/DEM-013/evidence/NODE-040/artifacts/EVD-001-command.json`.
+
+Result: PASS
+
+## Actual Change Surface
+
+- `src/databricks_factory/powerbi/__init__.py`, `dax_translator.py`, `powerquery_m.py`, `lineage_validator.py`, `homologation_taxonomy.py`
+- `scripts/pbi-dax-homologator.py`
+- `tests/test_p1_1_multitable_dax_translator.py`, `tests/test_p1_2_powerquery_m_calendar.py`, `tests/test_p1_3_reference_validator_and_lineage.py`, `tests/test_p1_4_homologation_taxonomy.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Entregues as 4 capacidades P1 do Bloco 2 em TDD (RED → GREEN): tradutor DAX multi-tabela com resolução de `VAR`/tabelas virtuais e diagnósticos fiéis de M:N e bidirecionalidade (`dax_translator.py`), motor Power Query M de calendário dinâmico sem data fixa (`powerquery_m.py`), validador estrito de referências relatório ↔ modelo sem substituição fuzzy + grafo tipado de linhagem (`lineage_validator.py`) e taxonomia única de homologação anti-falso-positivo integrada em `pbi-dax-homologator.py` (`homologation_taxonomy.py`).
+
+### How It Works
+
+`dax_translator.py` resolve `VAR` locais antes do lookup de tabelas físicas, traduz `USERELATIONSHIP`/`TREATAS`/`ISINSCOPE`/`SELECTEDVALUE`/Top N pós-agregação e bloqueia M:N/bidirecional ambíguo sem aproximações; `powerquery_m.py` compila `DateTime.LocalNow()` para `CURRENT_DATE()`; `lineage_validator.py` exige arestas 100% `confirmed` em fontes `databricks_uc` para `can_homologate`; `homologation_taxonomy.py` garante denominador único e bloqueia `HOMOLOGATED` sem referência oficial do Power BI sob contexto equivalente.
+
+### Autonomous Decisions
+
+Fixtures 100% sintéticas e genéricas; zero dados ou nomes reais de relatórios de terceiros; `delivery-graph/view/index.html` sanitizado contra caminhos locais de desenvolvedor.
+
+### Drawbacks and Residual Risks
+
+Bloco 3 (fidelidade interativa HTML/React: slicers simultâneos, datas editáveis, bookmarks como controles de estado, paginação >50k e totais/hierarquia de matriz) segue como próxima entrega planejada.
+
+### Verification Summary
+
+`NODE-037..040` concluídos (`40/40` nós `done`), `IW-012` `VALID` em `completed/`, `validate-dge-evidences.py --demand DEM-013 --rerun`, `validate-factory-flow-gate.py --base main`, `pytest` (279 passed) e `ruff` verdes.
+
+## Knowledge Promotion
+
+- Sempre resolver `VAR` e tabelas virtuais DAX antes da validação de tabelas físicas para eliminar falsos positivos de tabela ausente.
+- Nunca substituir colunas/medidas ausentes por nomes parecidos nem promover resultados sem referência do Power BI Desktop sob filtros equivalentes ao estado `HOMOLOGATED`.
