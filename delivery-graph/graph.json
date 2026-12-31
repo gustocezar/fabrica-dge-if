@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-31T22:43:16.532Z",
-    "rev": 206
+    "updated_at": "2026-12-31T22:58:50.509Z",
+    "rev": 213
   },
   "demands": [
     {
@@ -180,6 +180,14 @@
       "title": "Polimento de Usabilidade para Usuario Novo no Painel Executivo e Data Show",
       "source": "docs/raw_notes/DEM-018-datashow-first-time-ux-polish.md",
       "outcome": "13 friccoes UX da auditoria de usuario novo corrigidas com KPIs acima da dobra, estados vazios claros, contraste Tema Claro e revalidacao no navegador",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-019",
+      "title": "Consolidacao Release v5.5.0: Portal UX, Data Show, Code-Splitting, Flow-Gate v2/v3 e Docs",
+      "source": "docs/raw_notes/DEM-019-v550-release-maturity.md",
+      "outcome": "Release v5.5.0 consolidada com manualChunks Vite, correcoes UX do Portal + 6 modelos Data Show, flow-gate v2/v3 e sincronia completa de docs e apresentacoes",
       "constraints": [],
       "non_goals": []
     }
@@ -1068,6 +1076,52 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_datashow_first_time_ux.py tests/test_r2_a6_no_mixed_currency_sum.py tests/test_privacy_sanitization.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-059",
+      "demand_id": "DEM-019",
+      "statement": "Vite manualChunks code-splitting em apps/orders_bi_app e correcoes UX P0/P1/P2 do Factory Portal (Data Show 6 modelos, trava Genie placeholder, sidebar mobile recolhivel, 5 Pontas e ARIA).",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_v550_release_maturity.py passa."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py -k 'portal or chunks'"
+        ]
+      }
+    },
+    {
+      "id": "REQ-060",
+      "demand_id": "DEM-019",
+      "statement": "Suporte HMAC v2 e v3 em scripts/validate-factory-flow-gate.py mantendo rejeicao de assinaturas zeradas ou fabricadas.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_v550_release_maturity.py e tests/test_r5_b1_flow_gate_hardening.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py tests/test_r5_b1_flow_gate_hardening.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-061",
+      "demand_id": "DEM-019",
+      "statement": "Sincronia v5.5.0 de factory-blueprint.yaml, README, USER-PLAYBOOK, RELEASE-v5.0-AUDIT, setup-windows.ps1 e apresentacoes HTML (UTF-8 limpo e privacidade).",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_v550_release_maturity.py",
+        "tests/test_docs_version_consistency.py e tests/test_privacy_sanitization.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py"
         ]
       }
     }
@@ -2273,6 +2327,69 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_datashow_first_time_ux.py tests/test_r2_a6_no_mixed_currency_sum.py tests/test_privacy_sanitization.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-018/evidence/NODE-055/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-056",
+      "title": "v5.5.0 A2: Vite manualChunks e correcoes UX P0/P1/P2 do Factory Portal",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-059"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py -k 'portal or chunks'"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-019/evidence/NODE-056/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-057",
+      "title": "v5.5.0 A4: Compatibilidade HMAC v2/v3 no validate-factory-flow-gate.py",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-060"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py tests/test_r5_b1_flow_gate_hardening.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-019/evidence/NODE-057/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-058",
+      "title": "v5.5.0 A3: Sincronia de specs, docs, apresentacoes UTF-8 e privacidade",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-061"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-019/evidence/NODE-058/"
       },
       "sync": {
         "linear_issue_id": null,
