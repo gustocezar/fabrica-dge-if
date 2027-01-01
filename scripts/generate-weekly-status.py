@@ -403,10 +403,13 @@ def render_technical_markdown(d: dict[str, Any]) -> str:
     if not d["nodes"]:
         lines.append("| — | Nenhum item registrado ainda | — | — |")
 
+    dq_metrics = d["dq"].get("metrics", {}) or {}
+    pre_fx_orders = int(dq_metrics.get("pre_fx_history_orders_count") or 0)
     lines += [
         "",
         "## 2. Qualidade de Dados (L2) & FinOps",
-        f"- **Data Quality (`orders_contract.yaml`):** `{'PASS' if dq_ok else 'FAIL'}` — métricas: `{json.dumps(d['dq'].get('metrics', {}))}`",
+        f"- **Data Quality (`orders_contract.yaml`):** `{'PASS' if dq_ok else 'FAIL'}` — métricas: `{json.dumps(dq_metrics)}`",
+        f"- **Pedidos em moeda estrangeira >730 dias fora do histórico FX (`pre_fx_history_orders_count`):** `{pre_fx_orders}` (contagem separada; faltas dentro de 730 dias reprovam o gate)",
         f"- **FinOps (`finops_budget.yaml`):** `{'PASS' if fin_ok else 'FAIL'}` — centro de custo: `{d['finops'].get('cost_center', 'N/A')}`, orçamentos: `{json.dumps(d['finops'].get('budgets', {}))}`",
         "",
         "## 3. Contratos, Decisões & Aprendizados",
@@ -469,6 +472,7 @@ def render_executive_html(d: dict[str, Any]) -> str:
     learnings_html = "".join(f"<li><code>{esc(x)}</code></li>" for x in d["learnings"]) or "<li>Nenhum novo aprendizado registrado.</li>"
 
     budgets = d["finops"].get("budgets", {})
+    pre_fx_orders = int((d["dq"].get("metrics") or {}).get("pre_fx_history_orders_count") or 0)
 
     return f"""<!doctype html>
 <html lang="pt-BR">
@@ -555,6 +559,7 @@ def render_executive_html(d: dict[str, Any]) -> str:
           <li><strong>Centro de Custo:</strong> <code>{esc(str(d['finops'].get('cost_center', 'N/A')))}</code></li>
           <li><strong>Teto DBU Dev:</strong> {esc(str(budgets.get('max_daily_dbu_dev', '—')))} DBUs/dia (Serverless obrigatório)</li>
           <li><strong>Teto Tokens IA / Demanda:</strong> US$ {esc(str(budgets.get('max_estimated_usd_per_demand', '—')))}</li>
+          <li><strong>Pedidos em moeda estrangeira &gt;730 dias sem FX (contagem separada):</strong> {pre_fx_orders} pedido(s)</li>
           <li><strong>Commits auditados na semana:</strong> {len(d['commits'])} commit(s) ({len(d['untracked_commits'])} sem ID de fluxo)</li>
           <li><strong>Próximo marco calculado:</strong> {esc(d['next_milestone'])}</li>
         </ul>

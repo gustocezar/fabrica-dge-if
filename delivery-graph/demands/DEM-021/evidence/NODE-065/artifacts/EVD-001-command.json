@@ -1,0 +1,17 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_r6_a6_dq_fx_730d_truncation.py"
+  ],
+  "exit_code": 0,
+  "stdout": "...                                                                      [100%]\n3 passed in 14.64s\n",
+  "stderr": "",
+  "created_at": "2027-01-01T15:22:39.147Z",
+  "artifacts": []
+}

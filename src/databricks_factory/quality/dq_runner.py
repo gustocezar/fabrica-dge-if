@@ -62,6 +62,7 @@ COUNTRY_TO_CURRENCY: dict[str, str] = {
     "MX": "MXN",
 }
 DEFAULT_MAX_FX_AGE_DAYS = 7
+DEFAULT_MANDATORY_FX_HISTORY_DAYS = 730
 
 SAMPLE_BRONZE_BATCH: list[dict[str, Any]] = [
     {
@@ -278,6 +279,8 @@ def _extract_stats_from_spark_dfs(
     fx_df: Any | None = None,
     max_fx_age_days: int = DEFAULT_MAX_FX_AGE_DAYS,
     tolerance: float = 0.01,
+    reference_date: date | None = None,
+    mandatory_fx_history_days: int = DEFAULT_MANDATORY_FX_HISTORY_DAYS,
 ) -> dict[str, Any]:
     """Calcula todas as estatísticas de qualidade e contrato via agregações no Spark (zero coleta de linhas brutas)."""
     from pyspark.sql import Window  # type: ignore
@@ -630,10 +633,11 @@ def _extract_stats_from_spark_dfs(
             else:
                 bi_with_bounds = bi_norm.withColumn("_earliest_fx_date", F.lit(None).cast("date"))
 
+            mandatory_cutoff = (reference_date or datetime.now(UTC).date()) - timedelta(days=mandatory_fx_history_days)
             is_pre_fx_expr = (
                 (F.col("_ccy") != "BRL")
-                & F.col("_earliest_fx_date").isNotNull()
-                & (F.col("_od") < F.col("_earliest_fx_date"))
+                & (F.col("_od") < F.lit(mandatory_cutoff))
+                & (F.col("_earliest_fx_date").isNull() | (F.col("_od") < F.col("_earliest_fx_date")))
                 & F.col("_fx_date").isNull()
                 & F.col("_fx_rate").isNull()
                 & F.col("_gross_brl").isNull()
@@ -754,6 +758,8 @@ def _extract_stats_from_dict_tables(
     fx_tbl: dict[str, Any] | None = None,
     max_fx_age_days: int = DEFAULT_MAX_FX_AGE_DAYS,
     tolerance: float = 0.01,
+    reference_date: date | None = None,
+    mandatory_fx_history_days: int = DEFAULT_MANDATORY_FX_HISTORY_DAYS,
 ) -> dict[str, Any]:
     schema_cfg = (contract or {}).get("schema") or {}
     silver_cfg = schema_cfg.get("silver") or {}
@@ -980,6 +986,7 @@ def _extract_stats_from_dict_tables(
     fx_rate_mismatch_count = 0
     pre_fx_history_orders_count = 0
     pre_fx_history_buckets_count = 0
+    mandatory_cutoff = (reference_date or datetime.now(UTC).date()) - timedelta(days=mandatory_fx_history_days)
     earliest_fx_by_ccy = {ccy: min(d for d, _ in rlist) for ccy, rlist in fx_index.items() if rlist}
     for br in gold_bi_rows:
         od_raw = str(br.get("order_date") or "")[:10]
@@ -998,14 +1005,16 @@ def _extract_stats_from_dict_tables(
             fx_rate_mismatch_count += 1
             continue
 
-        if ccy != "BRL" and ccy in earliest_fx_by_ccy:
+        if ccy != "BRL":
             try:
                 od_parsed = _date.fromisoformat(od_raw)
             except ValueError:
                 od_parsed = None
+            earliest_ccy = earliest_fx_by_ccy.get(ccy)
             if (
                 od_parsed is not None
-                and od_parsed < earliest_fx_by_ccy[ccy]
+                and od_parsed < mandatory_cutoff
+                and (earliest_ccy is None or od_parsed < earliest_ccy)
                 and not fx_date_raw
                 and fx_rate is None
                 and gross_brl is None
@@ -1125,6 +1134,10 @@ def evaluate_tables_contract(
     fx_fqn = f"{catalog}.reference_fx.bcb_ptax_daily_rates"
     tolerance = float(contract["quality_thresholds"]["reconciliation_tolerance"])
     max_fx_age_days = int(contract.get("quality_thresholds", {}).get("max_fx_age_days", DEFAULT_MAX_FX_AGE_DAYS))
+    mandatory_fx_history_days = int(
+        contract.get("quality_thresholds", {}).get("mandatory_fx_history_days", DEFAULT_MANDATORY_FX_HISTORY_DAYS)
+    )
+    ref_date = (now_utc or datetime.now(UTC)).date()
 
     if table_loader is not None:
         try:
@@ -1141,6 +1154,8 @@ def evaluate_tables_contract(
             fx_tbl=fx_tbl,
             max_fx_age_days=max_fx_age_days,
             tolerance=tolerance,
+            reference_date=ref_date,
+            mandatory_fx_history_days=mandatory_fx_history_days,
         )
     else:
         spark_loader = df_loader or _spark_df_loader
@@ -1158,6 +1173,8 @@ def evaluate_tables_contract(
             fx_df=fx_df,
             max_fx_age_days=max_fx_age_days,
             tolerance=tolerance,
+            reference_date=ref_date,
+            mandatory_fx_history_days=mandatory_fx_history_days,
         )
 
     bronze_count = stats["bronze_count"]

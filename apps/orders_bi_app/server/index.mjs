@@ -38,9 +38,13 @@ export function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleY
   let totalNetBrl = 0;
   let allBrlConverted = enriched.length > 0;
   let usedExampleRates = false;
+  let preFxHistoryOrdersCount = 0;
   const missingFx = [];
 
   for (const row of enriched) {
+    if (typeof row.preFxHistoryOrders === 'number' && Number.isFinite(row.preFxHistoryOrders) && row.preFxHistoryOrders > 0) {
+      preFxHistoryOrdersCount += Math.round(row.preFxHistoryOrders);
+    }
     const cur = ccyMap.get(row.currency) || {
       currency: row.currency,
       countries: [],
@@ -137,6 +141,11 @@ export function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleY
         netRevenueYtd: byCurrency[0]?.netRevenueYtd ?? 0,
       };
 
+  const preFxHistoryNotice =
+    preFxHistoryOrdersCount > 0
+      ? `${preFxHistoryOrdersCount} pedido(s) em moeda estrangeira com mais de 730 dias fora do histórico FX obrigatório (contagem separada).`
+      : null;
+
   return {
     byCountry: enriched,
     byCurrency,
@@ -144,6 +153,8 @@ export function buildCurrencyAggregation(byCountry, ytdByCountry = null, singleY
     mixedCurrencies,
     consolidatedBrl,
     consolidatedBrlReason,
+    preFxHistoryOrdersCount,
+    preFxHistoryNotice,
     currencyNotice: mixedCurrencies
       ? (consolidatedBrl
         ? `Moedas nativas distintas (${currenciesPresent.join(', ')}): soma bruta bloqueada; exibição por moeda nativa e consolidado em BRL (BCB PTAX USD + Frankfurter/BCE MXN${usedExampleRates ? ' — taxa de exemplo' : ''}).`
@@ -458,6 +469,8 @@ async function queryLiveDatabricksMetricView(req, country, year, dateStart = '',
     currencyNotice: agg.currencyNotice,
     consolidatedBrl: agg.consolidatedBrl,
     consolidatedBrlReason: agg.consolidatedBrlReason,
+    preFxHistoryOrdersCount: agg.preFxHistoryOrdersCount,
+    preFxHistoryNotice: agg.preFxHistoryNotice,
     summary: agg.summary,
     byCurrency: agg.byCurrency,
     byCountry: agg.byCountry,
@@ -525,6 +538,8 @@ export function queryLocalParityMetricView(country, year, fallbackReason = null,
     currencyNotice: agg.currencyNotice,
     consolidatedBrl: agg.consolidatedBrl,
     consolidatedBrlReason: agg.consolidatedBrlReason,
+    preFxHistoryOrdersCount: agg.preFxHistoryOrdersCount,
+    preFxHistoryNotice: agg.preFxHistoryNotice,
     summary: agg.summary,
     byCurrency: agg.byCurrency,
     byCountry: agg.byCountry,
