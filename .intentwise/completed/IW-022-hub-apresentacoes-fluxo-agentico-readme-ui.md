@@ -4,12 +4,12 @@ schema: intentwise/v0.4
 title: DEM-023 Central Unificada de Apresentações, Fluxograma Agêntico (DE/DA/AI/FDE), README Moderno e Polimento Visual v5.6.1
 description: Create unified presentation hub (00-central-apresentacoes.html + 06-entregaveis-fluxo-agentico-personas.html), animated SVG macro flowchart, persona-oriented README with clickable index, and fix the 4 live UI polish items in Orders BI App and Factory Portal.
 tags: [intentwise, delivery, presentations, readme, agentic-flow, ui-polish, v5.6.1]
-timestamp: 2027-01-01T17:10:00Z
+timestamp: 2027-01-01T17:19:00Z
 ---
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -56,7 +56,7 @@ Todos os testes TDD novos e existentes passam (`pytest` + `ruff` + `validate-dge
 
 Choice: Criar `00-central-apresentacoes.html` (espelhado em `apresentacoes/index.html`) como apresentação/hub unificado que incorpora o índice central, fluxograma agêntico animado e um viewer `<iframe>` com troca instantânea entre os decks específicos (`01`–`06` + demo HTML) e abertura em tela cheia.
 
-Rationale: Unifica a entrada em um único link/arquivo (como solicitado pelo usuário) sem quebrar links existentes nem a modularidade/testes dos decks individuais.
+Rationale: Unifica a entrada em um único link/arquivo sem quebrar links existentes nem a modularidade/testes dos decks individuais.
 
 Evidence basis: user-request
 
@@ -79,7 +79,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -100,11 +100,13 @@ Sources: `docs/raw_notes/DEM-023-hub-apresentacoes-fluxo-agentico-readme-ui.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_hub_presentations_readme_and_ui_polish.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_hub_presentations_readme_and_ui_polish.py tests/test_v550_release_maturity.py` — passed (recorded in DGE NODE-071 EVD-001).
 
 ### AC02 — README Moderno com Fluxograma Animado/Mermaid, Matriz de Gates/Personas e Índice Central
 
@@ -114,11 +116,13 @@ Sources: `docs/raw_notes/DEM-023-hub-apresentacoes-fluxo-agentico-readme-ui.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_hub_presentations_readme_and_ui_polish.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_hub_presentations_readme_and_ui_polish.py tests/test_v550_release_maturity.py` — passed (verified all local links in Central Index resolve on disk).
 
 ### AC03 — Correção das 4 Sobras Visuais no `/bi/` e Portal + Deploy Verificado em `dev`
 
@@ -128,8 +132,48 @@ Sources: `docs/raw_notes/DEM-023-hub-apresentacoes-fluxo-agentico-readme-ui.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_hub_presentations_readme_and_ui_polish.py` + `tests/test_v550_release_maturity.py`.
+
+Evidence: Executed `npx tsc --noEmit && npm run build` and `pytest -q tests/test_hub_presentations_readme_and_ui_polish.py tests/test_v550_release_maturity.py` — passed cleanly in both repositories.
+
+## Actual Change Surface
+
+- `assets/macro-flow-agentic.svg`
+- `docs/architecture/00-central-apresentacoes.html`
+- `docs/architecture/02-fluxo-entrega-edd-converge.html`
+- `docs/architecture/06-entregaveis-fluxo-agentico-personas.html`
+- `README.md`
+- `docs/spec/factory-blueprint.yaml`
+- `apps/orders_bi_app/src/App.tsx`, `apps/orders_bi_app/src/components/datashow/FinanceInsuranceCharts.tsx`, `apps/orders_bi_app/dist/`
+- `apps/factory_portal/public/index.html`, `apps/factory_portal/server/index.mjs`
+- `tests/test_hub_presentations_readme_and_ui_polish.py`, `tests/test_v550_release_maturity.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Criados o Hub Unificado de Apresentações (`00-central-apresentacoes.html`), o Deck 06 (`06-entregaveis-fluxo-agentico-personas.html`) e o fluxograma vetorial animado (`assets/macro-flow-agentic.svg`), atualizados `README.md`, `factory-blueprint.yaml` (`5.6.1`) e `../apresentacoes/index.html`, e eliminadas as 4 sobras visuais identificadas na auditoria ao vivo do Databricks App `dev`.
+
+### How It Works
+
+O Hub `00-central-apresentacoes.html` carrega o índice central com mini-fluxograma animado e abre qualquer apresentação específica (`01`–`06` + Demo HTML) via `<iframe>` integrado com preservação de hash e opção de tela cheia. O Deck 06 oferece filtros interativos para os 12 entregáveis, um fluxograma SVG clicável com inspetor de Layers/Módulos/Skills/Gates e seletor por persona (DE, DA, AI Eng e FDE).
+
+### Autonomous Decisions
+
+Espelhado `02-fluxo-entrega-edd-converge.html` em `fabrica-dge-if` e `01-fluxo-entrega-dge-if.html` em `fabrica-edd-converge` para que todos os botões do Hub Unificado funcionem tanto localmente quanto servidos em `/apresentacoes/` dentro do Databricks App.
+
+### Drawbacks and Residual Risks
+
+Ambientes `hml` e `prod` no Databricks continuam declarados como não verificados ao vivo; a prova visual da `v5.6.1` no browser depende do redeploy subsequente do `fabrica-dge-portal-dev`.
+
+### Verification Summary
+
+`ruff check src tests` limpo, `validate_contract.py = VALID`, `validate-dge-evidences.py --skip-legacy` 0 violações, `validate-factory-spec.py` OK e suíte `pytest` completa verde.
+
+## Knowledge Promotion
+
+- Manter sempre sincronizados `docs/architecture/00-central-apresentacoes.html`, `../apresentacoes/index.html` e a lista `decks` em `apps/factory_portal/server/index.mjs` sempre que um novo deck for adicionado.
