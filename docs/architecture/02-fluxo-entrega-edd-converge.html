@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fluxo Executivo de Entrega — Framework EDD (Converge + Task-Spec)</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #070a0f;
+      --surface: #111722;
+      --surface-2: #182132;
+      --border: #28354d;
+      --text: #f0f4fa;
+      --muted: #93a3bc;
+      --accent: #a56bff;
+      --cyan: #38bdf8;
+      --amber: #f5b042;
+      --green: #3ddc97;
+      --red: #f87171;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    }
+    :root[data-theme="light"] {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #edf0f7;
+      --border: #d2dae6;
+      --text: #151b2b;
+      --muted: #526077;
+      --accent: #7c3aed;
+      --cyan: #0284c7;
+      --amber: #b45309;
+      --green: #15803d;
+      --red: #dc2626;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+      scroll-snap-type: y mandatory; scroll-behavior: smooth;
+    }
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 24px;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    }
+    .topbar-left { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: var(--accent); }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); color: var(--accent); }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); border: none; cursor: pointer; padding: 0; }
+    .dot.active { background: var(--accent); transform: scale(1.25); }
+
+    section.slide {
+      min-height: 100vh; scroll-snap-align: start;
+      padding: 84px 48px 42px;
+      display: flex; flex-direction: column; justify-content: center;
+      max-width: 1240px; margin: 0 auto;
+    }
+    .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); margin-bottom: 10px; }
+    h1 { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.1; margin: 0 0 18px; }
+    h2 { font-size: clamp(24px, 3vw, 36px); line-height: 1.18; margin: 0 0 14px; }
+    .lead { font-size: 18px; color: var(--muted); max-width: 840px; line-height: 1.6; margin: 0 0 22px; }
+    .quote {
+      border-left: 4px solid var(--accent); background: var(--surface);
+      padding: 18px 22px; border-radius: 0 10px 10px 0;
+      font-size: 18px; font-style: italic; margin: 16px 0 26px; box-shadow: var(--shadow);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; box-shadow: var(--shadow);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 16px; }
+    .card p, .card li { color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .card ul { margin: 8px 0 0; padding-left: 18px; }
+    code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px;
+      background: var(--surface-2); padding: 2px 6px; border-radius: 5px; color: var(--cyan);
+    }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { background: var(--surface-2); color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Interactive 9-pass descent */
+    .descent-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; box-shadow: var(--shadow);
+    }
+    .pass-track {
+      display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; margin: 14px 0;
+    }
+    @media (max-width: 980px) { .pass-track { grid-template-columns: repeat(3, 1fr); } }
+    .pass-item {
+      border: 2px solid var(--border); background: var(--surface-2);
+      border-radius: 10px; padding: 10px 8px; cursor: pointer; text-align: center; transition: all 0.22s ease;
+    }
+    .pass-item .n { font-size: 11px; font-weight: 800; color: var(--cyan); }
+    .pass-item .t { font-size: 12px; font-weight: 700; margin-top: 4px; }
+    .pass-item.barrier { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, var(--surface-2)); }
+    .pass-item.barrier .n { color: var(--amber); }
+    .pass-item.machine .n { color: var(--green); }
+    .pass-item.active {
+      border-color: var(--accent); transform: translateY(-3px);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+    }
+    .pass-detail {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px 18px; display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px;
+    }
+    @media (max-width: 780px) { .pass-detail { grid-template-columns: 1fr; } }
+    .pill { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; margin-bottom: 8px; }
+    .pill.purple { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+    .pill.amber { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); }
+    .pill.green { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+    .pill.red { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
+
+    @media print {
+      .topbar { display: none; }
+      section.slide { page-break-after: always; min-height: auto; padding: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">EDD • CONVERGE + TASK-SPEC + SEAMWISE (DATABRICKS)</div>
+    <div class="topbar-right">
+      <div class="dots" id="dots"></div>
+      <button class="btn" onclick="nav(-1)">← Anterior</button>
+      <button class="btn" onclick="nav(1)">Próximo →</button>
+      <button class="btn primary" onclick="toggleTheme()">Tema</button>
+    </div>
+  </header>
+
+  <!-- SLIDE 1 -->
+  <section class="slide" data-slide="0">
+    <div class="eyebrow">Repositório 02 • fabrica-edd-converge</div>
+    <h1>Fábrica Agêntica EDD: Máximo Rigor para Dados Críticos</h1>
+    <p class="lead">
+      Arquitetura de <strong>Eval-Driven Development (EDD)</strong> combinando descida em 9 passes com
+      <strong>revisão adversarial multi-modelo</strong>, contratos selados por criptografia HMAC v2,
+      testes ocultos (<em>Hidden Holdouts</em>) e o Cockpit oficial do Converge.
+    </p>
+    <div class="quote">
+      "Agentes conseguem escrever código. Task-Spec e Converge fazem o agente conquistar o <code>done</code> sem duplicar autoridade."
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <span class="pill amber">THE BARRIER (PASS 4)</span>
+        <h3>Revisão Adversarial Multi-Modelo</h3>
+        <p>Outro modelo de família diferente ataca o plano arquitetural antes do último sign-off humano.</p>
+      </div>
+      <div class="card">
+        <span class="pill purple">HMAC v2 + DO-NOT-TOUCH</span>
+        <h3>Escopo Travado e Selado</h3>
+        <p>Qualquer edição fora de <code>touches_paths</code> ou alteração no contrato após o selo reprova o aceite automaticamente.</p>
+      </div>
+      <div class="card">
+        <span class="pill green">HIDDEN HOLDOUTS (v4)</span>
+        <h3>Data Quality Anti-Gaming</h3>
+        <p>O agente executor não vê a suíte oculta (ex.: idempotência financeira sob replay fora de ordem).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide" data-slide="1">
+    <div class="eyebrow">A Descida • Duas Fases e Uma Barreira</div>
+    <h2>Os 9 Passes do Converge + Task-Spec (Clique para Explorar)</h2>
+    <p class="lead">Passes 0–4 constroem consenso humano com refutação adversarial. Após <strong>THE BARRIER</strong>, a máquina executa tarefas atômicas seladas até o eval ficar GREEN. <em>Status factual neste repositório (v5.3.1):</em> <strong>já executado</strong> — <code>Task-Spec HMAC</code> (pré-código nas Rodadas 4 e 5), <code>Hidden Holdouts</code>, <code>taskspec validate/run</code> e gate de fluxo no CI; <strong>capacidade disponível ainda não executada ponta a ponta</strong> — os 9 passes do Converge (<code>cvg/</code>, ADRs) e a barreira adversarial <code>THE BARRIER</code>.</p>
+    <div class="descent-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <span style="font-size:13px;color:var(--muted)">Fase Design (0–4) → <strong>THE BARRIER</strong> → Fase Máquina (5–8)</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="stepPass(-1)">◀ Anterior</button>
+          <button class="btn primary" id="playBtn" onclick="togglePlay()">▶ Animar descida</button>
+          <button class="btn" onclick="stepPass(1)">Próximo ▶</button>
+        </div>
+      </div>
+      <div class="pass-track" id="passTrack"></div>
+      <div class="pass-detail" id="passDetail"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 -->
+  <section class="slide" data-slide="2">
+    <div class="eyebrow">Separação Estrita de Responsabilidades</div>
+    <h2>Mapa de Autoridade Única (Zero Sobreposição)</h2>
+    <p class="lead"><em>"Capacidade duplicada é tolerável. Autoridade duplicada não."</em> Cada motor controla exatamente uma fronteira da entrega de dados:</p>
+    <table>
+      <thead>
+        <tr><th>Motor / Camada</th><th>Autoridade Exclusiva</th><th>Papel em Projetos Databricks</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Seamwise 0.2.0</strong></td><td>Decomposição em swimlanes, seams e <code>TaskPlan/v1</code></td><td>Separa ingestão Bronze, transformações Silver, agregações Gold e governança sem acoplamento.</td></tr>
+        <tr><td><strong>Task-Spec</strong></td><td>Validação, selo HMAC v2, <code>Do-Not-Touch</code>, evals e aceite</td><td>Trava quais notebooks/pipelines o agente pode alterar e valida evals + holdouts.</td></tr>
+        <tr><td><strong>Converge 0.2.0</strong></td><td>Sequência dos 9 passes, Barreira Adversarial, <code>bind</code> e <code>loop</code></td><td>Garante que nenhum código rode antes do consenso adversarial + runtime contract.</td></tr>
+        <tr><td><strong>Whyloom</strong></td><td>Grafo determinístico de código, símbolos e rationale</td><td>Mostra impacto estrutural e decisões arquiteturais vigentes antes de cada mudança.</td></tr>
+        <tr><td><strong>Brief-Spec + Archflow</strong></td><td>Handoff humano (PDF/MP3/Slack/Teams) e visual Medallion</td><td>Comunica entregas, decisões (<code>DECIDE</code>) e linhagem visual para negócio/liderança.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SLIDE 4 -->
+  <section class="slide" data-slide="3">
+    <div class="eyebrow">Blindagem para Pipelines Críticos / Regulatórios</div>
+    <h2>Como o Task-Spec Garante Integridade de Dados</h2>
+    <div class="grid-2">
+      <div class="card">
+        <span class="pill purple">CONTROLE DE ESCOPO & SELO</span>
+        <h3>1. Contrato Atômico Selado (<code>taskspec gate --stamp</code>)</h3>
+        <ul>
+          <li><strong>Blast Radius Travado:</strong> lista explícita de <code>touches_paths</code>, <code>creates_paths</code> e <code>Do-Not-Touch</code> (ex.: um ajuste Gold nunca toca a ingestão Bronze).</li>
+          <li><strong>Rastreabilidade 1:1 (<code>DOD=COMPLETE</code>):</strong> todo comportamento <code>B-N</code> (Given/When/Then) exige eval executável correspondente.</li>
+          <li><strong>Selo HMAC v2:</strong> chave local fora do Git (<code>.git/info/taskspec-signing-key</code>); se o agente alterar o contrato, o selo quebra.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="pill green">PROVA INDEPENDENTE (FORMAT v4)</span>
+        <h3>2. Hidden Holdouts & Eval Discrimination Audit</h3>
+        <ul>
+          <li><strong>Hidden Holdouts:</strong> ex. <code>tests/holdouts/test_orders_holdout.py</code> testa idempotência sob replay fora de ordem sem o executor enxergar o teste.</li>
+          <li><strong>Eval Discrimination Audit:</strong> prova que o eval <em>falha</em> no código anterior e <em>passa</em> após a entrega (elimina testes "sempre verdes").</li>
+          <li><strong><code>author-doctor</code>:</strong> barra contratos vagos antes de gastar tokens executando.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5 -->
+  <section class="slide" data-slide="4">
+    <div class="eyebrow">Observabilidade Visual • Converge Cockpit</div>
+    <h2>Cockpit Oficial (React + Vite + Node) & Nota de Operação</h2>
+    <div class="grid-2">
+      <div class="card">
+        <span class="pill green">APPS/COCKPIT • LOCALHOST:4173</span>
+        <h3>9 Superfícies Somente Leitura</h3>
+        <ul>
+          <li><strong>Overview & Health:</strong> estado atual da descida, saúde dos gates e frescor dos artefatos por SHA-256.</li>
+          <li><strong>Decompose & WorkGraph & LineageCanvas:</strong> visualização interativa de swimlanes, pernas, dependências e linhagem.</li>
+          <li><strong>Proof, Runs, Artifacts & Activity:</strong> auditoria de recibos, diffs e evidências sem poder aprovar ou burlar a CLI.</li>
+          <li><strong>Ask (ACP):</strong> chat interpretativo isolado (<code>plan/no-tools</code>) sobre o snapshot atual.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="pill amber">TRANSPARÊNCIA DE VERSÃO (PIN 3.8.x)</span>
+        <h3>O que já roda hoje vs. ativação do <code>cvg</code></h3>
+        <ul>
+          <li><strong>Ativo hoje (v5.3.1):</strong> <code>./bin/taskspec</code> (3.7.0, Tier 1 HMAC obrigatório no CI via <code>TASKSPEC_SIGNING_KEY</code>), <code>seamwise 0.2.0</code>, <code>whyloom</code>, <code>brief-spec 0.6.0</code>, <code>pytest</code> (228+ testes incl. Holdout), <code>dq_runner.py</code> (17 checks) e Cockpit compilado (modo replay/inspeção).</li>
+          <li><strong>Pinagem upstream:</strong> o binário <code>cvg 0.2.0</code> exige <code>Task-Spec 3.8.x</code> (repo público está na 3.7.0 e o global local na 3.9.0). Basta apontar <code>CVG_TASKSPEC_BIN</code> em <code>bin/cvg</code> para a 3.8.0 quando disponível para ativar o snapshot ao vivo.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6 (FLUXOGRAMA ANIMADO + GUARD ARCHFLOW + BIBLIOGRAFIA) -->
+  <section class="slide" data-slide="5">
+    <div class="eyebrow">Fluxograma Animado • Proteção Archflow &amp; Bibliografia (MIT)</div>
+    <h2>Fluxo Contínuo EDD com DevOps, FinOps &amp; Créditos</h2>
+    <div class="card" style="padding:14px;margin-bottom:14px">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 170" width="100%" role="img" aria-label="Fluxograma animado EDD Converge">
+        <defs>
+          <style>
+            .eflow { stroke-dasharray: 9 7; animation: emove 1.3s linear infinite; }
+            .efeed { stroke-dasharray: 6 6; animation: erev 2.2s linear infinite; }
+            @keyframes emove { from { stroke-dashoffset: 32; } to { stroke-dashoffset: 0; } }
+            @keyframes erev { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 24; } }
+          </style>
+          <marker id="em1" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#a56bff"/></marker>
+          <marker id="em2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#f5b042"/></marker>
+          <marker id="em3" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#3ddc97"/></marker>
+          <marker id="em4" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#38bdf8"/></marker>
+        </defs>
+        <rect x="8" y="14" width="246" height="84" rx="10" fill="#16142a" stroke="#a56bff" stroke-width="2"/>
+        <text x="20" y="38" fill="#a56bff" font-size="11" font-weight="800">PASSES 0–3 • DESIGN</text>
+        <text x="20" y="58" fill="#f0f4fa" font-size="12">BRD · Tech-Spec · Seamwise</text>
+        <text x="20" y="78" fill="#93a3bc" font-size="11">Whyloom + TaskPlan/v1</text>
+        <line x1="254" y1="56" x2="292" y2="56" stroke="#a56bff" stroke-width="2.5" class="eflow" marker-end="url(#em1)"/>
+
+        <rect x="294" y="14" width="246" height="84" rx="10" fill="#1c160b" stroke="#f5b042" stroke-width="2"/>
+        <text x="306" y="38" fill="#f5b042" font-size="11" font-weight="800">PASS 4 • THE BARRIER</text>
+        <text x="306" y="58" fill="#fef3c7" font-size="12">Revisão Adversarial</text>
+        <text x="306" y="78" fill="#fde68a" font-size="11">Outro modelo refuta o plano</text>
+        <line x1="540" y1="56" x2="578" y2="56" stroke="#f5b042" stroke-width="2.5" class="eflow" marker-end="url(#em2)"/>
+
+        <rect x="580" y="14" width="246" height="84" rx="10" fill="#112119" stroke="#3ddc97" stroke-width="2"/>
+        <text x="592" y="38" fill="#3ddc97" font-size="11" font-weight="800">PASSES 5–8 • SELO HMAC</text>
+        <text x="592" y="58" fill="#f0f4fa" font-size="12">Task-Spec + Holdouts + FinOps</text>
+        <text x="592" y="78" fill="#93a3bc" font-size="11">DABs Strict + Do-Not-Touch</text>
+        <line x1="826" y1="56" x2="864" y2="56" stroke="#3ddc97" stroke-width="2.5" class="eflow" marker-end="url(#em3)"/>
+
+        <rect x="866" y="14" width="246" height="84" rx="10" fill="#131c2e" stroke="#38bdf8" stroke-width="2"/>
+        <text x="878" y="38" fill="#38bdf8" font-size="11" font-weight="800">ENTREGA • BRIEF &amp; GUARD</text>
+        <text x="878" y="58" fill="#f0f4fa" font-size="12">Outcome Brief + Archflow</text>
+        <text x="878" y="78" fill="#93a3bc" font-size="11">Azure Pipelines + Weekly</text>
+
+        <path d="M 989 98 L 989 142 L 131 142 L 131 102" fill="none" stroke="#38bdf8" stroke-width="2" class="efeed" marker-end="url(#em4)"/>
+        <rect x="330" y="128" width="460" height="26" rx="13" fill="#082f49" stroke="#0284c7"/>
+        <text x="352" y="145" fill="#bae6fd" font-size="11.5" font-weight="700">↻ Whyloom + Archflow Guard + Recibos v4 garantem auditoria contínua</text>
+      </svg>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Proteção de Versionamento Archflow</h3>
+        <p>O script <code>validate-archflow-versioning.py</code> bloqueia sobrescrita acidental de <code>architecture-diagram.html</code> enquanto não houver cópia SHA-256 arquivada via <code>archive-delivery.sh</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Licença MIT &amp; Bibliografia (<code>CREDITS.md</code>)</h3>
+        <p>Créditos integrais aos projetos MIT integrados: <strong>luanmorenommaciel</strong> (<code>brief-spec</code>, <code>seamwise</code>), <strong>gustocezar</strong> (<code>converge</code>, <code>task-spec</code>), <strong>rafaelolsr</strong> (<code>whyloom</code>, <code>copilot-collection</code>, <code>archflow</code>, <code>agentdash</code>), <strong>KnowifyLab</strong> (<code>Understand-Anything</code>) e <strong>Databricks</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-slide="6">
+    <div class="eyebrow">Release v5.5.0 (evolução v5.4.0 / v5.3.1) • Data Show (6 Modelos Finanças &amp; Seguros) + Apache ECharts + Hardening Power BI + Paridade 5 Pontas</div>
+    <h2>EDD v5.5.0 (evolução v5.4.0): Data Show, Task-Spec Tier-1 HMAC, Hardening Power BI &amp; Genie 5-Way</h2>
+    <p class="lead">Status factual da operação EDD: <strong>executado neste repositório</strong> — <code>Task-Spec HMAC</code> pré-código com modelo explícito de <strong>autoaceite autorizado (mantenedor único)</strong> validado no CI (<code>check-edd-release-readiness.py</code>; o agente implementador nunca executa <code>taskspec accept</code>), <code>Hidden Holdouts</code>, <code>validate-factory-flow-gate.py</code> no CI, <strong>Portal Dual 24/7 no Databricks Apps</strong> (<code>portal_state</code> + scan de <code>FACTORY_STATE_DIR</code> + detecção de capacidades cloud), FX histórico 730d e paridade <strong>5 pontas (127 locais executadas [99 nativas + 28 BRL; 16 puladas B3] + 9 ao vivo Genie)</strong>. <strong>Capacidade disponível ainda não executada ponta a ponta:</strong> descida completa dos 9 passes do Converge (<code>cvg/</code>) e revisão adversarial <code>THE BARRIER</code>.</p>
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="card">
+        <h3>Portal Dual 24/7, RBAC &amp; Capacidades Cloud</h3>
+        <p>Deploy em 1 comando (<code>deploy-databricks-app.sh</code> compilando <code>orders_bi_app</code>), consulta OBO real no SQL Warehouse (HTTP <code>503</code> em falha real), RBAC server-side (SCIM <code>Me</code>), persistência em <code>portal_state</code>, <code>intake-inventory.py --extra-dir</code>, <code>npx --no-install</code>, detecção de <code>capabilities</code> cloud (HTTP <code>501</code>) e <code>propose-pr</code> listando arquivos reais alterados.</p>
+      </div>
+      <div class="card">
+        <h3>Motor Universal Power BI &amp; Windows Read-Only</h3>
+        <p>Extrator <code>.pbix</code>/<code>.pbit</code> → TMDL/PBIR (Zero-Git), <code>Layout Lock</code> (<code>0</code> visuais tocados), bloqueio multimoneda <code>HASONEVALUE</code>, <strong>Canvas Real (<code>X,Y,W,H</code>)</strong>, <code>pbi-dax-homologator.py</code> (sonda SSAS/XMLA + trava <code>FILTER_CONTEXT_MISMATCH</code>) e <code>setup-windows.ps1</code>.</p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>FX Histórico 730d &amp; Paridade 5 Pontas (Separada)</h3>
+        <p><code>orders_executive.metric_view.sql</code> (YAML 1.1) com join histórico <code>bcb_ptax_daily_rates</code> na data do pedido e paridade verificada separadamente: <strong>127 comparações locais executadas (99 nativas + 28 BRL; 16 puladas B3) + 9 ao vivo (Genie <code>&lt;GENIE_SPACE_ID&gt;</code>)</strong> (<code>docs/GENIE-PARITY-PROOF.md</code>).</p>
+      </div>
+      <div class="card">
+        <h3>Qualidade &amp; Hardening v5.5.0 (v5.4.0 + Data Show + UX + Code-Splitting) — Fluxo, DQ BRL &amp; Docker QA</h3>
+        <p><strong>189 testes <code>pytest</code></strong> (PySpark 4.0.5 real, Hidden Holdouts, DQ 16 checks BRL/completude/freshness, FX 730d com lotes <code>VALUES</code> ≤ 200 linhas Serverless-safe e idade máx. 7d no join, allowlist/máscara PII, ISO estrito), <strong>gate de fluxo + <code>12/12 taskspec validate</code> no CI</strong>, <strong>Gitleaks v8.30.1</strong>, <code>bundle validate --strict</code> (<code>dev/hml/prod</code>), Cockpit Node 22 e <strong>12/12 Docker Linux QA</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const passes = [
+      { n: "Pass 0", t: "Capture", kind: "design", gate: "CHECK_BRD", desc: "Transforma ideia bruta em Business Requirements Document (BRD) entrevistando lacunas reais de negócio — ou registra no-go.", out: "cvg/brd.md" },
+      { n: "Pass 1", t: "Tech-Spec", kind: "design", gate: "CHECK_TECH_SPEC", desc: "Converte o BRD em especificação técnica com requisitos falseáveis, contratos de dados e critérios mensuráveis.", out: "cvg/tech-spec.md" },
+      { n: "Pass 2", t: "ADRs", kind: "design", gate: "CHECK_ADR", desc: "Ancora o spec no repositório Databricks real (Whyloom + código existente) e grava ADRs de arquitetura.", out: "cvg/adrs/*.md" },
+      { n: "Pass 3", t: "Swimlanes", kind: "design", gate: "CHECK_PLAN", desc: "Seamwise divide a arquitetura em swimlanes e pernas (legs) seguindo os limites naturais de dados (Bronze, Silver, Gold, DQ).", out: "cvg/swimlanes/*" },
+      { n: "Pass 4", t: "THE BARRIER", kind: "barrier", gate: "CHECK_CONSENSUS", desc: "REVISÃO ADVERSARIAL: um modelo de família diferente ataca os planos buscando falhas de chave, backfill, custo ou PII. Último sign-off humano!", out: "Consensus Sign-Off" },
+      { n: "Pass 5", t: "Task-Spec", kind: "machine", gate: "TIER=1 (HMAC)", desc: "Materializa cada perna aprovada em folhas atômicas (XS–L) com touches_paths, Do-Not-Touch, evals 1:1 e selo HMAC v2.", out: "tasks/T-*.md (sealed)" },
+      { n: "Pass 6", t: "Register", kind: "machine", gate: "CHECK_REGISTER", desc: "Passo opcional: projeta Task-Specs selados em GitHub Issues ou Linear preservando links blocked-by.", out: "Tracker Issues (opt)" },
+      { n: "Pass 7", t: "Bind", kind: "machine", gate: "CHECK_RUNTIME_CONTRACT", desc: "Vincula 1 Task-Spec selado a um contrato executável de runtime e emite o brief enxuto para o agente executor.", out: "cvg/execution/* + AGENTS.task.md" },
+      { n: "Pass 8", t: "Loop & Verify", kind: "machine", gate: "TASK_LOOP + ACCEPTED=1", desc: "Agente executa em loop limitado até eval GREEN; juiz independente + taskspec accept validam escopo, selo e holdouts antes do PR.", out: "PR + Outcome Brief" }
+    ];
+
+    let curPass = 0, timer = null;
+    const track = document.getElementById('passTrack');
+    passes.forEach((p, idx) => {
+      const el = document.createElement('div');
+      el.className = `pass-item ${p.kind}` + (idx === 0 ? ' active' : '');
+      el.innerHTML = `<div class="n">${p.n}</div><div class="t">${p.t}</div>`;
+      el.onclick = () => selectPass(idx);
+      track.appendChild(el);
+    });
+
+    function selectPass(i) {
+      curPass = (i + passes.length) % passes.length;
+      document.querySelectorAll('.pass-item').forEach((el, idx) => el.classList.toggle('active', idx === curPass));
+      const p = passes[curPass];
+      document.getElementById('passDetail').innerHTML = `
+        <div>
+          <div style="font-size:15px;font-weight:700;color:${p.kind==='barrier'?'var(--amber)':p.kind==='machine'?'var(--green)':'var(--accent)'};margin-bottom:6px">${p.n} — ${p.t}</div>
+          <div style="font-size:14px;color:var(--muted);line-height:1.6">${p.desc}</div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--cyan);margin-bottom:8px">Gate & Saída</div>
+          <div style="margin-bottom:8px">Gate: <code>${p.gate}</code></div>
+          <div>Artefato: <code>${p.out}</code></div>
+        </div>
+      `;
+    }
+    function stepPass(d) { selectPass(curPass + d); }
+    function togglePlay() {
+      const btn = document.getElementById('playBtn');
+      if (timer) { clearInterval(timer); timer = null; btn.textContent = '▶ Animar descida'; }
+      else { btn.textContent = '⏸ Pausar'; timer = setInterval(() => stepPass(1), 2200); }
+    }
+
+    const slides = [...document.querySelectorAll('section.slide')];
+    let curSlide = 0;
+    const dotsEl = document.getElementById('dots');
+    slides.forEach((_, idx) => {
+      const b = document.createElement('button');
+      b.className = 'dot' + (idx === 0 ? ' active' : '');
+      b.onclick = () => goSlide(idx);
+      dotsEl.appendChild(b);
+    });
+    function goSlide(i) {
+      curSlide = Math.max(0, Math.min(slides.length - 1, i));
+      slides[curSlide].scrollIntoView({ behavior: 'smooth' });
+      updateDots();
+    }
+    function nav(d) { goSlide(curSlide + d); }
+    function updateDots() { document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === curSlide)); }
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { curSlide = Number(e.target.dataset.slide); updateDots(); } });
+    }, { threshold: 0.55 });
+    slides.forEach((s) => obs.observe(s));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') nav(1);
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') nav(-1);
+    });
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+      html.dataset.theme = next;
+      localStorage.setItem('edd_deck_theme', next);
+    }
+    const saved = localStorage.getItem('edd_deck_theme');
+    if (saved) document.documentElement.dataset.theme = saved;
+    selectPass(0);
+  </script>
+</body>
+</html>

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/flow-applicability.svg" alt="Fluxo Moderno de Aplicabilidade — Fábrica Agêntica DGE-IF para Databricks" width="100%" />
+  <img src="assets/macro-flow-agentic.svg" alt="Macro Fluxo Agêntico Animado — Fábrica Databricks DGE-IF (Layers, Módulos, Skills, Gates e 12 Entregáveis)" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v5.5.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v5.6.1)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,11 +10,110 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <img alt="Release v5.5.0" src="https://img.shields.io/badge/Release-v5.5.0%20Data%20Show%20%2B%20ECharts%20%2B%20PBI%20Hardening-3FB950?style=flat-square" />
-  <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dbx--workshop)-FF3621?style=flat-square" />
+  <a href="docs/architecture/00-central-apresentacoes.html"><img alt="Release v5.6.1" src="https://img.shields.io/badge/Release-v5.6.1%20Hub%20Unificado%20%2B%20Rodada%206%20%2B%20Data%20Show%20(5V)-3FB950?style=flat-square" /></a>
+  <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dev%2Fhml%2Fprod)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
-  <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Token%20Cap-E8B84B?style=flat-square" />
+  <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Tags%20INV--04-E8B84B?style=flat-square" />
 </p>
+
+---
+
+## Resumo Executivo (`v5.6.1`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.0`)
+
+A **Fábrica Agêntica DGE-IF** transforma um pedido de negócio em **entregas auditáveis de dados, BI e IA no Databricks** — sem código fora de contrato, sem aproximações silenciosas em DAX/SQL/FX e sem marcar `done` sem evidência executada.
+
+- **Entrada única de apresentações:** abra **[Central Unificada de Apresentações (`00-central-apresentacoes.html`)](docs/architecture/00-central-apresentacoes.html)** para explorar o fluxograma agêntico animado e navegar para todos os decks específicos (**Deck 01 ao Deck 06 + Demo HTML Power BI**) no mesmo visualizador.
+- **Comprovado por execução real (`v5.6.1`):** CI GitHub Actions **2/2 GREEN** (`ruff`, `pytest` incl. PySpark 4.0.5 local, Flow Gate, Auditoria de Evidências DGE, Gitleaks `v8.30.1` e **Linux Docker QA 12/12**), deploy DABs + orquestrador + Portal Unificado ao vivo no Databricks **`dev`** (16/17 checks DQ ao vivo; SLA 24h reprova honestamente sobre massa antiga de teste).
+- **Explicitamente não verificado hoje:** deploy/jobs ao vivo em **`hml`** e **`prod`** (validados via `bundle validate --strict` e resolução de config), paginação multi-chunk em SQL Warehouse real (coberta por testes unitários simulados) e renovação futura da prova Genie (`docs/GENIE-PARITY-PROOF.json` intacta e válida por 7 dias).
+
+---
+
+## Índice Central — Principais Arquivos & Apresentações
+
+### Apresentações Interativas (Hub Unificado + Decks Específicos)
+- **[Central Unificada de Apresentações (`docs/architecture/00-central-apresentacoes.html`)](docs/architecture/00-central-apresentacoes.html)** — **Ponto de entrada único** com índice central, mini-fluxograma animado e viewer integrado para todos os decks abaixo:
+  - **[Deck 06 — Entregáveis Finais, Fluxograma Agêntico & Guia por Persona (`DE · DA · AI · FDE`)](docs/architecture/06-entregaveis-fluxo-agentico-personas.html)**
+  - **[Deck 05 — Visão Executiva Animada sem Código (Diretoria & Negócio)](docs/architecture/05-visao-executiva-sem-codigo-modulos-e-fluxos.html)**
+  - **[Deck 04 — Mapa Técnico de Módulos, Comandos & Vereditos](docs/architecture/04-modulos-conversas-comandos-e-resultados.html)**
+  - **[Deck 03 — Como a Fábrica Funciona na Prática no Databricks](docs/architecture/03-funcionamento-fabrica-agentica-databricks.html)**
+  - **[Deck 01 — Fluxo Executivo DGE-IF (Intentwise + Grafo de Entregas)](docs/architecture/01-fluxo-entrega-dge-if.html)**
+  - **[Deck 02 — Fluxo Executivo EDD (Task-Spec HMAC + Converge)](docs/architecture/02-fluxo-entrega-edd-converge.html)**
+  - **[Demo Interativa HTML — Power BI Recriado via Código](docs/architecture/pbi-rebuilt-fake-demo.html)**
+
+### Principais Arquivos, Contratos, Código & Runbooks
+| Área | Arquivo / Caminho | Função |
+| :--- | :--- | :--- |
+| **Especificação & Operação** | [docs/spec/FACTORY_SPEC.md](docs/spec/FACTORY_SPEC.md) · [docs/spec/factory-blueprint.yaml](docs/spec/factory-blueprint.yaml) · [docs/USER-PLAYBOOK.md](docs/USER-PLAYBOOK.md) · [docs/OPERATIONAL_RUNBOOK.md](docs/OPERATIONAL_RUNBOOK.md) | Norma RFC 2119, manifesto machine-readable, guia rápido/RACI e runbook diário |
+| **Auditoria & Status Semanal** | [docs/RELEASE-v5.0-AUDIT.md](docs/RELEASE-v5.0-AUDIT.md) · [docs/RETROACTIVE-WORK-LEDGER.md](docs/RETROACTIVE-WORK-LEDGER.md) · [docs/reports/weekly/latest-technical-status.md](docs/reports/weekly/latest-technical-status.md) | Auditoria factual, tabela pós-reescrita 31/12/2026 e status semanal automático |
+| **Engenharia Databricks & FX** | [databricks.yml](databricks.yml) · [src/databricks_factory/pipelines/orders_sdp.py](src/databricks_factory/pipelines/orders_sdp.py) · [src/databricks_factory/metrics/bcb_ptax_sync.py](src/databricks_factory/metrics/bcb_ptax_sync.py) · [src/databricks_factory/contracts/orders_contract.yaml](src/databricks_factory/contracts/orders_contract.yaml) | DABs multi-ambiente, Lakeflow SDP Auto CDC + Quarentena + PII-free, FX 730d e contrato YAML |
+| **Semântica, Ontologia & Genie** | [src/databricks_factory/metrics/orders_executive.metric_view.sql](src/databricks_factory/metrics/orders_executive.metric_view.sql) · [ontology/orders_ontology.yaml](ontology/orders_ontology.yaml) · [docs/ONTOLOGY-AND-GENIE-READINESS.md](docs/ONTOLOGY-AND-GENIE-READINESS.md) · [docs/GENIE-PARITY-PROOF.md](docs/GENIE-PARITY-PROOF.md) | UC Metric View YAML 1.1, ontologia corporativa + JSON-LD + Genie Space e prova 5 pontas |
+| **Power BI, React Data Show & Portal** | [scripts/pbi-migration-orchestrator.py](scripts/pbi-migration-orchestrator.py) · [docs/COPILOT-CLI-MIGRATION-RUNBOOK.md](docs/COPILOT-CLI-MIGRATION-RUNBOOK.md) · [apps/orders_bi_app/src/App.tsx](apps/orders_bi_app/src/App.tsx) · [apps/factory_portal/deploy-databricks-app.sh](apps/factory_portal/deploy-databricks-app.sh) | Orquestrador Power BI-as-Code, tradutor DAX/M, Orders BI App (5 visões Data Show) e Portal Dual 1-slot |
+| **Qualidade, FinOps & Governança CI** | [src/databricks_factory/quality/dq_runner.py](src/databricks_factory/quality/dq_runner.py) · [src/databricks_factory/finops/finops_gate.py](src/databricks_factory/finops/finops_gate.py) · [scripts/validate-factory-flow-gate.py](scripts/validate-factory-flow-gate.py) · [scripts/validate-dge-evidences.py](scripts/validate-dge-evidences.py) | Gate DQ 17 checks reais, FinOps Serverless/tags/billing, Flow Gate e auditoria de evidências |
+
+---
+
+## O que o Framework Entrega — 12 Entregáveis Finais
+
+Além de Power BI, HTML, React, Genie, Databricks Apps e pipelines de dados, o framework pode compor a entrega final com **12 blocos modulares** combinados conforme o contrato da demanda:
+
+| # | Entregável Final | O que contém na prática | Artefato / Comando Principal | Personas |
+| :-: | :--- | :--- | :--- | :--- |
+| **1** | **Pipelines Medallion Lakeflow (SDP + Auto CDC)** | Bronze (Auto Loader) → Silver (dedup `updated_at` UTC, PII-free) → Quarentena categórica → Gold/Gold BI com FX histórico 730d | `src/databricks_factory/pipelines/orders_sdp.py` · `bcb_ptax_sync.py` | DE · FDE |
+| **2** | **Contratos de Dados YAML + Gate DQ (17 Checks)** | Regras declaradas (PK, `not_null`, moedas/status, `NaN/Inf`, Bronze↔Silver↔Gold↔Gold BI↔FX 730d, PII, SLA 24h) executadas em tabelas reais | `orders_contract.yaml` · `dq_runner.py --mode tables` | DE · DA |
+| **3** | **Unity Catalog Metric Views (YAML 1.1)** | Camada semântica única no Unity Catalog parametrizada (`dev`/`hml`/`prod`) com `MEASURE(...)` e consolidação em BRL | `orders_executive.metric_view.sql` · `metric_parity.py` | DE · DA · AI |
+| **4** | **Ontologia Semântica + Pacote Databricks Genie** | Glossário PT-BR/EN (`YAML` + W3C `JSON-LD`), LGPD, `genie_space_bundle.json` (anti-soma multimoneda) e prova de paridade 5 pontas | `ontology/orders_ontology.yaml` · `ontology-engine.py` | AI · DA · FDE |
+| **5** | **Power BI-as-Code (`PBIP`/`TMDL`/`PBIR 2.15` + `.pbit`)** | Extração lossless de `.pbix`/`.pbit`, evolução via código com **Layout Lock**, regressão R1–R6 e empacotamento `.zip`/`.pbit` | `bi/orders_executive/` · `pbi-pbit-studio.py` · `pbi-regression.py` | DA · FDE |
+| **6** | **Tradutor DAX/Power Query M + Executor SQL Retomável** | Tradução DAX multi-tabela (CTEs, `\|\|`/`&&`, `DATE`, crases) e calendários M sem falso `translated` + executor Databricks stdin/UTF-8 com chunks | `dax_translator.py` · `powerquery_m.py` · `dbx_sql_executor.py` | DE · DA · FDE |
+| **7** | **Orders BI App (React + Apache ECharts + Data Show 5 Visões)** | Painel moderno com 5 visões sobre pedidos & finanças (Executivo, P&L Waterfall + Gauge, Operacional, Agêntico IA com Radar 3 eixos, Auditoria SQL) via OBO | `apps/orders_bi_app/` (`src/components/datashow/`) | DA · FDE |
+| **8** | **Portal Unificado Dual em Databricks Apps (1 Slot)** | App web com SSO/RBAC SCIM reunindo Fábrica de Dados + Estúdio Power BI + `.pbit` Studio em memória + persistência em UC Volume | `apps/factory_portal/` · `deploy-databricks-app.sh` | DE · DA · FDE |
+| **9** | **Espelho HTML Standalone Interativo (Zero Publish)** | Protótipo HTML com filtros ligados no DOM, paginação >50k e preview local UTF-8 sem publicar no Power BI Service | `pbi-to-html.py` · `interactive_filters.py` · `pbi-preview-server.py` | DA · FDE |
+| **10** | **Infraestrutura DABs (`dev`/`hml`/`prod`) + FinOps** | Bundles Serverless-first, tags obrigatórias `INV-04`, verificação de consumo `system.billing.usage` (alerta ≥ 80%) e alertas por e-mail | `databricks.yml` · `resources/*.yml` · `finops_gate.py` | DE · FDE |
+| **11** | **CI/CD, Segurança, Docker QA 12/12 & Kit Windows** | GitHub Actions + Azure DevOps, `ruff`, `pytest`/PySpark, `gitleaks v8.30.1`, Flow Gate, Evidências DGE / Task-Spec HMAC e `run-local-gates.ps1` | `.github/workflows/` · `azure-pipelines.yml` · `docker-qa.sh` | DE · AI · FDE |
+| **12** | **Relatórios Semanais, Outcome Briefs & Central de Apresentações** | Status semanal automático (Markdown técnico + slides executivos) e Hub Unificado de apresentações animadas (`00` + `01`–`06`) | `generate-weekly-status.py` · `docs/architecture/00-central-apresentacoes.html` | Todos · Gestão |
+
+---
+
+## Fluxograma Agêntico — Integração de Layers, Módulos, Skills & Gates (DE · DA · AI · FDE)
+
+```mermaid
+flowchart LR
+    S1["L1 • Intake & Raio<br/>intake-inventory (SHA-256)<br/>preflight-check · whyloom impact"]
+    G1{{"Gate 1 • Escopo & Raiz Git"}}
+    S2["L2 • Contrato & Selo<br/>/intentwise (IW-*) · DGE NODE-*<br/>ou Task-Spec HMAC Tier 1"]
+    G2{{"Gate Humano • Sign-Off"}}
+    S3["L4 • Medallion & FX 730d<br/>databricks-pipelines · Auto CDC<br/>Quarentena · DABs Serverless"]
+    S4["L4/L3 • Semântica & IA<br/>UC Metric View YAML 1.1<br/>Ontologia JSON-LD · Genie"]
+    S5["L4/L1 • Power BI & Apps<br/>PBIP/PBIR · DAX/M · HTML<br/>Data Show (5V) · Portal Dual"]
+    G3{{"Gate Técnico • TDD + Paridade"}}
+    S6["L5 • Provas & Segurança<br/>DQ 17x · FinOps · Gitleaks<br/>Flow Gate · Docker QA 12/12"]
+    G4{{"Gate CI • 2/2 GREEN"}}
+    S7["L1 • Release & Handoff<br/>Deploy Autorizado · Outcome Brief<br/>Status Semanal · Hub Decks"]
+
+    S1 --> G1 --> S2 --> G2
+    G2 --> S3 --> S4 --> S5 --> G3 --> S6 --> G4 --> S7
+    S7 -. "Memória: Whyloom DEC-* · Learnings · Archflow" .-> S1
+```
+
+### Integração de Layers / Módulos / Skills — Quando Usar e Como Passar ao Próximo Gate
+
+| Layer / Estágio | Módulos & Skills | O que faz | Melhor momento para usar | O que se espera (Saída) | Como ir para o próximo Gate |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **L1 • Intake & Contexto** | `intake-inventory.py`, `preflight-check.py`, `whyloom context/impact`, `databricks-data-discovery` | Triagem SHA-256 (0 LLM) de notas/`.pbix`/`.pbit`, checagem de raiz Git e raio de impacto. | Início de toda demanda, migração Power BI ou onboarding brownfield. | `docs/raw_notes/DEM-*.md` + inventário SHA-256 + lista de `DEC-*` afetadas. | `git_root_safe: true` e escopo de negócio sem lacunas bloqueantes. |
+| **L2 • Contrato & Selo** | `/intentwise` (`validate_contract.py`), `dge` CLI, `taskspec gate --stamp`, `validate-factory-flow-gate.py` | Transforma intenção em contrato verificável (`IW-*` + `NODE-*` ou Task-Spec HMAC Tier 1) travando escopo. | **Sempre antes** de editar `src/`, `scripts/`, `apps/`, `resources/` ou `tests/`. | Contrato `APPROVED` / Task-Spec `TIER=1` commitado antes do código. | **Gate Humano:** aprovação explícita + `validate_contract.py = VALID` / `TIER=1`. |
+| **L4 • Medallion & FX** | `databricks-pipelines`, `databricks-dabs`, `databricks-serverless`, `orders_sdp.py`, `bcb_ptax_sync.py` | Implementa Auto CDC UTC, quarentena categórica, allowlist PII e FX histórico 730d Serverless-safe. | Criação/evolução de tabelas Bronze/Silver/Gold, regras de PII ou conversão cambial. | Código PySpark + contrato YAML + DABs parametrizado (`dev`/`hml`/`prod`). | TDD `RED → GREEN` em PySpark 4.0.5 + `databricks bundle validate --strict`. |
+| **L4/L3 • Semântica & Genie** | `databricks-metric-views`, `databricks-genie-agents`, `ontology-engine.py`, `metric_parity.py`, `genie-parity-validator.py` | Publica UC Metric View YAML 1.1, exporta Ontologia/Genie Space e mede paridade multi-pontas. | Indicadores consumidos com 0% drift em Power BI, Apps React e linguagem natural Genie. | `orders_executive.metric_view.sql`, `orders_ontology.jsonld` e `genie_space_bundle.json`. | `metric_parity` (30/30) + `ontology-engine` (100/100) + prova Genie válida (`<7d`). |
+| **L4/L1 • Power BI & Apps** | `databricks-apps`, `databricks-app-design`, `pbi-migration-orchestrator.py`, `dax_translator.py`, `pbi-regression.py`, Data Show | Extrai `.pbix`/`.pbit`, traduz DAX/M sem falso `translated`, gera HTML e serve BI App (5 visões) + Portal Dual. | Migração de Power BI, novos KPIs com Layout Lock ou entrega de App executivo no Databricks. | `bi/orders_executive_rebuilt/`, `apps/orders_bi_app/dist/`, HTML preview e Portal. | `pbi-tmdl-gate --strict` + `R1–R6` + `tsc --noEmit && vite build` + reconciliação 4P. |
+| **L5 • Provas, FinOps & CI** | `dq_runner.py`, `finops_gate.py`, `validate-dge-evidences.py`, `check-edd-release-readiness.py`, `gitleaks v8.30.1`, `docker-qa.sh` | Executa 17 checks em tabelas reais, tags/teto FinOps, bloqueia `pytest` falso, varre segredos e roda Docker QA 12/12. | Automático em todo PR, antes de merge/tag e em jobs agendados pós-pipeline. | Evidências físicas em disco + relatórios DQ/FinOps + **CI 2/2 GREEN**. | Zero falhas em `pytest`, `ruff`, Flow Gate, Evidências/Readiness, Gitleaks e Docker QA. |
+| **L1 • Release & Handoff** | `deploy-databricks-app.sh`, `generate-weekly-status.py`, `archive-delivery.sh`, `brief-spec`, Hub `00-central-apresentacoes.html` | Publica release factual, faz deploy autorizado no Databricks, gera status semanal e atualiza apresentações. | Fechamento de release, demo executiva ou handoff ao cliente/time. | Tag GitHub + App `RUNNING` + `Outcome Brief` + Hub Unificado sincronizado. | Autorização explícita de deploy + verificação visual/API ao vivo + gaps declarados. |
+
+### Guia Prático por Persona
+
+| Persona | Foco Principal | Entregáveis Prioritários | Melhor Momento de Entrada | Critério de Pronto (Next Gate) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Engenheiro de Dados (DE)** | Pipelines Serverless, integridade financeira/FX, qualidade em tabelas reais, DABs e FinOps | Lakeflow SDP/Auto CDC, Quarentena, FX 730d, Contratos YAML, `dq_runner.py`, DABs `dev/hml/prod`, FinOps Gate | Estações **L1, L4 e L5** (impacto Whyloom → SDP/DABs → DQ 17 checks) | PySpark 0 fail + `dq_runner` OK + `bundle validate --strict` + FinOps PASS |
+| **Analista de Dados / BI (DA)** | Fidelidade DAX ↔ UC Metric View, Power BI-as-Code sem quebrar layout e visuais confiáveis | PBIP/TMDL/PBIR + `.pbit` Studio, Layout Lock, Regressão R1–R6, Data Show (5 visões), Espelho HTML | Estações **L1, L4 e L1-BI** (fórmulas DAX → paridade 30/30 → validação visual) | `pbi-tmdl-gate --strict` + `R1–R6` + `metric_parity` 30/30 + reconciliação 4P |
+| **Engenheiro de IA (AI Eng)** | Semântica para agentes (Ontologia + Genie), contratos anti-alucinação e evals determinísticos | `orders_ontology.yaml`/JSON-LD, `genie_space_bundle.json`, Intentwise/Task-Spec HMAC, Flow Gate e auditores anti-gaming | Estações **L2, L4-IA e L5** (contrato pré-código → Ontologia/Genie → CI gates) | `ontology-engine` 100/100 + Flow Gate `ok=true` + evidências/readiness 0 erros |
+| **FDE (Forward Deployed Engineer)** | Velocidade com rigor em cliente: discovery, App 24/7 em 1 slot, migração BI e handoff executivo | Portal Dual Databricks Apps, Orquestrador Power BI + Runbook Copilot CLI, Kit Windows Zero-Shell, Hub de Apresentações | **Ponta a ponta (L1 → L5 → Entrega)** conectando cliente, DE, DA e AI Eng | CI `2/2` GREEN + deploy autorizado + verificação visual ao vivo + `Outcome Brief` |
 
 ---
 
@@ -33,7 +132,7 @@ Em português direto: **Fábrica Agêntica Guiada por Intenção e Grafo de Entr
 > **Camada de Ontologia & Databricks Genie Readiness (`100/100 A+`):** ontologia corporativa declarativa (`ontology/orders_ontology.yaml`, W3C JSON-LD, bundle Genie Agent, 5 entidades LGPD, 9/9 métricas com sinônimos PT-BR/EN e tradutor determinístico PT-BR → `MEASURE()` SQL — [Ontologia & Genie](docs/ONTOLOGY-AND-GENIE-READINESS.md)).
 > **Governança, Linhagem Databricks & Reconciliação Autônoma 5 Pontas (incl. Genie Ao Vivo):** linhagem real coletada de `system.access.table_lineage` + geração automática de novas métricas YAML `1.1` (`9/9` `MEASURE()` ao vivo no `dbx-workshop`) + prova de **127 comparações locais executadas (99 nativas + 28 BRL; 16 puladas B3 em separado) + 9 ao vivo (Genie)** entre **Power BI ↔ UC Metric View ↔ Databricks Genie Ao Vivo (`<GENIE_SPACE_ID>`) ↔ React App ↔ HTML** ([Catálogo de Governança](docs/DATA-GOVERNANCE-CATALOG.md) · [Prova 5ª Ponta Genie](docs/GENIE-PARITY-PROOF.md)).
 > **Modo Dual Ao Vivo (Localhost/Docker + Databricks Apps 24/7):** rode localmente (`docker compose up portal` ou `node apps/factory_portal/server/index.mjs` na `:4185`) **OU** use o ambiente ao vivo em **1 único slot de Databricks App** (`bash apps/factory_portal/deploy-databricks-app.sh dev dbx-workshop` → `https://fabrica-dge-portal-dev-<workspace-id>.aws.databricksapps.com`) com HTTPS/SSO corporativo, consulta OBO real na Metric View (`fallback: null`), persistência durável via **Databricks Files API em Unity Catalog Volume** (sobrevive a hibernação/cold-start), targets **`dev` / `hml` / `prod`** e **Plataforma Dual** (🏭 *Fábrica Agêntica de Dados* + 📊 *Estúdio Exclusivo Power BI*).
-> **Data Show & Painel Executivo Moderno (`v5.5.0`, evoluindo `v5.4.0`):** vitrine estilo Netflix (**Data Show**, `src/databricks_factory/powerbi/data_show.py` + `apps/orders_bi_app/src/components/datashow/`) com **6 modelos animados de Finanças & Seguros** (*Boardroom Executivo*, *Ponte P&L Waterfall + Gauge 88%*, *Seguros: Subscrição/Funil + Radar 4D*, *Torre Operacional Scatter/Bubble*, *Visão Agêntica PT-BR* e *Auditoria/Linhagem*) construídos com **Apache ECharts + Framer Motion + TanStack Table + Lucide** com code-splitting (`manualChunks`), UX auditado para usuário novo (KPIs acima da dobra em `1280×800`, estados vazios claros, total filtrado, contraste Tema Claro e ARIA), gerador `echarts_codegen.py` integrado ao orquestrador e **[Runbook Copilot CLI](docs/COPILOT-CLI-MIGRATION-RUNBOOK.md)**.
+> **Data Show & Painel Executivo Moderno (`v5.5.0` → `v5.6.1`, evoluindo `v5.4.0`):** vitrine interativa (**Data Show**, `src/databricks_factory/powerbi/data_show.py` + `apps/orders_bi_app/src/components/datashow/`) com **5 visões analíticas sobre Pedidos & Finanças** (*Executivo*, *P&L & Margem Waterfall + Gauge sem meta fixa*, *Operacional Scatter/Bubble*, *Agêntico IA com Radar 3 eixos* e *Auditoria & SQL*) construídas com **Apache ECharts + Framer Motion + TanStack Table + Lucide** com code-splitting (`manualChunks`), UX auditado para usuário novo (KPIs acima da dobra em `1280×800`, estados vazios claros, contraste Tema Claro e ARIA), gerador `echarts_codegen.py` integrado ao orquestrador e **[Runbook Copilot CLI](docs/COPILOT-CLI-MIGRATION-RUNBOOK.md)**.
 > **Motor Universal Power BI (`pbixray 0.15+`) & Hardening v5.4.0 (evolução da v5.3.1)** *(aviso: não implantar a tag imutável `v5.3.0` em `hml`/`prod` devido ao `StackOverflowError` conhecido na carga FX de 730d — corrigido na `v5.3.1`)*: extrai **`.pbix`** e **`.pbit`** lossless → TMDL/PBIR (`scripts/pbi-universal-engine.py`, Zero-Git), **Orquestrador E2E de Migração Power BI (`scripts/pbi-migration-orchestrator.py`)** unificando os 3 blocos de hardening de campo (**Bloco 1 P0**: proveniência SHA-256 + trava `SOURCE_MISMATCH`, filtros estruturados + bookmarks separados de páginas + coordenadas de grupos, executor SQL Databricks Windows-safe via stdin/UTF-8 retomável com trava >50k linhas `scripts/dbx-sql-executor.py` e preflight `UNSAFE_GIT_ROOT` `scripts/preflight-check.py`; **Bloco 2 P1**: tradutor DAX multi-tabela com `VAR`/tabelas virtuais + diagnósticos fiéis M:N/bidirecional + `USERELATIONSHIP`/`TREATAS`/`ISINSCOPE`/Top N, motor Power Query M de calendário dinâmico `DateTime.LocalNow()` → `CURRENT_DATE()`, validador estrito de referências sem chute fuzzy + grafo tipado de linhagem `confirmed`/`inferred`/`unknown` e taxonomia única anti-falso-positivo de homologação; **Bloco 3 P1/P2**: slicers simultâneos + datas editáveis, bookmarks como controles de estado + seletores dinâmicos de campo, matriz hierárquica com subtotais + paginação >50k + guarda de `dados.json`, e servidor local HTTP `127.0.0.1` UTF-8 + índice por hash + guarda anti-mojibake `scripts/pbi-preview-server.py`), trava `Layout Lock`, **Homologador DAX Read-Only SSAS/XMLA** (`FILTER_CONTEXT_MISMATCH`), **Lakeflow SDP Auto CDC (`updated_at` UTC ISO estrito + limite futuro) + Quarentena categórica + Allowlist/Máscara PII (Silver e Quarentena)**, **DQ Gate com validação aritmética BRL vs. `bcb_ptax_daily_rates` + completude Bronze → Silver/Quarentena + idade máxima FX 7d no join**, **CI com gate de fluxo obrigatório (`validate-factory-flow-gate.py`) e auditoria/reexecução de evidências DGE (`validate-dge-evidences.py --rerun`)**, **Consolidação FX histórica 730d em BRL na data do pedido (`main.reference_fx.bcb_ptax_daily_rates` — BCB PTAX USD + Frankfurter/BCE MXN, `MERGE` em lotes `VALUES` ≤ 200 linhas Serverless-safe)**, **RBAC Server-Side (SCIM `Me`)**, **`alert_email` obrigatório no deploy**, **Gitleaks v8.30.1**, **CI `databricks bundle validate --strict` (`dev`, `hml`, `prod`) + 295+ testes Pytest (superando os 243+ da v5.3.1) + Licença MIT em manifestos + Kit Windows sem Shell (`scripts/run-local-gates.ps1`) + 12/12 Docker Linux QA** e **[Relatório Factual de Auditoria](docs/RELEASE-v5.0-AUDIT.md)** · **[Ledger Retroativo](docs/RETROACTIVE-WORK-LEDGER.md)** · **[Guia Rápido + RACI](docs/USER-PLAYBOOK.md)**.
 > **Validação L3 + Docker QA + Power BI Regression + Apresentações Interativas:** comprovada ao vivo em cloud Databricks (`dbx-workshop` — [evidência L3](docs/RELEASE-v2.0-L3-EVIDENCE.md)), regressão/recriação Power BI PBIR `2.15.0` ([documentação dos testes](docs/POWERBI-REGRESSION-TESTS.md) · [PBIP recriado](bi/orders_executive_rebuilt/) · [demo HTML](docs/architecture/pbi-rebuilt-fake-demo.html)), **[Apresentação Executiva Animada sem Código (Deck 05)](docs/architecture/05-visao-executiva-sem-codigo-modulos-e-fluxos.html)**, **[Mapa Técnico de Módulos & Comandos (Deck 04)](docs/architecture/04-modulos-conversas-comandos-e-resultados.html)** e reprodutível em Linux via `docker compose run --rm qa`.
 

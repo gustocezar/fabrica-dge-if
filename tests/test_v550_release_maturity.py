@@ -26,20 +26,22 @@ def test_v550_factory_portal_ux_fixes_data_show_and_genie_placeholder_guard() ->
     html = (REPO_ROOT / "apps" / "factory_portal" / "public" / "index.html").read_text(encoding="utf-8")
     server = (REPO_ROOT / "apps" / "factory_portal" / "server" / "index.mjs").read_text(encoding="utf-8")
 
-    # Version v5.5.0 synced
-    assert "v5.5.0" in html
-    assert "v5.5.0" in server
+    # Version v5.6.1 synced
+    assert "v5.6.1" in html
+    assert "v5.6.1" in server
 
-    # P0: Data Show 6 templates exposed in Estúdio Power BI Modo C
+    # P0: Data Show 5 honest templates exposed in Estúdio Power BI Modo C (no retail-as-insurance view)
     for ds_id in (
         "c-level-boardroom",
         "finance-pl-waterfall",
-        "insurance-underwriting-funnel",
         "operational-command-center",
         "agentic-financial-copilot",
         "audit-lineage-inspector",
     ):
         assert ds_id in html, f"Portal Modo C deve oferecer o modelo Data Show {ds_id}"
+    assert "insurance-underwriting-funnel" not in html, (
+        "Portal Modo C não deve oferecer visão de seguros sobre pedidos de varejo"
+    )
 
     # P0: Broken <workspace-host>/<GENIE_SPACE_ID> placeholder link guarded
     assert "isPlaceholderGenie" in html, "Portal deve detectar placeholder no link do Genie Space"
@@ -72,7 +74,8 @@ def test_v550_flow_gate_accepts_hmac_v2_and_v3_but_rejects_forged() -> None:
 
 def test_v550_docs_blueprint_and_presentations_synced_and_utf8_clean() -> None:
     bp = yaml.safe_load((REPO_ROOT / "docs" / "spec" / "factory-blueprint.yaml").read_text(encoding="utf-8"))
-    assert str(bp.get("spec_version") or "").strip() == "5.5.0"
+    ver_str = str(bp.get("spec_version") or "").strip()
+    assert tuple(int(x) for x in ver_str.split(".")) >= (5, 5, 0), f"spec_version regrediu: {ver_str!r}"
 
     for tag in ("v5.2.0", "v5.3.0", "v5.3.1", "v5.4.0"):
         chk = subprocess.run(

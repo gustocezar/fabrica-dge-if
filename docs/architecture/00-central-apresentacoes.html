@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central Unificada de Apresentações — Fábrica Agêntica Databricks (v5.6.1 · Licença MIT)</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #162033;
+      --border: #25334a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --green: #34d399;
+      --violet: #a78bfa;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 20% 0%, #0f213b 0%, var(--bg) 48%, #04070e 100%);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+    }
+    .hub-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 20px;
+      background: rgba(7, 11, 20, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .hub-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+    .hub-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--cyan);
+    }
+    .deck-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover, .tab-btn.active {
+      border-color: var(--cyan);
+      color: var(--text);
+      background: rgba(34, 211, 238, 0.16);
+    }
+    .open-tab-btn {
+      display: none;
+      text-decoration: none;
+      color: var(--green);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      background: rgba(52, 211, 153, 0.1);
+    }
+
+    #homeView { max-width: 1180px; margin: 0 auto; padding: 32px 20px 56px; }
+    #viewerWrap { display: none; height: calc(100vh - 57px); width: 100%; background: #050810; }
+    #deckFrame { width: 100%; height: 100%; border: 0; display: block; }
+
+    .hero {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 22px;
+    }
+    .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
+    h1 { margin: 8px 0 10px; font-size: 30px; line-height: 1.2; }
+    .lead { color: var(--muted); font-size: 15px; margin: 0 0 16px; max-width: 880px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--green);
+    }
+    .svg-box {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    .flow-dash { stroke-dasharray: 8 6; animation: dash 1.4s linear infinite; }
+    @keyframes dash {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .section-title { font-size: 18px; font-weight: 800; margin: 22px 0 12px; display: flex; align-items: center; gap: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .deck-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .deck-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+    .deck-card.featured { border-color: rgba(34, 211, 238, 0.55); background: linear-gradient(160deg, rgba(15, 23, 42, 0.95), rgba(14, 34, 58, 0.9)); }
+    .tag { font-size: 11px; font-weight: 800; color: var(--green); text-transform: uppercase; letter-spacing: 0.08em; }
+    .title { font-size: 18px; font-weight: 700; margin: 8px 0 6px; color: var(--text); }
+    .audience { font-size: 12.5px; color: var(--cyan); margin-bottom: 8px; font-weight: 600; }
+    .desc { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-primary {
+      border: 0;
+      background: linear-gradient(90deg, #06b6d4, #3b82f6);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .btn-ghost:hover { border-color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <header class="hub-bar">
+    <div class="hub-brand">
+      <span class="hub-badge">CENTRAL UNIFICADA • v5.6.1</span>
+      <span>Fábrica Agêntica Databricks</span>
+    </div>
+    <nav class="deck-tabs" aria-label="Índice Central de Apresentações">
+      <button class="tab-btn active" data-target="home" onclick="showHome()">Índice Central</button>
+      <button class="tab-btn" data-target="./06-entregaveis-fluxo-agentico-personas.html" onclick="openDeck('./06-entregaveis-fluxo-agentico-personas.html', this)">Deck 06 • Entregáveis &amp; Personas</button>
+      <button class="tab-btn" data-target="./05-visao-executiva-sem-codigo-modulos-e-fluxos.html" onclick="openDeck('./05-visao-executiva-sem-codigo-modulos-e-fluxos.html', this)">Deck 05 • Executivo</button>
+      <button class="tab-btn" data-target="./04-modulos-conversas-comandos-e-resultados.html" onclick="openDeck('./04-modulos-conversas-comandos-e-resultados.html', this)">Deck 04 • Módulos &amp; CLI</button>
+      <button class="tab-btn" data-target="./03-funcionamento-fabrica-agentica-databricks.html" onclick="openDeck('./03-funcionamento-fabrica-agentica-databricks.html', this)">Deck 03 • Como Funciona</button>
+      <button class="tab-btn" data-target="./01-fluxo-entrega-dge-if.html" onclick="openDeck('./01-fluxo-entrega-dge-if.html', this)">Deck 01 • DGE-IF</button>
+      <button class="tab-btn" data-target="./02-fluxo-entrega-edd-converge.html" onclick="openDeck('./02-fluxo-entrega-edd-converge.html', this)">Deck 02 • EDD</button>
+      <button class="tab-btn" data-target="./pbi-rebuilt-fake-demo.html" onclick="openDeck('./pbi-rebuilt-fake-demo.html', this)">Demo Power BI</button>
+    </nav>
+    <a class="open-tab-btn" id="openNewTab" href="./06-entregaveis-fluxo-agentico-personas.html" target="_blank" rel="noopener">↗ Abrir em tela cheia</a>
+  </header>
+
+  <main id="homeView">
+    <section class="hero">
+      <div class="kicker">HUB ÚNICO DE APRESENTAÇÕES EXECUTIVAS &amp; TÉCNICAS • LICENÇA MIT</div>
+      <h1>Apresentação Unificada — Fábrica Agêntica Databricks (v5.6.1)</h1>
+      <p class="lead">
+        Um único ponto de entrada para explorar os <strong>12 entregáveis finais</strong>, o <strong>fluxograma agêntico animado</strong>
+        (Layers, Módulos, Skills e Gates para <strong>Engenheiro de Dados</strong>, <strong>Analista de Dados</strong>, <strong>Engenheiro de IA</strong> e <strong>FDE</strong>)
+        e navegar diretamente para cada apresentação específica sem sair desta interface.
+      </p>
+      <div class="pill-row">
+        <span class="pill">12 Entregáveis Finais (Pipes, BI, React, HTML, Genie, Apps, FinOps, Decks)</span>
+        <span class="pill">Data Show (5 Visões Pedidos &amp; Finanças · Apache ECharts)</span>
+        <span class="pill">DQ 17 Checks + FX Histórico 730d</span>
+        <span class="pill">CI 2/2 GREEN + Docker QA 12/12 + Tier 1 HMAC (v5.5.0 → v5.6.1)</span>
+      </div>
+
+      <div class="svg-box">
+        <svg viewBox="0 0 1100 118" width="100%" role="img" aria-label="Mini Macro Fluxo Agêntico Animado">
+          <g fill="none" stroke-width="2.4">
+            <line x1="145" y1="56" x2="178" y2="56" stroke="#22d3ee" class="flow-dash"/>
+            <line x1="306" y1="56" x2="339" y2="56" stroke="#a78bfa" class="flow-dash"/>
+            <line x1="467" y1="56" x2="500" y2="56" stroke="#38bdf8" class="flow-dash"/>
+            <line x1="628" y1="56" x2="661" y2="56" stroke="#34d399" class="flow-dash"/>
+            <line x1="789" y1="56" x2="822" y2="56" stroke="#fbbf24" class="flow-dash"/>
+            <line x1="950" y1="56" x2="972" y2="56" stroke="#34d399" class="flow-dash"/>
+          </g>
+          <circle r="4" fill="#22d3ee"><animateMotion dur="4.5s" repeatCount="indefinite" path="M 80 56 L 1030 56"/></circle>
+          <g transform="translate(17, 18)">
+            <rect width="128" height="76" rx="10" fill="#0f172a" stroke="#22d3ee"/>
+            <text x="64" y="34" text-anchor="middle" fill="#22d3ee" font-size="10" font-weight="800">L1 INTAKE</text>
+            <text x="64" y="54" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">SHA-256 + Raio</text>
+          </g>
+          <g transform="translate(178, 18)">
+            <rect width="128" height="76" rx="10" fill="#0f172a" stroke="#a78bfa"/>
+            <text x="64" y="34" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="800">L2 CONTRATO</text>
+            <text x="64" y="54" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">IW / Task-Spec</text>
+          </g>
+          <g transform="translate(339, 18)">
+            <rect width="128" height="76" rx="10" fill="#0f172a" stroke="#38bdf8"/>
+            <text x="64" y="34" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="800">L4 MEDALLION</text>
+            <text x="64" y="54" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">SDP + FX 730d</text>
+          </g>
+          <g transform="translate(500, 18)">
+            <rect width="128" height="76" rx="10" fill="#0f172a" stroke="#34d399"/>
+            <text x="64" y="34" text-anchor="middle" fill="#34d399" font-size="10" font-weight="800">L4 SEMÂNTICA</text>
+            <text x="64" y="54" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">UC View + Genie</text>
+          </g>
+          <g transform="translate(661, 18)">
+            <rect width="128" height="76" rx="10" fill="#0f172a" stroke="#60a5fa"/>
+            <text x="64" y="34" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="800">L4/L1 BI &amp; APPS</text>
+            <text x="64" y="54" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">PBI · React · HTML</text>
+          </g>
+          <g transform="translate(822, 18)">
+            <rect width="128" height="76" rx="10" fill="#0f172a" stroke="#fbbf24"/>
+            <text x="64" y="34" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="800">L5 PROVAS</text>
+            <text x="64" y="54" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">DQ · FinOps · CI</text>
+          </g>
+          <g transform="translate(972, 18)">
+            <rect width="112" height="76" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="1.6"/>
+            <text x="56" y="34" text-anchor="middle" fill="#34d399" font-size="10" font-weight="800">ENTREGA</text>
+            <text x="56" y="54" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">Apps + Decks</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <div class="section-title">Índice Central — Selecione a Apresentação Específica</div>
+    <section class="grid">
+      <article class="deck-card featured">
+        <div>
+          <div class="tag" style="color:var(--cyan)">✨ NOVO • Deck 06 (v5.6.1)</div>
+          <div class="title">Entregáveis Finais, Fluxograma Agêntico &amp; Guia por Persona</div>
+          <div class="audience">Para: Engenheiro de Dados · Analista BI · Engenheiro de IA · FDE</div>
+          <div class="desc">Catálogo filtrável dos 12 entregáveis finais, fluxograma agêntico animado clicável (Layers/Módulos/Skills/Quando Usar/Próximo Gate) e guia prático por perfil técnico.</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" onclick="openDeck('./06-entregaveis-fluxo-agentico-personas.html')">Abrir no Viewer</button>
+          <a class="btn-ghost" href="./06-entregaveis-fluxo-agentico-personas.html" target="_blank" rel="noopener">↗ Nova aba</a>
+        </div>
+      </article>
+
+      <article class="deck-card featured">
+        <div>
+          <div class="tag" style="color:var(--cyan)">Deck 05 • Executivo &amp; Negócio (Sem Código)</div>
+          <div class="title">Visão Executiva Animada — Objetivo, Intenção &amp; Ganho</div>
+          <div class="audience">Para: Diretoria, Gestão, Sponsors e Venda Interna do Framework</div>
+          <div class="desc">Zero código: jornada animada pelas 7 estações, os 4 pilares de valor, os 5 escudos contra erros clássicos e o retrato transparente dos resultados.</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" onclick="openDeck('./05-visao-executiva-sem-codigo-modulos-e-fluxos.html')">Abrir no Viewer</button>
+          <a class="btn-ghost" href="./05-visao-executiva-sem-codigo-modulos-e-fluxos.html" target="_blank" rel="noopener">↗ Nova aba</a>
+        </div>
+      </article>
+
+      <article class="deck-card">
+        <div>
+          <div class="tag">Deck 04 • Mapa Técnico &amp; Operacional</div>
+          <div class="title">Todos os Módulos, Como se Conversam, Comandos &amp; Vereditos</div>
+          <div class="audience">Para: Times de Engenharia, Platform &amp; Operação Diária</div>
+          <div class="desc">Mapa interativo dos 7 subsistemas + catálogo pesquisável e copiável de comandos CLI e critérios PASS vs. FAIL.</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" onclick="openDeck('./04-modulos-conversas-comandos-e-resultados.html')">Abrir no Viewer</button>
+          <a class="btn-ghost" href="./04-modulos-conversas-comandos-e-resultados.html" target="_blank" rel="noopener">↗ Nova aba</a>
+        </div>
+      </article>
+
+      <article class="deck-card">
+        <div>
+          <div class="tag">Deck 03 • Visão Comparativa</div>
+          <div class="title">Como Funciona a Fábrica Agêntica na Prática (Databricks)</div>
+          <div class="audience">Para: Arquitetos, Líderes Técnicos e Áreas de Negócio</div>
+          <div class="desc">Arquitetura em 5 camadas, DGE-IF ágil vs. EDD alta criticidade, walkthrough Medallion, Power BI-as-Code, Portal Dual e FinOps.</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" onclick="openDeck('./03-funcionamento-fabrica-agentica-databricks.html')">Abrir no Viewer</button>
+          <a class="btn-ghost" href="./03-funcionamento-fabrica-agentica-databricks.html" target="_blank" rel="noopener">↗ Nova aba</a>
+        </div>
+      </article>
+
+      <article class="deck-card">
+        <div>
+          <div class="tag">Deck 01 • fabrica-dge-if</div>
+          <div class="title">Fluxo Executivo de Entrega — Framework DGE-IF</div>
+          <div class="audience">Intenção Primeiro (Intentwise) + Motor de Grafo de Entregas (DGE)</div>
+          <div class="desc">As 4 fases animadas, Whyloom, 2 Gates humanos, auditoria física de evidências (<code>validate-dge-evidences.py</code>), DQ BRL + FX 730d e Power BI-as-Code.</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" onclick="openDeck('./01-fluxo-entrega-dge-if.html')">Abrir no Viewer</button>
+          <a class="btn-ghost" href="./01-fluxo-entrega-dge-if.html" target="_blank" rel="noopener">↗ Nova aba</a>
+        </div>
+      </article>
+
+      <article class="deck-card">
+        <div>
+          <div class="tag">Deck 02 • fabrica-edd-converge</div>
+          <div class="title">Fluxo Executivo de Entrega — Framework EDD (Task-Spec + Converge)</div>
+          <div class="audience">Eval-Driven Development para Dados Críticos e Alta Governança</div>
+          <div class="desc">Task-Spec HMAC Tier 1 pré-código com autoaceite autorizado (mantenedor único) + integridade no CI, Hidden Holdouts e nota transparente sobre <code>cvg/</code>.</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" onclick="openDeck('./02-fluxo-entrega-edd-converge.html')">Abrir no Viewer</button>
+          <a class="btn-ghost" href="./02-fluxo-entrega-edd-converge.html" target="_blank" rel="noopener">↗ Nova aba</a>
+        </div>
+      </article>
+
+      <article class="deck-card">
+        <div>
+          <div class="tag" style="color:var(--amber)">Demo Interativa • Espelho Power BI HTML</div>
+          <div class="title">Power BI Recriado via Código — Slicers, Gráficos e Tooltips</div>
+          <div class="audience">Espelho interativo de bi/orders_executive_rebuilt/ (PBIR 2.15.0)</div>
+          <div class="desc">Filtros por País/Ano, bloqueio multimoneda (<code>HASONEVALUE</code>), consolidação em BRL e validação R1–R6 sem publicar no Power BI Service.</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" onclick="openDeck('./pbi-rebuilt-fake-demo.html')">Abrir no Viewer</button>
+          <a class="btn-ghost" href="./pbi-rebuilt-fake-demo.html" target="_blank" rel="noopener">↗ Nova aba</a>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <section id="viewerWrap" aria-label="Visualizador Unificado de Apresentações">
+    <iframe id="deckFrame" title="Apresentação selecionada"></iframe>
+  </section>
+
+  <script>
+    function setActiveTab(target) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.target === target);
+      });
+    }
+    function showHome() {
+      document.getElementById('viewerWrap').style.display = 'none';
+      document.getElementById('homeView').style.display = 'block';
+      document.getElementById('openNewTab').style.display = 'none';
+      setActiveTab('home');
+      if (window.location.hash) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    }
+    function openDeck(url) {
+      const frame = document.getElementById('deckFrame');
+      frame.src = url;
+      document.getElementById('homeView').style.display = 'none';
+      document.getElementById('viewerWrap').style.display = 'block';
+      const newTab = document.getElementById('openNewTab');
+      newTab.href = url;
+      newTab.style.display = 'inline-flex';
+      setActiveTab(url);
+      history.replaceState(null, '', '#deck=' + encodeURIComponent(url));
+    }
+    (function restoreFromHash() {
+      const m = window.location.hash.match(/^#deck=(.+)$/);
+      if (m) {
+        const decoded = decodeURIComponent(m[1]);
+        if (/^\.\/[a-z0-9._-]+\.html$/i.test(decoded)) {
+          openDeck(decoded);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
