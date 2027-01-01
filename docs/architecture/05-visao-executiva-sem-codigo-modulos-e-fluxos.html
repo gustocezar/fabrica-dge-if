@@ -481,7 +481,7 @@
         <p style="color:var(--muted);font-size:14px;line-height:1.55">Ideal para fechamento contábil, regras fiscais, dados sensíveis de clientes e mudanças de alto impacto.</p>
         <ul>
           <li><strong>Escopo selado antes da execução:</strong> define exatamente o que pode ou não ser tocado, com lacre de integridade.</li>
-          <li><strong>Separação de papéis (regra de governança + trava de tag):</strong> quem constrói não deve dar o aceite final — o sistema prepara um pacote de revisão para uma segunda pessoa e bloqueia o corte de novas tags de release enquanto houver tarefa crítica sem aceite independente.</li>
+          <li><strong>Modelo transparente de aceite (mantenedor único + trava de tag):</strong> o agente implementador nunca executa aceite; o proprietário revisa o pacote de prontidão e aplica <strong>autoaceite autorizado</strong>, enquanto o CI valida existência do commit citado e cronologia (e o corte de tag exige 0 pendências críticas).</li>
           <li><strong>Testes ocultos:</strong> evita que a IA "decore" a resposta só para passar na prova visível.</li>
         </ul>
         <div class="honest-note">
@@ -549,7 +549,7 @@
         <h3 style="color:var(--amber)">🧭 Pendente de Decisão Executiva / Ainda Não Verificado em Produção</h3>
         <ul>
           <li><strong>Ambientes de Homologação e Produção:</strong> configurações validadas preventivamente, mas <strong>ainda não implantadas ao vivo</strong> fora do ambiente de teste.</li>
-          <li><strong>Aceite independente das últimas entregas críticas:</strong> aguardando revisão de uma segunda pessoa (mantido aberto de propósito no pacote de revisão; nova tag <code>v5.3.1</code> bloqueada até o aceite crítico no modo EDD).</li>
+          <li><strong>Autoaceite autorizado das tarefas em revisão (mantenedor único):</strong> no modo EDD, tarefas históricas da baseline estão com autoaceite autorizado e novas entregas da Rodada 6 ficam abertas no pacote de revisão até aprovação explícita do proprietário (o agente implementador nunca executa <code>taskspec accept</code>).</li>
           <li><strong>Nota de versão:</strong> a tag antiga <code>v5.3.0</code> permanece imutável com aviso de problema conhecido de câmbio (não implantar em <code>hml</code>/<code>prod</code>); a <code>v5.3.1</code> consolidou o hotfix FX + Licença MIT + Kit Windows; a <code>v5.4.0</code> entregou os 3 blocos de Hardening Power BI + Orquestrador E2E; e a <strong><code>v5.5.0</code></strong> entrega o módulo <strong>Data Show</strong> (6 modelos animados de Finanças &amp; Seguros em Apache ECharts + Framer Motion + TanStack Table), Runbook Copilot CLI, code-splitting e UX auditado para usuário novo.</li>
           <li><strong>Renovação periódica da prova da IA conversacional:</strong> a prova atual vence em <strong>02/01/2027</strong> e tem renovação simples sob demanda.</li>
           <li><strong>Definição corporativa de e-mail oficial de alertas</strong> e janela de entrada em homologação/produção.</li>

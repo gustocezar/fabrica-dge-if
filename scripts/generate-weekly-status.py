@@ -119,14 +119,17 @@ def load_edd_tasks(repo_root: Path) -> list[dict[str, Any]]:
             continue
         rel_path = str(item.get("path", f"tasks/{tid}.md")).strip()
         fm = _parse_frontmatter(repo_root / rel_path)
-        status = str(item.get("status") or fm.get("status") or "ready").strip()
+        raw_status = str(item.get("status") or fm.get("status") or "ready").strip()
         title = str(fm.get("title") or tid).strip()
         accepted = fm.get("accepted")
+        # B2: Task-Spec com accepted: true transiciona para status efetivo 'done' no relatório semanal
+        status = "done" if accepted is True else raw_status
         nodes.append(
             {
                 "id": tid,
                 "title": title,
                 "status": status,
+                "raw_status": raw_status,
                 "path": rel_path,
                 "accepted": accepted,
                 "source": "edd-task-spec",
@@ -218,11 +221,14 @@ def get_untracked_commits(repo_root: Path, days: int = 7) -> list[dict[str, Any]
 
 def _inspect_genie_proof(repo_root: Path, now: datetime) -> dict[str, Any]:
     proof = read_json_safe(repo_root / "docs" / "GENIE-PARITY-PROOF.json")
-    raw_ts = proof.get("generated_at") or proof.get("timestamp")
+    raw_ts = proof.get("validated_at") or proof.get("generated_at") or proof.get("timestamp")
     if not raw_ts:
         return {"present": False, "expired": True, "expires_at": None, "ok": False}
     try:
-        dt = datetime.fromisoformat(str(raw_ts))
+        ts_str = str(raw_ts).strip()
+        if ts_str.endswith("Z"):
+            ts_str = ts_str[:-1] + "+00:00"
+        dt = datetime.fromisoformat(ts_str)
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=UTC)
         expires_at = dt + timedelta(days=GENIE_PROOF_MAX_AGE_DAYS)
@@ -251,11 +257,11 @@ def compute_next_milestone(
         ids = ", ".join(n["id"] for n in blocked_nodes[:3])
         return f"Desbloquear {len(blocked_nodes)} item(ns) bloqueado(s): {ids}."
 
-    pending_acceptance = [n for n in (active_nodes + done_nodes) if n.get("accepted") is False]
+    pending_acceptance = [n for n in (active_nodes + done_nodes) if n.get("accepted") is not True]
     if work_source == "edd-task-spec" and pending_acceptance:
         sample = ", ".join(n["id"] for n in pending_acceptance[:2])
         return (
-            f"Obter aceite independente (revisor externo) para {len(pending_acceptance)} "
+            f"Revisar e concluir autoaceite autorizado para {len(pending_acceptance)} "
             f"Task-Spec(s) pendente(s) (ex.: {sample})."
         )
 
@@ -396,7 +402,7 @@ def render_technical_markdown(d: dict[str, Any]) -> str:
         nid = n["id"]
         if d["work_source"] == "edd-task-spec":
             acc = n.get("accepted")
-            col4 = "aceite=true" if acc is True else ("aguardando aceite independente" if acc is False else "—")
+            col4 = "autoaceite autorizado (done)" if acc is True else "pendente de autoaceite autorizado"
         else:
             col4 = ado_nodes.get(nid, {}).get("ado_task_id", "—")
         lines.append(f"| `{nid}` | {n.get('title', '')} | `{n.get('status', '')}` | `{col4}` |")

@@ -88,7 +88,9 @@ def test_b6_parent_apresentacoes_folder_synced_if_present() -> None:
     if not PARENT_APRES.exists():
         return
     idx = (PARENT_APRES / "index.html").read_text(encoding="utf-8")
-    assert "v5.3.0" in idx, "apresentacoes/index.html ainda está defasado (esperado v5.3.0)"
+    assert any(v in idx for v in ("v5.3.0", "v5.3.1", "v5.4.0", "v5.5.0", "v5.5.1")), (
+        "apresentacoes/index.html ainda está defasado (esperado >= v5.3.0)"
+    )
     assert "v4.3.0" not in idx, "apresentacoes/index.html ainda exibe v4.3.0"
     assert "112/112" not in idx, "apresentacoes/index.html ainda exibe contagem antiga 112/112"
 
