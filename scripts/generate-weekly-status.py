@@ -119,14 +119,17 @@ def load_edd_tasks(repo_root: Path) -> list[dict[str, Any]]:
             continue
         rel_path = str(item.get("path", f"tasks/{tid}.md")).strip()
         fm = _parse_frontmatter(repo_root / rel_path)
-        status = str(item.get("status") or fm.get("status") or "ready").strip()
+        raw_status = str(item.get("status") or fm.get("status") or "ready").strip()
         title = str(fm.get("title") or tid).strip()
         accepted = fm.get("accepted")
+        # B2: Task-Spec com accepted: true transiciona para status efetivo 'done' no relatório semanal
+        status = "done" if accepted is True else raw_status
         nodes.append(
             {
                 "id": tid,
                 "title": title,
                 "status": status,
+                "raw_status": raw_status,
                 "path": rel_path,
                 "accepted": accepted,
                 "source": "edd-task-spec",
@@ -218,11 +221,14 @@ def get_untracked_commits(repo_root: Path, days: int = 7) -> list[dict[str, Any]
 
 def _inspect_genie_proof(repo_root: Path, now: datetime) -> dict[str, Any]:
     proof = read_json_safe(repo_root / "docs" / "GENIE-PARITY-PROOF.json")
-    raw_ts = proof.get("generated_at") or proof.get("timestamp")
+    raw_ts = proof.get("validated_at") or proof.get("generated_at") or proof.get("timestamp")
     if not raw_ts:
         return {"present": False, "expired": True, "expires_at": None, "ok": False}
     try:
-        dt = datetime.fromisoformat(str(raw_ts))
+        ts_str = str(raw_ts).strip()
+        if ts_str.endswith("Z"):
+            ts_str = ts_str[:-1] + "+00:00"
+        dt = datetime.fromisoformat(ts_str)
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=UTC)
         expires_at = dt + timedelta(days=GENIE_PROOF_MAX_AGE_DAYS)
@@ -251,11 +257,11 @@ def compute_next_milestone(
         ids = ", ".join(n["id"] for n in blocked_nodes[:3])
         return f"Desbloquear {len(blocked_nodes)} item(ns) bloqueado(s): {ids}."
 
-    pending_acceptance = [n for n in (active_nodes + done_nodes) if n.get("accepted") is False]
+    pending_acceptance = [n for n in (active_nodes + done_nodes) if n.get("accepted") is not True]
     if work_source == "edd-task-spec" and pending_acceptance:
         sample = ", ".join(n["id"] for n in pending_acceptance[:2])
         return (
-            f"Obter aceite independente (revisor externo) para {len(pending_acceptance)} "
+            f"Revisar e concluir autoaceite autorizado para {len(pending_acceptance)} "
             f"Task-Spec(s) pendente(s) (ex.: {sample})."
         )
 
@@ -396,17 +402,20 @@ def render_technical_markdown(d: dict[str, Any]) -> str:
         nid = n["id"]
         if d["work_source"] == "edd-task-spec":
             acc = n.get("accepted")
-            col4 = "aceite=true" if acc is True else ("aguardando aceite independente" if acc is False else "—")
+            col4 = "autoaceite autorizado (done)" if acc is True else "pendente de autoaceite autorizado"
         else:
             col4 = ado_nodes.get(nid, {}).get("ado_task_id", "—")
         lines.append(f"| `{nid}` | {n.get('title', '')} | `{n.get('status', '')}` | `{col4}` |")
     if not d["nodes"]:
         lines.append("| — | Nenhum item registrado ainda | — | — |")
 
+    dq_metrics = d["dq"].get("metrics", {}) or {}
+    pre_fx_orders = int(dq_metrics.get("pre_fx_history_orders_count") or 0)
     lines += [
         "",
         "## 2. Qualidade de Dados (L2) & FinOps",
-        f"- **Data Quality (`orders_contract.yaml`):** `{'PASS' if dq_ok else 'FAIL'}` — métricas: `{json.dumps(d['dq'].get('metrics', {}))}`",
+        f"- **Data Quality (`orders_contract.yaml`):** `{'PASS' if dq_ok else 'FAIL'}` — métricas: `{json.dumps(dq_metrics)}`",
+        f"- **Pedidos em moeda estrangeira >730 dias fora do histórico FX (`pre_fx_history_orders_count`):** `{pre_fx_orders}` (contagem separada; faltas dentro de 730 dias reprovam o gate)",
         f"- **FinOps (`finops_budget.yaml`):** `{'PASS' if fin_ok else 'FAIL'}` — centro de custo: `{d['finops'].get('cost_center', 'N/A')}`, orçamentos: `{json.dumps(d['finops'].get('budgets', {}))}`",
         "",
         "## 3. Contratos, Decisões & Aprendizados",
@@ -469,6 +478,7 @@ def render_executive_html(d: dict[str, Any]) -> str:
     learnings_html = "".join(f"<li><code>{esc(x)}</code></li>" for x in d["learnings"]) or "<li>Nenhum novo aprendizado registrado.</li>"
 
     budgets = d["finops"].get("budgets", {})
+    pre_fx_orders = int((d["dq"].get("metrics") or {}).get("pre_fx_history_orders_count") or 0)
 
     return f"""<!doctype html>
 <html lang="pt-BR">
@@ -555,6 +565,7 @@ def render_executive_html(d: dict[str, Any]) -> str:
           <li><strong>Centro de Custo:</strong> <code>{esc(str(d['finops'].get('cost_center', 'N/A')))}</code></li>
           <li><strong>Teto DBU Dev:</strong> {esc(str(budgets.get('max_daily_dbu_dev', '—')))} DBUs/dia (Serverless obrigatório)</li>
           <li><strong>Teto Tokens IA / Demanda:</strong> US$ {esc(str(budgets.get('max_estimated_usd_per_demand', '—')))}</li>
+          <li><strong>Pedidos em moeda estrangeira &gt;730 dias sem FX (contagem separada):</strong> {pre_fx_orders} pedido(s)</li>
           <li><strong>Commits auditados na semana:</strong> {len(d['commits'])} commit(s) ({len(d['untracked_commits'])} sem ID de fluxo)</li>
           <li><strong>Próximo marco calculado:</strong> {esc(d['next_milestone'])}</li>
         </ul>

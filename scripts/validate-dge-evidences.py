@@ -93,6 +93,23 @@ def _extract_required_markers(validation_spec: str) -> set[str]:
 
 INLINE_WRAPPERS = {"python", "python3", "node", "perl", "ruby"}
 SHELL_WRAPPERS = {"sh", "bash", "zsh"}
+TOOL_NAMES = {"pytest", "ruff", "databricks", "tsc", "vite", "dge", "whyloom", "gitleaks", "node", "docker"}
+FORBIDDEN_PYTEST_FLAGS = {
+    "--collect-only",
+    "--co",
+    "--version",
+    "-V",
+    "--help",
+    "-h",
+    "--fixtures",
+    "--markers",
+    "-k",
+    "--deselect",
+    "--ignore",
+    "--ignore-glob",
+}
+FORBIDDEN_PYTEST_FLAG_PREFIXES = ("--deselect=", "--ignore=", "--ignore-glob=", "-k=")
+PYTEST_PASSED_RE = re.compile(r"\b[1-9]\d*\s+passed\b")
 
 
 def _strip_env_prefix(tokens: list[str]) -> list[str]:
@@ -117,45 +134,96 @@ def _split_shell_segments(tokens: list[str]) -> list[list[str]]:
     return segments
 
 
-def _extract_invocation_tokens(tokens: list[str], *, allow_inline_c: bool) -> tuple[bool, set[str], str]:
-    """Extrai apenas tokens reais de invocação (executável, módulo `-m` e argumentos de arquivo),
-    bloqueando wrappers inline como `python3 -c 'print("pytest ...")'` quando a validação exige comando real."""
-    collected: set[str] = set()
+def _extract_invocation_details(
+    tokens: list[str],
+    *,
+    allow_inline_c: bool,
+    validation_tokens: set[str],
+) -> tuple[bool, set[str], set[str], str]:
+    """Extrai (ok, invoked_tools, arg_tokens, error) exigindo executável real e bloqueando flags de bypass no pytest."""
+    invoked_tools: set[str] = set()
+    arg_tokens: set[str] = set()
     for seg in _split_shell_segments(tokens):
         clean = _strip_env_prefix(seg)
         if not clean:
             continue
         exe = Path(clean[0]).name.lower()
         if exe in TRIVIAL_COMMANDS:
-            return False, set(), f"Comando trivial/no-op proibido: '{' '.join(clean)}'"
-        if exe in SHELL_WRAPPERS and "-c" in clean:
-            c_idx = clean.index("-c")
-            if c_idx + 1 >= len(clean):
-                return False, set(), f"Invocação shell vazia: '{' '.join(clean)}'"
-            _, inner_toks = _normalize_cmd(clean[c_idx + 1])
-            ok_in, in_set, err_in = _extract_invocation_tokens(inner_toks, allow_inline_c=allow_inline_c)
-            if not ok_in:
-                return False, set(), err_in
-            collected.update(in_set)
-            continue
+            return False, set(), set(), f"Comando trivial/no-op proibido: '{' '.join(clean)}'"
+        if exe in SHELL_WRAPPERS:
+            c_idx = next(
+                (i for i, t in enumerate(clean[1:], start=1) if t == "-c" or (t.startswith("-") and not t.startswith("--") and "c" in t)),
+                -1,
+            )
+            if c_idx != -1:
+                if c_idx + 1 >= len(clean):
+                    return False, set(), set(), f"Invocação shell vazia: '{' '.join(clean)}'"
+                inner_raw = " ".join(clean[c_idx + 1 :])
+                _, inner_toks = _normalize_cmd(inner_raw)
+                ok_in, in_tools, in_args, err_in = _extract_invocation_details(
+                    inner_toks, allow_inline_c=allow_inline_c, validation_tokens=validation_tokens
+                )
+                if not ok_in:
+                    return False, set(), set(), err_in
+                invoked_tools.update(in_tools)
+                arg_tokens.update(in_args)
+                continue
         if exe in INLINE_WRAPPERS and ("-c" in clean or "-e" in clean):
             if not allow_inline_c:
                 return (
                     False,
                     set(),
+                    set(),
                     f"Execução inline via '{exe} -c/-e' não pode satisfazer validação estruturada: '{' '.join(clean)}'",
                 )
-            collected.add(exe)
+            invoked_tools.add(exe)
             continue
 
-        collected.add(exe)
-        for tok in clean[1:]:
+        seg_tool = exe
+        invoked_tools.add(exe)
+        args_start = 1
+        # `python -m pytest ...` -> ferramenta invocada é `pytest`
+        if exe in {"python", "python3"} or exe.startswith("python3."):
+            if len(clean) >= 3 and clean[1] == "-m":
+                mod_name = clean[2].lower()
+                invoked_tools.add(mod_name)
+                seg_tool = mod_name
+                args_start = 3
+        elif exe in {"npx", "uv"}:
+            idx = 1
+            while idx < len(clean) and clean[idx].startswith("-"):
+                idx += 1
+            if idx < len(clean):
+                sub = Path(clean[idx]).name.lower()
+                if sub == "run" and idx + 1 < len(clean):
+                    sub = Path(clean[idx + 1]).name.lower()
+                    args_start = idx + 2
+                else:
+                    args_start = idx + 1
+                invoked_tools.add(sub)
+                seg_tool = sub
+
+        # Se a ferramenta invocada é `pytest`, recusar flags que impedem execução ou reduzem testes
+        if seg_tool == "pytest":
+            for tok in clean[args_start:]:
+                if (
+                    tok in FORBIDDEN_PYTEST_FLAGS
+                    or tok.startswith(FORBIDDEN_PYTEST_FLAG_PREFIXES)
+                ) and tok not in validation_tokens:
+                    return (
+                        False,
+                        set(),
+                        set(),
+                        f"Opção proibida em prova pytest (não executa ou reduz testes): '{tok}' em '{' '.join(clean)}'",
+                    )
+
+        for tok in clean[args_start:]:
             if tok.startswith("-"):
                 continue
             low = tok.lower()
-            collected.add(low)
-            collected.add(Path(low).name)
-    return True, collected, "ok"
+            arg_tokens.add(low)
+            arg_tokens.add(Path(low).name)
+    return True, invoked_tools, arg_tokens, "ok"
 
 
 def _command_matches_validation(validation_spec: str, cmd_str: str, cmd_tokens: list[str]) -> tuple[bool, str]:
@@ -164,7 +232,9 @@ def _command_matches_validation(validation_spec: str, cmd_str: str, cmd_tokens: 
 
     _, val_tokens = _normalize_cmd(validation_spec)
     val_allows_inline = any(t in {"-c", "-e"} for t in val_tokens)
-    ok_inv, inv_tokens, inv_err = _extract_invocation_tokens(cmd_tokens, allow_inline_c=val_allows_inline)
+    ok_inv, invoked_tools, arg_tokens, inv_err = _extract_invocation_details(
+        cmd_tokens, allow_inline_c=val_allows_inline, validation_tokens=set(val_tokens)
+    )
     if not ok_inv:
         return False, inv_err
 
@@ -175,7 +245,18 @@ def _command_matches_validation(validation_spec: str, cmd_str: str, cmd_tokens: 
             return False, f"Comando inline '{cmd_str}' diverge exatamente da validação '{validation_spec}'"
         return True, "ok"
 
-    missing = [m for m in sorted(req_markers) if m not in inv_tokens and Path(m).name not in inv_tokens]
+    # Ferramentas exigidas (ex.: pytest, ruff, tsc, vite, dge) DEVEM ser executáveis realmente invocados,
+    # nunca apenas argumentos de outro comando (como `ls pytest tests/test_x.py`)
+    required_tools = sorted(m for m in req_markers if m in TOOL_NAMES)
+    missing_tools = [t for t in required_tools if t not in invoked_tools]
+    if missing_tools:
+        return (
+            False,
+            f"Executável exigido {missing_tools} não foi invocado em '{cmd_str}' (executáveis reais: {sorted(invoked_tools)})",
+        )
+
+    all_tokens = invoked_tools | arg_tokens
+    missing = [m for m in sorted(req_markers) if m not in all_tokens and Path(m).name not in all_tokens]
     if missing:
         return (
             False,
@@ -263,6 +344,8 @@ def validate_dge_evidences(
                 continue
 
             combined_cmds: list[str] = []
+            combined_outputs: list[str] = []
+            has_artifact_output = False
             latest_raw_cmd: Any = None
             latest_cmd_str = ""
             latest_item_id = None
@@ -270,14 +353,21 @@ def validate_dge_evidences(
             for item in matched_items:
                 raw_cmd = item.get("command")
                 art_rel = item.get("artifact")
-                if not raw_cmd and art_rel:
+                if art_rel:
                     art_path = evd_dir / str(art_rel)
                     if art_path.exists():
                         try:
                             art_doc = json.loads(art_path.read_text(encoding="utf-8"))
-                            raw_cmd = art_doc.get("command")
+                            if not raw_cmd:
+                                raw_cmd = art_doc.get("command")
+                            if "stdout" in art_doc or "stderr" in art_doc:
+                                has_artifact_output = True
+                                combined_outputs.append(
+                                    f"{art_doc.get('stdout') or ''}\n{art_doc.get('stderr') or ''}"
+                                )
                         except (OSError, ValueError):
-                            raw_cmd = ""
+                            if not raw_cmd:
+                                raw_cmd = ""
                 cmd_str, cmd_tokens = _normalize_cmd(raw_cmd)
                 if cmd_str:
                     if _is_trivial_noop(cmd_str, cmd_tokens):
@@ -319,6 +409,22 @@ def validate_dge_evidences(
                 )
                 continue
 
+            requires_pytest = "pytest" in _extract_required_markers(str(val))
+            if requires_pytest and has_artifact_output and not rerun:
+                all_out = "\n".join(combined_outputs)
+                if not PYTEST_PASSED_RE.search(all_out):
+                    violations.append(
+                        {
+                            "node": node_id,
+                            "demand": dem_id,
+                            "evidence_id": latest_item_id,
+                            "validation": val,
+                            "command": joined_cmd,
+                            "reason": "Saída gravada do pytest não comprova ao menos 1 teste aprovado ('N passed').",
+                        }
+                    )
+                    continue
+
             if rerun and latest_cmd_str:
                 rerun_count += 1
                 exec_cmd, use_shell = _resolve_rerun_command(latest_raw_cmd, latest_cmd_str, repo_root)
@@ -332,6 +438,16 @@ def validate_dge_evidences(
                             "command": latest_cmd_str,
                             "reason": f"Reexecução falhou com código {proc.returncode}",
                             "stderr": (proc.stderr or proc.stdout)[-400:],
+                        }
+                    )
+                elif requires_pytest and not PYTEST_PASSED_RE.search(f"{proc.stdout}\n{proc.stderr}"):
+                    violations.append(
+                        {
+                            "node": node_id,
+                            "demand": dem_id,
+                            "evidence_id": latest_item_id,
+                            "command": latest_cmd_str,
+                            "reason": "Reexecução do pytest não retornou ao menos 1 teste aprovado ('N passed').",
                         }
                     )
 

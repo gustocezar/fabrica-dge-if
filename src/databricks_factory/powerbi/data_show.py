@@ -39,7 +39,7 @@ DATA_SHOW_CATALOG: dict[str, dict[str, Any]] = {
         "text": "#f1f5f9",
         "accent": "#34d399",
         "border": "#164e63",
-        "visuals": ["Waterfall P&L Animado", "Gauge Margem Líquida vs. Meta 88%", "Ledger Financeiro CSV"],
+        "visuals": ["Waterfall P&L Animado", "Gauge Margem Líquida Observada", "Ledger Financeiro CSV"],
     },
     "insurance-underwriting-funnel": {
         "id": "insurance-underwriting-funnel",

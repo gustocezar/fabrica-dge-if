@@ -26,10 +26,9 @@ import {
 } from './components/datashow/dataShowCatalog';
 import {
   FinanceWaterfallChart,
-  InsuranceFunnelChart,
-  InsuranceRadarChart,
   MarginGaugeChart,
   OperationalScatterChart,
+  PortfolioRadarChart,
 } from './components/datashow/FinanceInsuranceCharts';
 
 type CurrencySummary = {
@@ -54,6 +53,9 @@ type MetricResponse = {
   currenciesPresent?: string[];
   currencyNotice?: string | null;
   consolidatedBrl?: ConsolidatedBrlData | null;
+  consolidatedBrlReason?: string | null;
+  preFxHistoryOrdersCount?: number;
+  preFxHistoryNotice?: string | null;
   ytdYear?: number | null;
   freshness: string;
   periodLabel: string;
@@ -365,6 +367,14 @@ export default function App() {
           </div>
         )}
 
+        {!loading && !error && data && (data.preFxHistoryOrdersCount ?? 0) > 0 && (
+          <div className="state-box warn" role="status">
+            <strong>📅 Pedidos fora do histórico FX (&gt;730 dias):</strong>{' '}
+            {data.preFxHistoryNotice ||
+              `${data.preFxHistoryOrdersCount} pedido(s) em moeda estrangeira com mais de 730 dias estão fora do histórico FX obrigatório (contagem separada).`}
+          </div>
+        )}
+
         {loading && (
           <div className="kpi-grid" aria-busy="true">
             {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -531,7 +541,7 @@ export default function App() {
 
                   {activeModel === 'finance-pl-waterfall' && (
                     <>
-                      <section className="charts-grid" aria-label="Gráficos financeiros P&L e meta de margem">
+                      <section className="charts-grid" aria-label="Gráficos financeiros P&L e margem observada">
                         <FinanceWaterfallChart
                           mixedCurrencies={Boolean(data.mixedCurrencies)}
                           consolidatedBrl={data.consolidatedBrl ?? null}
@@ -541,38 +551,9 @@ export default function App() {
                         />
                         <MarginGaugeChart
                           marginPct={activeMarginPct}
-                          targetPct={88}
-                          label="Margem Líquida vs. Meta CFO (88%)"
+                          label="Margem Líquida Observada"
                           theme={theme}
                         />
-                      </section>
-                      <CountryMatrixTable
-                        rows={data.byCountry}
-                        activeCountry={country}
-                        onSelectCountry={setCountry}
-                      />
-                    </>
-                  )}
-
-                  {activeModel === 'insurance-underwriting-funnel' && (
-                    <>
-                      <section className="charts-grid" aria-label="Gráficos atuariais e de subscrição de seguros">
-                        <InsuranceFunnelChart
-                          rows={data.byCountry}
-                          consolidatedBrl={data.consolidatedBrl ?? null}
-                          mixedCurrencies={Boolean(data.mixedCurrencies)}
-                          summary={data.summary}
-                          theme={theme}
-                        />
-                        <InsuranceRadarChart rows={data.byCountry} theme={theme} />
-                        <div className="chart-span-2">
-                          <MarginGaugeChart
-                            marginPct={activeMarginPct}
-                            targetPct={88}
-                            label="Índice de Eficiência Líquida da Carteira Segurada"
-                            theme={theme}
-                          />
-                        </div>
                       </section>
                       <CountryMatrixTable
                         rows={data.byCountry}
@@ -619,7 +600,7 @@ export default function App() {
                           periodLabel={data.periodLabel}
                           theme={theme}
                         />
-                        <InsuranceRadarChart rows={data.byCountry} theme={theme} />
+                        <PortfolioRadarChart rows={data.byCountry} theme={theme} />
                       </section>
                       <ExecutiveCharts
                         rows={data.byCountry}

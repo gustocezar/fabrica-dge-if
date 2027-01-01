@@ -26,12 +26,26 @@ from typing import Any
 
 import yaml
 
-PROTECTED_PREFIXES = ("src/", "resources/", "apps/", "ontology/", "scripts/", ".github/", "bi/")
+PROTECTED_PREFIXES = (
+    "src/",
+    "resources/",
+    "apps/",
+    "ontology/",
+    "scripts/",
+    ".github/",
+    "bi/",
+    "tests/",
+    "delivery-graph/",
+    ".intentwise/",
+)
+GOVERNANCE_META_PREFIXES = ("delivery-graph/", ".intentwise/")
 PROTECTED_EXACT = {"databricks.yml", "azure-pipelines.yml"}
 WAIVER_FILE_RE = re.compile(r"FLOW-WAIVER-FILE:\s*([^\s]+)", re.IGNORECASE)
 DEMAND_RE = re.compile(r"\b(DEM-\d+)\b")
 TASK_RE = re.compile(r"\b(T-\d{8}-[A-Za-z0-9_-]+)\b")
 SIG_FORMAT_RE = re.compile(r"^hmac-sha256-v[23]:([0-9a-f]{8}):([0-9a-f]{64})$")
+ASSERT_LINE_RE = re.compile(r"^[+-]\s*assert\b")
+WEAK_ASSERT_ADD_RE = re.compile(r"^\+\s*(?:assert\s+True\b|@pytest\.mark\.skip\b|pytest\.skip\s*\()")
 
 
 def _is_protected(path: str) -> bool:
@@ -91,6 +105,60 @@ def _git_commits_in_range(repo_root: Path, base_ref: str, head_ref: str) -> list
     if proc.returncode != 0:
         raise RuntimeError(f"git rev-parse falhou para {head_ref}: {proc.stderr.strip()}")
     return [proc.stdout.strip()]
+
+
+def _detect_weakened_test_assertions(repo_root: Path, sha: str, changed_files: list[str]) -> list[dict[str, Any]]:
+    """Detecta remoção ou enfraquecimento de asserções (`assert True`, `pytest.skip`, remoção de `assert`) em `tests/`."""
+    test_files = [f for f in changed_files if f.startswith("tests/") and f.endswith(".py")]
+    if not test_files:
+        return []
+    proc = subprocess.run(
+        ["git", "-C", str(repo_root), "show", "--format=", "--unified=0", sha, "--", *test_files],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return []
+
+    findings: list[dict[str, Any]] = []
+    cur_file = ""
+    removed_asserts = 0
+    added_asserts = 0
+    weak_lines: list[str] = []
+
+    def _flush() -> None:
+        if not cur_file:
+            return
+        if weak_lines or removed_asserts > added_asserts:
+            findings.append(
+                {
+                    "file": cur_file,
+                    "removed_asserts": removed_asserts,
+                    "added_asserts": added_asserts,
+                    "weak_lines": list(weak_lines),
+                }
+            )
+
+    for line in proc.stdout.splitlines():
+        if line.startswith("+++ b/"):
+            _flush()
+            cur_file = line[6:].strip()
+            removed_asserts = 0
+            added_asserts = 0
+            weak_lines = []
+            continue
+        if line.startswith("--- ") or line.startswith("+++ ") or line.startswith("@@"):
+            continue
+        if WEAK_ASSERT_ADD_RE.match(line):
+            weak_lines.append(line[1:].strip())
+        if ASSERT_LINE_RE.match(line):
+            if line.startswith("-"):
+                removed_asserts += 1
+            elif line.startswith("+"):
+                added_asserts += 1
+    _flush()
+    return findings
 
 
 def _git_commit_details(repo_root: Path, sha: str) -> tuple[list[str], str]:
@@ -262,6 +330,11 @@ def _check_dge_governance(
         if dem_id:
             nodes_text_by_dem[dem_id] = nodes_text_by_dem.get(dem_id, "") + " " + json.dumps(node, ensure_ascii=False)
 
+    only_governance_meta = bool(protected_changed) and all(
+        pf.startswith(GOVERNANCE_META_PREFIXES) for pf in protected_changed
+    )
+    non_meta_protected = [pf for pf in protected_changed if not pf.startswith(GOVERNANCE_META_PREFIXES)]
+
     valid_demands: list[str] = []
     rejection_reasons: list[str] = []
     for dem_id in sorted(candidates):
@@ -277,13 +350,17 @@ def _check_dge_governance(
             continue
         dem_contracts = contracts_by_dem.get(dem_id) or []
         if not dem_contracts:
+            # Permite apenas o commit pré-código que registra a demanda aberta + contrato DRAFT antes da aprovação
+            if only_governance_meta:
+                valid_demands.append(dem_id)
+                continue
             rejection_reasons.append(f"{dem_id}: sem contrato APPROVED/VERIFIED em .intentwise/{{ready,completed}}/")
             continue
 
         # Verificar cobertura de arquivos/escopo no contrato ou nós da demanda
         corpus = "\n".join(dem_contracts) + "\n" + json.dumps(dem, ensure_ascii=False) + "\n" + nodes_text_by_dem.get(dem_id, "")
         uncovered = []
-        for pf in protected_changed:
+        for pf in non_meta_protected:
             base = Path(pf).name
             top_dir = pf.split("/", 1)[0]
             parent_dir = str(Path(pf).parent)
@@ -516,14 +593,16 @@ def evaluate_commit_range(
         if res.get("waived"):
             waived_any = True
         if not res["ok"]:
-            failures.append(
-                {
-                    "commit": sha[:12],
-                    "subject": (msg.splitlines()[0] if msg.strip() else ""),
-                    "protected_files_changed": res.get("protected_files_changed") or [],
-                    "reason": res.get("reason"),
-                }
-            )
+            weak = _detect_weakened_test_assertions(repo_root, sha, files)
+            entry: dict[str, Any] = {
+                "commit": sha[:12],
+                "subject": (msg.splitlines()[0] if msg.strip() else ""),
+                "protected_files_changed": res.get("protected_files_changed") or [],
+                "reason": res.get("reason"),
+            }
+            if weak:
+                entry["weakened_assertions"] = weak
+            failures.append(entry)
 
     if failures:
         return {

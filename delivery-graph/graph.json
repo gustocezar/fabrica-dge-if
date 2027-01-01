@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2027-01-01T00:06:22.946Z",
-    "rev": 221
+    "updated_at": "2027-01-01T15:43:07.654Z",
+    "rev": 256
   },
   "demands": [
     {
@@ -196,6 +196,24 @@
       "title": "Fix Databricks CLI stdin (--json @-) e Renovacao Ao Vivo da Prova Genie 2027",
       "source": "docs/raw_notes/DEM-020-databricks-cli-stdin-and-genie-proof-2027.md",
       "outcome": "Executores SQL compativeis com Databricks CLI v1.x (--json @-) e prova Genie renovada ao vivo no dbx-workshop com validade ate 2027-01-08",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-021",
+      "title": "Rodada 6 (Parte A) — Correção de Resultados Errados Apresentados como Certos (A1–A6)",
+      "source": "docs/raw_notes/DEM-021-rodada-6-parte-a-precisao-dados-bi.md",
+      "summary": "Correções cirúrgicas A1–A6 da auditoria Rodada 6 em branch local, com TDD e execução Spark real",
+      "outcome": "Eliminar os 6 defeitos da Parte A (A1 DAX translator validado em Spark local, A2 SQL executor chunks/polling, A3 Power Query M filtros/List.Dates, A4 telas Data Show sem dados/metas inventados, A5 prévia HTML honesta e ok:false em pbix inválido, A6 gate DQ reprovando FX truncado dentro de 730d), sem criar recursos novos e parando para aprovação antes do código.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-022",
+      "title": "Rodada 6 (Parte B) — Processo, Governança, Evidências e Documentação (B1–B5)",
+      "source": "docs/raw_notes/DEM-022-rodada-6-parte-b-processo-e-docs.md",
+      "summary": "Correções B1–B5 de processo, governança e docs na branch local sem push/tag/accept",
+      "outcome": "Corrigir os 5 itens da Parte B (B1 autoaceite autorizado + integridade de commit + CI, B2 status semanal/Genie validated_at/decks coerentes, B3 proteção de tests/delivery-graph/.intentwise no flow gate, B4 hardening de validate-dge-evidences.py contra falsos pytest, B5 tabela antigo->novo e aviso de re-clone pós-reescrita).",
       "constraints": [],
       "non_goals": []
     }
@@ -1146,6 +1164,178 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py tests/test_item3_genie_parity_gate.py tests/test_privacy_sanitization.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-063",
+      "demand_id": "DEM-021",
+      "statement": "A1: Tradutor DAX não pode marcar SQL errado ou inválido como translated (||/&&, divisão entre tabelas, 1:N, filtro na coluna de agrupamento, COUNTROWS(FILTER), DATE(y,m,d), colunas no WHERE, crases, TREATAS).",
+      "priority": "must",
+      "acceptance": [
+        "Todos os casos da tabela A1 testados; os que permanecerem translated rodam em Spark local e batem com valor calculado à mão."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a1_dax_translator_correctness.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-064",
+      "demand_id": "DEM-021",
+      "statement": "A2: Executor SQL deve ler todos os chunks via next_chunk_index, reprovar quando rows_returned != total_row_count e fazer polling em RUNNING/PENDING até concluir ou cancelar por timeout.",
+      "priority": "must",
+      "acceptance": [
+        "Testes cobrem múltiplos chunks",
+        "divergência de total_row_count",
+        "polling até SUCCEEDED e cancelamento por timeout."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a2_dbx_sql_executor_chunks_and_poll.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-065",
+      "demand_id": "DEM-021",
+      "statement": "A3: Calendário Power Query M deve acumular múltiplos Table.SelectRows, usar sempre a contagem de List.Dates e marcar passos não reconhecidos como pending.",
+      "priority": "must",
+      "acceptance": [
+        "Testes validam 2 filtros acumulados",
+        "List.Dates(Inicio",
+        "10",
+        "...) sem extrapolar para 2030 e passo desconhecido como pending."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a3_powerquery_m_calendar_filters.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-066",
+      "demand_id": "DEM-021",
+      "statement": "A4: Telas Data Show não podem rotular pedidos de varejo como seguros reais, inventar alturas mínimas/defaults (Math.max 12/8, 0.88, 0% sem dado), duplicar Margem=Retenção ou usar meta 88% fixa sem origem.",
+      "priority": "must",
+      "acceptance": [
+        "Visão de seguros tratada conforme decisão do usuário; sem alturas/defaults inventados; sem métrica duplicada; meta removida ou parametrizada com responsável."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a4_honest_insurance_and_targets.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-067",
+      "demand_id": "DEM-021",
+      "statement": "A5: Prévia HTML deve ligar eventos reais nos controles (ou removê-los), omitir Total Geral 0,00 sem dado e orquestrador deve retornar ok:false quando 0 medidas ou referência inválida.",
+      "priority": "must",
+      "acceptance": [
+        "Testes confirmam controles funcionais/removidos",
+        "ausência de Total Geral 0",
+        "00 vazio e exit != 0 com ok:false para .pbix sem modelo legível."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a5_preview_controls_and_pbix_ok.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-068",
+      "demand_id": "DEM-021",
+      "statement": "A6: Gate DQ deve aceitar exceção pre_fx_history apenas para pedidos > 730 dias, reprovar FX truncado dentro de 730 dias e exibir a contagem no status semanal e no app.",
+      "priority": "must",
+      "acceptance": [
+        "Teste em Spark local reprova pedido USD de 2 dias sem FX quando tabela FX só tem hoje; status semanal e app exibem contagem separada."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a6_dq_fx_730d_truncation.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-069",
+      "demand_id": "DEM-022",
+      "statement": "B1: Modelo honesto de autoaceite autorizado (mantenedor único), validação de commit existente no aceite e execução no CI.",
+      "priority": "must",
+      "acceptance": [
+        "Aceite citando commit inexistente ou anterior ao selo reprova; CI executa check-edd-release-readiness.py."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b1_edd_acceptance_integrity_and_ci.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-070",
+      "demand_id": "DEM-022",
+      "statement": "B2: Tarefas aceitas contam como done no status semanal, prova Genie lê validated_at e decks 02/04/05 + apresentacoes/ ficam coerentes.",
+      "priority": "must",
+      "acceptance": [
+        "Status semanal regenerado sem contradições; decks e apresentacoes/ sincronizados."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b2_docs_decks_weekly_consistency.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-071",
+      "demand_id": "DEM-022",
+      "statement": "B3: Flow gate protege tests/, delivery-graph/ e .intentwise/ e bloqueia afrouxamento de asserções sem demanda.",
+      "priority": "must",
+      "acceptance": [
+        "Trocar assert por assert True em tests/ sem demanda reprova no validate-factory-flow-gate.py."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b3_flow_gate_protects_tests_and_governance.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-072",
+      "demand_id": "DEM-022",
+      "statement": "B4: Validador de evidências DGE exige executável exato, bloqueia --collect-only/--version/-k/--deselect/ls pytest e exige >=1 teste aprovado.",
+      "priority": "must",
+      "acceptance": [
+        "Todos os 5 comandos enganosos listados no B4 reprovam no validate-dge-evidences.py."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b4_evidence_validator_blocks_fake_pytest.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-073",
+      "demand_id": "DEM-022",
+      "statement": "B5: Tabela de mapeamento pós-reescrita 31/12, atualização de citações quebradas e aviso de re-clone em docs.",
+      "priority": "must",
+      "acceptance": [
+        "Todas as citações atuais existem em git cat-file -e e aviso de re-clone está documentado."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b5_commit_refs_and_rewrite_notice.py"
         ]
       }
     }
@@ -2435,6 +2625,237 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py tests/test_item3_genie_strict_proof.py tests/test_privacy_sanitization.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-020/evidence/NODE-059/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-060",
+      "title": "R6-A1: Corrigir tradutor DAX sem falsos translated com validação PySpark",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-063"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a1_dax_translator_correctness.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-021/evidence/NODE-060/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-061",
+      "title": "R6-A2: Paginação completa de chunks e polling no executor SQL",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-064"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a2_dbx_sql_executor_chunks_and_poll.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-021/evidence/NODE-061/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-062",
+      "title": "R6-A3: Acumular filtros e respeitar contagem List.Dates no Power Query M",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-065"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a3_powerquery_m_calendar_filters.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-021/evidence/NODE-062/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-063",
+      "title": "R6-A4: Remover alturas/metas inventadas e rótulos de seguros sobre pedidos no Data Show",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-066"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a4_honest_insurance_and_targets.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-021/evidence/NODE-063/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-064",
+      "title": "R6-A5: Ligar/remover controles da prévia HTML e reprovar pbix vazio no orquestrador",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-067"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a5_preview_controls_and_pbix_ok.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-021/evidence/NODE-064/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-065",
+      "title": "R6-A6: Reprovar FX truncado dentro de 730d no gate DQ e expor contagem no status e app",
+      "type": "implementation",
+      "track": "TRK-data-quality-gate",
+      "requirement_ids": [
+        "REQ-068"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a6_dq_fx_730d_truncation.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-021/evidence/NODE-065/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-066",
+      "title": "R6-B1: Modelo honesto de aceite, validação de commit e CI",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-069"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b1_edd_acceptance_integrity_and_ci.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-066/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-067",
+      "title": "R6-B2: Status semanal, transição done, Genie validated_at e decks sincronizados",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-070"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b2_docs_decks_weekly_consistency.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-067/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-068",
+      "title": "R6-B3: Proteger tests/, delivery-graph/ e .intentwise/ no Flow Gate",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-071"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b3_flow_gate_protects_tests_and_governance.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-068/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-069",
+      "title": "R6-B4: Bloquear falsos pytest no validador de evidências DGE",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-072"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b4_evidence_validator_blocks_fake_pytest.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-069/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-070",
+      "title": "R6-B5: Corrigir referências quebradas de commits e documentar reescrita",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-073"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b5_commit_refs_and_rewrite_notice.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-070/"
       },
       "sync": {
         "linear_issue_id": null,

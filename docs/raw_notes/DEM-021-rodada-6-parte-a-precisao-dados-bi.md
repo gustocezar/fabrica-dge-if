@@ -1,0 +1,13 @@
+# DEM-021 — Rodada 6 (Parte A): Precisão de Resultados em Power BI, Tradutor DAX, Executor SQL, Telas e DQ FX
+
+Data: 2027-01-01
+Origem: `CONSERTOS-GEMINI-RODADA-6.md` (auditoria independente sobre `06c5f27` DGE-IF e `7febb31` EDD, tag `v5.5.1`).
+Escopo estrito: **somente Parte A (A1–A6)**, sem criar recursos novos, trabalhando em branch local sem push/merge/tag/deploy/aceite automático.
+
+## Itens da Parte A
+- **A1 (crítico) — `dax_translator.py`:** corrigir falsos `translated` em `||`/`&&`, agregação entre tabelas diferentes (evitar duplicação por JOIN), coluna do lado "um" agrupada pelo lado "muitos", filtro na mesma coluna do agrupamento, `COUNTROWS` sobre tabela virtual/expressão inexistente, `DATE(Y,M,D)` para Databricks SQL, comparações coluna-coluna/`VAR MAX(...)`, nomes com espaço sem crase e revisão de `TREATAS` quanto a filtros do visual. Aceite com execução em PySpark local comparando contra valores calculados à mão.
+- **A2 (crítico) — `dbx_sql_executor.py`:** buscar todos os chunks via `next_chunk_index`, reprovar quando `rows_returned != total_row_count` e acompanhar consultas `RUNNING`/`PENDING` via polling de `statement_id` até conclusão ou cancelamento por timeout.
+- **A3 (alto) — `powerquery_m.py`:** acumular múltiplos `Table.SelectRows`, respeitar sempre a contagem exata de `List.Dates` e marcar passos não reconhecidos como `pending`.
+- **A4 (alto) — `FinanceInsuranceCharts.tsx` / `dataShowCatalog.ts` / `App.tsx`:** eliminar rotulagem enganosa de pedidos de varejo como "Prêmio Bruto Subscrito" / "Radar Atuarial" (conforme escolha do usuário: retirar a visão de seguros até haver fonte real ou marcá-la explicitamente como demonstração ilustrativa), remover alturas mínimas/padrões inventados (`Math.max(12,...)`, `Math.max(8,...)`, fallback `0.88`, gauge `0%` quando sem dado → exibir `"sem dado"`), remover duplicidade Margem/Retenção no radar e retirar/parametrizar a meta fixa de `88%` com origem/responsável.
+- **A5 (médio) — `interactive_filters.py`, `matrix_pagination.py`, `pbi-migration-orchestrator.py`:** ligar eventos reais nos controles da prévia HTML (ou removê-los se estáticos) sem opções `ALL`/datas fixas falsas, suprimir `Total Geral 0,00` quando não há dados e retornar `ok: false` (exit != 0) quando nenhuma medida for lida ou houver referência inválida.
+- **A6 (alto) — `dq_runner.py`, `generate-weekly-status.py`, `apps/orders_bi_app`:** só conceder exceção `pre_fx_history` para pedidos anteriores à janela obrigatória de 730 dias (`reference_date - 730d`), reprovando falta de cotação dentro dos 730 dias (câmbio truncado), e exibir a contagem separada no relatório semanal e no app.

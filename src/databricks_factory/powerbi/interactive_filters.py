@@ -124,7 +124,7 @@ def filter_dataset_rows(rows: list[dict[str, Any]], state: InteractiveFilterStat
 
 
 def render_interactive_filter_bar_html(state: InteractiveFilterState) -> str:
-    """Render an HTML+JS filter bar supporting simultaneous slicers and editable date inputs."""
+    """Render an HTML+JS filter bar supporting simultaneous slicers and editable date inputs with wired event listeners."""
     controls: list[str] = []
     if state.date_filter is not None:
         s_val = state.date_filter.current_start.isoformat() if state.date_filter.current_start else ""
@@ -139,6 +139,8 @@ def render_interactive_filter_bar_html(state: InteractiveFilterState) -> str:
         )
 
     for slicer in state.slicers:
+        if not slicer.options:
+            continue
         opts = "".join(
             f'<option value="{html.escape(opt)}">{html.escape(opt)}</option>' for opt in slicer.options
         )
@@ -146,10 +148,11 @@ def render_interactive_filter_bar_html(state: InteractiveFilterState) -> str:
         controls.append(
             f'<label class="pbi-slicer" data-slicer-id="{html.escape(slicer.slicer_id)}">'
             f"{html.escape(slicer.label)}"
-            f'<select data-field="{html.escape(slicer.field)}"{multi}>{opts}</select>'
+            f'<select data-slicer-id="{html.escape(slicer.slicer_id)}" data-field="{html.escape(slicer.field)}"{multi}>{opts}</select>'
             "</label>"
         )
 
+    has_controls = bool(controls)
     init_json = json.dumps(
         {
             "initialDateStart": (
@@ -162,20 +165,89 @@ def render_interactive_filter_bar_html(state: InteractiveFilterState) -> str:
                 if state.date_filter and state.date_filter.initial_end
                 else None
             ),
+            "dateField": state.date_filter.field if state.date_filter else None,
         },
         ensure_ascii=False,
     )
+    if not has_controls:
+        return (
+            '<section class="pbi-filter-bar pbi-filter-bar-empty" data-mode="combinable-multi-slicer">\n'
+            '<p class="pbi-filter-empty-note">Sem dados consultados para popular filtros interativos.</p>\n'
+            "<script>\n"
+            f"const PBI_FILTER_DEFAULTS = {init_json};\n"
+            "const selectedSlicers = {};\n"
+            "</script>\n"
+            "</section>"
+        )
+
     return (
         '<section class="pbi-filter-bar" data-mode="combinable-multi-slicer">\n'
         + "\n".join(controls)
         + '\n<button type="button" id="pbi-reset-filters">Restaurar filtros iniciais</button>\n'
+        + '<span id="pbi-filter-status" aria-live="polite"></span>\n'
         + "<script>\n"
-        + f"const PBI_FILTER_DEFAULTS = {init_json};\n"
-        + "const selectedSlicers = {};\n"
-        + "function updateSlicer(slicerId, values) {\n"
-        + "  if (!values || values.length === 0) { delete selectedSlicers[slicerId]; }\n"
-        + "  else { selectedSlicers[slicerId] = values; }\n"
-        + "}\n"
+        + "(function() {\n"
+        + f"  const PBI_FILTER_DEFAULTS = {init_json};\n"
+        + "  const selectedSlicers = {};\n"
+        + "  function updateSlicer(slicerId, values) {\n"
+        + "    if (!values || values.length === 0) { delete selectedSlicers[slicerId]; }\n"
+        + "    else { selectedSlicers[slicerId] = values; }\n"
+        + "  }\n"
+        + "  function syncFilterState() {\n"
+        + "    const startEl = document.getElementById('pbi-date-start');\n"
+        + "    const endEl = document.getElementById('pbi-date-end');\n"
+        + "    const statusEl = document.getElementById('pbi-filter-status');\n"
+        + "    const dateStart = startEl ? startEl.value : null;\n"
+        + "    const dateEnd = endEl ? endEl.value : null;\n"
+        + "    const activeCount = Object.keys(selectedSlicers).length;\n"
+        + "    if (statusEl) {\n"
+        + "      statusEl.textContent = activeCount > 0 ? `${activeCount} filtro(s) ativo(s)` : 'Filtros padrão ativos';\n"
+        + "    }\n"
+        + "    document.querySelectorAll('tr[data-row-fields]').forEach((tr) => {\n"
+        + "      try {\n"
+        + "        const row = JSON.parse(tr.getAttribute('data-row-fields') || '{}');\n"
+        + "        let visible = true;\n"
+        + "        for (const [sid, vals] of Object.entries(selectedSlicers)) {\n"
+        + "          const sel = document.querySelector(`select[data-slicer-id=\"${sid}\"]`);\n"
+        + "          const fld = sel ? sel.getAttribute('data-field') : sid;\n"
+        + "          if (vals.length > 0 && !vals.includes(String(row[fld] ?? ''))) { visible = false; break; }\n"
+        + "        }\n"
+        + "        if (visible && PBI_FILTER_DEFAULTS.dateField && row[PBI_FILTER_DEFAULTS.dateField]) {\n"
+        + "          const d = String(row[PBI_FILTER_DEFAULTS.dateField]).slice(0, 10);\n"
+        + "          if (dateStart && d < dateStart) visible = false;\n"
+        + "          if (dateEnd && d > dateEnd) visible = false;\n"
+        + "        }\n"
+        + "        tr.style.display = visible ? '' : 'none';\n"
+        + "      } catch (_err) {}\n"
+        + "    });\n"
+        + "    document.dispatchEvent(new CustomEvent('pbi:filters-changed', { detail: { selectedSlicers: { ...selectedSlicers }, dateStart, dateEnd } }));\n"
+        + "  }\n"
+        + "  document.querySelectorAll('.pbi-slicer select').forEach((sel) => {\n"
+        + "    sel.addEventListener('change', () => {\n"
+        + "      const sid = sel.getAttribute('data-slicer-id') || sel.getAttribute('data-field') || '';\n"
+        + "      const vals = Array.from(sel.selectedOptions).map((o) => o.value).filter(Boolean);\n"
+        + "      updateSlicer(sid, vals);\n"
+        + "      syncFilterState();\n"
+        + "    });\n"
+        + "  });\n"
+        + "  const startEl = document.getElementById('pbi-date-start');\n"
+        + "  const endEl = document.getElementById('pbi-date-end');\n"
+        + "  if (startEl) startEl.addEventListener('change', syncFilterState);\n"
+        + "  if (endEl) endEl.addEventListener('change', syncFilterState);\n"
+        + "  const resetBtn = document.getElementById('pbi-reset-filters');\n"
+        + "  if (resetBtn) {\n"
+        + "    resetBtn.addEventListener('click', () => {\n"
+        + "      Object.keys(selectedSlicers).forEach((k) => delete selectedSlicers[k]);\n"
+        + "      document.querySelectorAll('.pbi-slicer select').forEach((sel) => {\n"
+        + "        Array.from(sel.options).forEach((o) => { o.selected = false; });\n"
+        + "      });\n"
+        + "      if (startEl) startEl.value = PBI_FILTER_DEFAULTS.initialDateStart || '';\n"
+        + "      if (endEl) endEl.value = PBI_FILTER_DEFAULTS.initialDateEnd || '';\n"
+        + "      syncFilterState();\n"
+        + "    });\n"
+        + "  }\n"
+        + "  window.PBI_FILTER_STATE = { selectedSlicers, updateSlicer, syncFilterState };\n"
+        + "})();\n"
         + "</script>\n"
         + "</section>"
     )

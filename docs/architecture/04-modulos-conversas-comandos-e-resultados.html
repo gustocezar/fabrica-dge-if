@@ -271,7 +271,7 @@
         <tr>
           <td><strong>Task-Spec EDD (Validar &amp; Rodar)</strong></td>
           <td><div class="cmd-box">./bin/taskspec validate tasks/T-20261227-r4-b4-weekly-status.md &amp;&amp; ./bin/taskspec run tasks/T-20261227-r4-b4-weekly-status.md<button class="copy-btn" onclick="copyCmd(this)">Copiar</button></div></td>
-          <td><span class="badge ok">exit 0</span> <code>OK(Tier 1)</code> (local) / <code>OK</code> (CI), todos <code>eval_1..3</code> + <code>Exit Check: pass</code>; <code>accepted: false</code> p/ revisor.</td>
+          <td><span class="badge ok">exit 0</span> <code>OK(Tier 1)</code> (local) / <code>OK</code> (CI), todos <code>eval_1..3</code> + <code>Exit Check: pass</code>; <code>autoaceite autorizado</code> pelo proprietário após revisão (agente nunca aceita).</td>
           <td><span class="badge err">exit 1</span> Corpo adulterado (HMAC mismatch) ou qualquer eval falhando.</td>
         </tr>
         <tr>
@@ -471,14 +471,14 @@
           <td>Validados apenas estaticamente via <code>resolve-target-config.py</code> e <code>databricks bundle validate --strict</code> no CI; sem deploy ou execução ao vivo fora de <code>dev</code>.</td>
         </tr>
         <tr>
-          <td><strong>EDD: 9 Passes Converge &amp; Aceite Independente</strong></td>
+          <td><strong>EDD: 9 Passes Converge &amp; Autoaceite Autorizado</strong></td>
           <td><span class="badge warn">CAPACIDADE / PENDENTE</span></td>
-          <td>Executado: 11 Task-Specs pré-código HMAC, Hidden Holdouts e Flow Gate CI (todas com <code>accepted: false</code> para revisor externo). <strong>Capacidade disponível ainda não executada ponta a ponta:</strong> 9 Passes <code>cvg/</code> e <code>THE BARRIER</code>.</td>
+          <td>Executado: Task-Specs pré-código HMAC (Tier 1), Hidden Holdouts, Flow Gate CI e integridade de <strong>autoaceite autorizado (mantenedor único)</strong> no CI (agente implementador nunca executa <code>taskspec accept</code>; novas entregas da Rodada 6 aguardam revisão do proprietário). <strong>Capacidade disponível ainda não executada ponta a ponta:</strong> 9 Passes <code>cvg/</code> e <code>THE BARRIER</code>.</td>
         </tr>
         <tr>
           <td><strong>Renovação da Prova da Genie</strong></td>
-          <td><span class="badge warn">VENCE 02/01/2027</span></td>
-          <td><code>docs/GENIE-PARITY-PROOF.json</code> mantido intocado pela Regra 5 (<code>diff = 0</code>); executar <code>scripts/genie-parity-validator.py --live</code> antes de <code>02/01/2027 10h11 BRT</code>.</td>
+          <td><span class="badge ok">VÁLIDA ATÉ ~07/01/2027</span></td>
+          <td><code>docs/GENIE-PARITY-PROOF.json</code> renovado ao vivo em <code>2027-01-01T00:04:54Z</code> (válido até ~<code>07/01/2027 21h04 BRT</code>; renovação futura requer autorização do usuário).</td>
         </tr>
       </tbody>
     </table>
@@ -503,7 +503,7 @@
         gain: 'Menos retrabalho, rastreabilidade ponta a ponta e proteção contra provas vazias ou alterações fora de escopo.',
         files: ['.intentwise/', 'delivery-graph/graph.json', 'tasks/T-*.md', 'scripts/validate-factory-flow-gate.py', 'scripts/validate-dge-evidences.py', 'scripts/check-edd-release-readiness.py'],
         inText: 'Delta brief do Módulo 1, commits Git individuais (base..HEAD), contratos/Task-Specs e evidências gravadas.',
-        outText: 'Veredito bloqueante por commit (FLOW-WAIVER-FILE estruturado), Tier 1 HMAC no CI EDD, reexecução dinâmica de evidências DGE e pacote de aceite independente.',
+        outText: 'Veredito bloqueante por commit (FLOW-WAIVER-FILE estruturado), Tier 1 HMAC no CI EDD, reexecução dinâmica de evidências DGE e pacote de autoaceite autorizado.',
         talksTo: 'Controla mudanças nos Módulos 3, 4, 5, 6 e 7 (src/, resources/, apps/, ontology/, scripts/, .github/, bi/, databricks.yml).'
       },
       m3: {

@@ -3,7 +3,6 @@ import type { CountryMetricRow } from '../ExecutiveCharts';
 export type DataShowModelId =
   | 'c-level-boardroom'
   | 'finance-pl-waterfall'
-  | 'insurance-underwriting-funnel'
   | 'operational-command-center'
   | 'agentic-financial-copilot'
   | 'audit-lineage-inspector';
@@ -11,7 +10,6 @@ export type DataShowModelId =
 export type DataShowCategory =
   | 'Executivo'
   | 'Finanças / P&L'
-  | 'Seguros & Atuarial'
   | 'Operacional'
   | 'Agêntico / IA'
   | 'Auditoria & Risco';
@@ -100,7 +98,7 @@ export const DATA_SHOW_MODELS: DataShowModel[] = [
     id: 'finance-pl-waterfall',
     name: 'Ponte Financeira P&L & Margem',
     tagline:
-      'CFO & Controladoria: Waterfall animado Bruta → Descontos → Líquida + Gauge de Margem vs. Meta 88%.',
+      'CFO & Controladoria: Waterfall animado Bruta → Descontos → Líquida + Gauge de Margem Observada.',
     category: 'Finanças / P&L',
     complexity: 'Intermediário',
     badge: 'Data Show • CFO / P&L',
@@ -108,23 +106,8 @@ export const DATA_SHOW_MODELS: DataShowModel[] = [
     engine: 'Apache ECharts + TanStack Table',
     accent: '#34d399',
     gradient: 'linear-gradient(135deg, rgba(52, 211, 153, 0.24), rgba(16, 185, 129, 0.12))',
-    visuals: ['Waterfall P&L Animado', 'Gauge Margem vs. Meta', 'Ledger CSV'],
+    visuals: ['Waterfall P&L Animado', 'Gauge Margem Observada', 'Ledger CSV'],
     previewKind: 'waterfall',
-  },
-  {
-    id: 'insurance-underwriting-funnel',
-    name: 'Seguros: Subscrição, Funil & Risco',
-    tagline:
-      'Seguros & Atuarial: Funil de retenção de prêmio, Radar multidimensional da carteira e eficiência.',
-    category: 'Seguros & Atuarial',
-    complexity: 'Avançado',
-    badge: 'Data Show • Seguros',
-    audience: 'Subscrição, Atuarial & Risco',
-    engine: 'Apache ECharts + Framer Motion',
-    accent: '#a78bfa',
-    gradient: 'linear-gradient(135deg, rgba(167, 139, 250, 0.26), rgba(124, 58, 237, 0.14))',
-    visuals: ['Funil Subscrição', 'Radar Carteira 4D', 'Gauge Eficiência'],
-    previewKind: 'funnel',
   },
   {
     id: 'operational-command-center',
@@ -174,8 +157,7 @@ export const DATA_SHOW_MODELS: DataShowModel[] = [
 ];
 
 export const AGENTIC_QUICK_PROMPTS: string[] = [
-  'Ponte P&L de descontos e margem vs. meta',
-  'Funil de subscrição e radar de risco da carteira',
+  'Ponte P&L de descontos e margem observada',
   'Outliers operacionais de ticket médio e volume',
   'Auditar linhagem DAX e SQL governado',
   'Resumo executivo C-Level simples para diretoria',
@@ -206,24 +188,7 @@ export function resolveAgenticDataShow(prompt: string): AgenticRoutingResult {
         'margem vs meta',
       ],
       rationale:
-        'Ativado Ponte Financeira P&L & Margem: decompõe Receita Bruta → Descontos → Líquida com Gauge vs. Meta 88%.',
-    },
-    {
-      modelId: 'insurance-underwriting-funnel',
-      keywords: [
-        'seguro',
-        'subscric',
-        'atuarial',
-        'sinistr',
-        'funil',
-        'apolice',
-        'proposta',
-        'radar',
-        'risco',
-        'carteira',
-      ],
-      rationale:
-        'Ativado Seguros: Subscrição, Funil & Risco: exibe funil de retenção de prêmio e radar 4D de saúde da carteira.',
+        'Ativado Ponte Financeira P&L & Margem: decompõe Receita Bruta → Descontos → Líquida com Gauge de margem observada.',
     },
     {
       modelId: 'operational-command-center',
@@ -307,15 +272,12 @@ export function computeFinancialInsights(data: MetricInsightInput): AgenticInsig
 
   if (bestMargin) {
     const pct = bestMargin.marginPct * 100;
-    const aboveTarget = pct >= 88;
     insights.push({
       id: 'margin-leader',
       label: 'Eficiência Líquida',
-      headline: `${bestMargin.country} lidera margem em ${pct.toFixed(1)}%`,
-      detail: aboveTarget
-        ? `Acima da meta institucional de 88,0% (+${(pct - 88).toFixed(1)} p.p.) no recorte ${data.periodLabel}.`
-        : `${(88 - pct).toFixed(1)} p.p. abaixo da meta institucional de 88,0% no recorte ${data.periodLabel}.`,
-      tone: aboveTarget ? 'positive' : 'warning',
+      headline: `${bestMargin.country} lidera margem líquida em ${pct.toFixed(1)}%`,
+      detail: `Maior margem líquida observada entre os países analisados no recorte ${data.periodLabel}.`,
+      tone: 'info',
     });
   }
 
@@ -348,11 +310,11 @@ export function computeFinancialInsights(data: MetricInsightInput): AgenticInsig
     const share = (topOrders.orders / totalOrders) * 100;
     insights.push({
       id: 'volume-concentration',
-      label: 'Concentração de Carteira',
+      label: 'Concentração de Pedidos',
       headline: `${topOrders.country} responde por ${share.toFixed(1)}% dos pedidos`,
       detail: `${Math.round(topOrders.orders).toLocaleString('pt-BR')} de ${Math.round(
         totalOrders
-      ).toLocaleString('pt-BR')} emissões concluídas • Ticket médio ${fmtMoney(
+      ).toLocaleString('pt-BR')} pedidos concluídos • Ticket médio ${fmtMoney(
         topOrders.avgTicket,
         topOrders.currency
       )}.`,

@@ -35,7 +35,6 @@ type DataShowGalleryProps = {
 const QUICK_SHORT_LABEL: Record<DataShowModelId, string> = {
   'c-level-boardroom': 'Executivo',
   'finance-pl-waterfall': 'P&L & Margem',
-  'insurance-underwriting-funnel': 'Seguros & Risco',
   'operational-command-center': 'Operacional',
   'agentic-financial-copilot': 'Agêntico IA',
   'audit-lineage-inspector': 'Auditoria & SQL',
@@ -45,7 +44,6 @@ const CATEGORIES: Array<'Todos' | DataShowCategory> = [
   'Todos',
   'Executivo',
   'Finanças / P&L',
-  'Seguros & Atuarial',
   'Operacional',
   'Agêntico / IA',
   'Auditoria & Risco',
@@ -190,12 +188,12 @@ export function DataShowGallery({
   };
 
   return (
-    <section className="panel datashow-shell" aria-label="Data Show — Vitrine de Modelos Financeiros e de Seguros">
+    <section className="panel datashow-shell" aria-label="Data Show — Vitrine de Modelos Financeiros e Operacionais">
       <div className="ds-header">
         <div className="ds-title-block">
           <div className="ds-kicker">
             <Clapperboard size={14} />
-            <span>DATA SHOW • 6 VISÕES DE FINANÇAS &amp; SEGUROS</span>
+            <span>DATA SHOW • {DATA_SHOW_MODELS.length} VISÕES SOBRE PEDIDOS &amp; FINANÇAS</span>
           </div>
           <div className="ds-quick-strip" role="group" aria-label="Selecionar modelo do Data Show">
             {DATA_SHOW_MODELS.map((m) => {
@@ -239,7 +237,7 @@ export function DataShowGallery({
             style={{ overflow: 'hidden' }}
           >
             <p className="panel-sub ds-expanded-intro">
-              Compare os 6 modelos (do resumo executivo ao detalhamento atuarial/auditoria) ou descreva o que deseja analisar
+              Compare os {DATA_SHOW_MODELS.length} modelos disponíveis sobre a base de pedidos (do resumo executivo à auditoria SQL) ou descreva o que deseja analisar
               em português — todos usam os mesmos números oficiais, sem misturar moedas.
             </p>
 
@@ -253,7 +251,7 @@ export function DataShowGallery({
                     setPrompt(e.target.value);
                     if (promptHint) setPromptHint(null);
                   }}
-                  placeholder="Peça ao Data Show Agêntico (ex.: 'Ponte P&L de descontos', 'Funil de subscrição e risco', 'Outliers operacionais')..."
+                  placeholder="Peça ao Data Show Agêntico (ex.: 'Ponte P&L de descontos', 'Outliers operacionais', 'Auditar linhagem DAX')..."
                   aria-label="Solicitação em linguagem natural para o Data Show Agêntico"
                 />
                 {prompt && (

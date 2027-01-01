@@ -208,25 +208,46 @@ export function FinanceWaterfallChart({
   );
 }
 
+type MarginTargetConfig = {
+  pct: number;
+  owner: string;
+};
+
 type MarginGaugeProps = {
   marginPct: number | null;
-  targetPct?: number;
+  target?: MarginTargetConfig | null;
   label?: string;
   theme: ThemeMode;
 };
 
 export function MarginGaugeChart({
   marginPct,
-  targetPct = 88,
-  label = 'Margem Líquida vs. Meta Institucional',
+  target = null,
+  label = 'Margem Líquida Observada',
   theme,
 }: MarginGaugeProps) {
   const tk = themeTokens(theme);
-  const pctValue = marginPct != null && Number.isFinite(marginPct) ? Number((marginPct * 100).toFixed(1)) : 0;
-  const delta = Number((pctValue - targetPct).toFixed(1));
-  const arcColor = pctValue >= targetPct ? '#34d399' : pctValue >= targetPct - 3 ? '#38bdf8' : '#f59e0b';
+  const hasValidMargin = marginPct != null && Number.isFinite(marginPct);
+  const pctValue = hasValidMargin ? Number((marginPct * 100).toFixed(1)) : null;
+  const validTarget =
+    target && Number.isFinite(target.pct) && target.owner.trim().length > 0 ? target : null;
+  const delta =
+    pctValue != null && validTarget ? Number((pctValue - validTarget.pct).toFixed(1)) : null;
+  const arcColor =
+    pctValue == null
+      ? '#94a3b8'
+      : validTarget
+        ? pctValue >= validTarget.pct
+          ? '#34d399'
+          : '#f59e0b'
+        : '#38bdf8';
 
   const option = useMemo<EChartsOption>(() => {
+    if (pctValue == null) return {};
+    const gaugeName =
+      validTarget && delta != null
+        ? `Meta ${validTarget.pct}% (${validTarget.owner}: ${delta >= 0 ? `+${delta}` : delta} p.p.)`
+        : 'Margem Líquida (sem meta configurada)';
     return {
       animationDuration: 900,
       series: [
@@ -234,7 +255,7 @@ export function MarginGaugeChart({
           type: 'gauge',
           startAngle: 205,
           endAngle: -25,
-          min: 50,
+          min: 0,
           max: 100,
           center: ['50%', '62%'],
           radius: '92%',
@@ -267,7 +288,7 @@ export function MarginGaugeChart({
           title: {
             offsetCenter: [0, '32%'],
             color: tk.mutedColor,
-            fontSize: 12,
+            fontSize: 11,
             fontWeight: 600,
           },
           detail: {
@@ -281,19 +302,30 @@ export function MarginGaugeChart({
           data: [
             {
               value: pctValue,
-              name: `Meta ${targetPct}% (${delta >= 0 ? `+${delta}` : delta} p.p.)`,
+              name: gaugeName,
             },
           ],
         },
       ],
     };
-  }, [pctValue, targetPct, delta, arcColor, tk]);
+  }, [pctValue, validTarget, delta, arcColor, tk]);
+
+  if (pctValue == null) {
+    return (
+      <div className="panel">
+        <h2>{label} — Sem dado</h2>
+        <p className="panel-sub">
+          Sem dado disponível para calcular a margem líquida neste recorte (nenhum valor padrão é exibido).
+        </p>
+      </div>
+    );
+  }
 
   return (
     <EChartCanvas
       title={label}
       subtitle="Indicador de rentabilidade líquida governado via TRY_DIVIDE(Net Revenue, Gross Revenue)"
-      badge="Data Show • Gauge Meta"
+      badge="Data Show • Margem"
       exportFilename="datashow-gauge-margem"
       option={option}
       height={320}
@@ -301,126 +333,23 @@ export function MarginGaugeChart({
   );
 }
 
-type InsuranceFunnelProps = {
+type PortfolioRadarProps = {
   rows: CountryMetricRow[];
-  consolidatedBrl: ConsolidatedBrlData | null;
-  mixedCurrencies: boolean;
-  summary: {
-    grossRevenue: number | null;
-    netRevenue: number | null;
-    completedOrders: number;
-    netMarginPct: number | null;
-  } | null;
   theme: ThemeMode;
 };
 
-export function InsuranceFunnelChart({
-  rows,
-  consolidatedBrl,
-  mixedCurrencies,
-  summary,
-  theme,
-}: InsuranceFunnelProps) {
+export function PortfolioRadarChart({ rows, theme }: PortfolioRadarProps) {
   const tk = themeTokens(theme);
 
-  const option = useMemo<EChartsOption>(() => {
-    const marginRatio =
-      mixedCurrencies && consolidatedBrl
-        ? consolidatedBrl.netMarginPct
-        : summary?.netMarginPct ??
-          (rows.length ? rows.reduce((a, r) => a + r.marginPct, 0) / rows.length : 0.88);
-    const retentionPct = Number((marginRatio * 100).toFixed(1));
-    const totalOrders = rows.reduce((acc, r) => acc + r.orders, 0);
-    const topMarketShare =
-      totalOrders > 0 ? Number(((Math.max(...rows.map((r) => r.orders)) / totalOrders) * 100).toFixed(1)) : 0;
-    const highMarginOrders = rows
-      .filter((r) => r.marginPct >= 0.88)
-      .reduce((acc, r) => acc + r.orders, 0);
-    const healthyPortfolioPct =
-      totalOrders > 0 ? Number(((highMarginOrders / totalOrders) * 100).toFixed(1)) : 0;
-
-    const stages = [
-      { value: 100, name: 'Prêmio Bruto Subscrito (100%)' },
-      { value: retentionPct, name: `Prêmio Líquido Retido (${retentionPct}%)` },
-      {
-        value: Math.max(12, healthyPortfolioPct || Number((retentionPct * 0.82).toFixed(1))),
-        name: `Carteiras na Meta ≥88% (${healthyPortfolioPct}%)`,
-      },
-      {
-        value: Math.max(8, topMarketShare),
-        name: `Carteira Líder (${topMarketShare}%)`,
-      },
-    ];
-
-    return {
-      animationDuration: 750,
-      tooltip: {
-        trigger: 'item',
-        backgroundColor: tk.tooltipBg,
-        borderColor: tk.tooltipBorder,
-        borderWidth: 1,
-        textStyle: { color: tk.tooltipText, fontSize: 12 },
-        formatter: (p: unknown) => {
-          const item = p as { name?: string; value?: number };
-          return `<strong>${item.name}</strong><br/>Índice Normalizado: <strong>${item.value}%</strong><br/><span style="font-size:11px;color:#94a3b8">Emissões concluídas: ${Math.round(
-            totalOrders
-          ).toLocaleString('pt-BR')}</span>`;
-        },
-      },
-      color: ['#818cf8', '#38bdf8', '#34d399', '#a78bfa'],
-      series: [
-        {
-          name: 'Funil de Subscrição & Retenção',
-          type: 'funnel',
-          left: '6%',
-          right: '6%',
-          top: 16,
-          bottom: 16,
-          minSize: '38%',
-          maxSize: '96%',
-          sort: 'descending',
-          gap: 5,
-          label: {
-            show: true,
-            position: 'inside',
-            color: '#ffffff',
-            fontWeight: 700,
-            fontSize: 12,
-          },
-          itemStyle: {
-            borderColor: tk.isDark ? '#0f172a' : '#ffffff',
-            borderWidth: 2,
-            borderRadius: 6,
-          },
-          data: stages,
-        },
-      ],
-    };
-  }, [rows, consolidatedBrl, mixedCurrencies, summary, tk]);
-
-  return (
-    <EChartCanvas
-      title="Funil de Subscrição, Retenção & Saúde da Carteira"
-      subtitle="Decomposição percentual adimensional: volume subscrito → retenção líquida → carteiras na meta"
-      badge="Data Show • Seguros"
-      exportFilename="datashow-funil-seguros"
-      option={option}
-      height={320}
-    />
+  const validRows = useMemo(
+    () => rows.filter((r) => Number.isFinite(r.orders) && r.orders >= 0),
+    [rows]
   );
-}
-
-type InsuranceRadarProps = {
-  rows: CountryMetricRow[];
-  theme: ThemeMode;
-};
-
-export function InsuranceRadarChart({ rows, theme }: InsuranceRadarProps) {
-  const tk = themeTokens(theme);
 
   const option = useMemo<EChartsOption>(() => {
-    const totalOrders = rows.reduce((a, r) => a + r.orders, 0) || 1;
-    const maxTicket = Math.max(...rows.map((r) => r.avgTicket), 1);
+    if (validRows.length === 0) return {};
+    const totalOrders = validRows.reduce((a, r) => a + r.orders, 0);
+    const maxTicket = Math.max(...validRows.map((r) => r.avgTicket), 0);
     const palette = ['#38bdf8', '#a78bfa', '#34d399', '#f59e0b'];
 
     return {
@@ -441,8 +370,7 @@ export function InsuranceRadarChart({ rows, theme }: InsuranceRadarProps) {
         radius: '62%',
         indicator: [
           { name: 'Margem Líquida %', max: 100 },
-          { name: 'Share de Volume %', max: 100 },
-          { name: 'Retenção Pós-Desc. %', max: 100 },
+          { name: 'Share de Pedidos %', max: 100 },
           { name: 'Índice de Ticket', max: 100 },
         ],
         axisName: { color: tk.textColor, fontSize: 11, fontWeight: 600 },
@@ -458,19 +386,18 @@ export function InsuranceRadarChart({ rows, theme }: InsuranceRadarProps) {
       },
       series: [
         {
-          name: 'Saúde Multidimensional por Carteira',
+          name: 'Comparativo de Pedidos por País (3 Dimensões)',
           type: 'radar',
-          data: rows.map((r, idx) => {
+          data: validRows.map((r, idx) => {
             const marginScore = Number((r.marginPct * 100).toFixed(1));
-            const shareScore = Number(((r.orders / totalOrders) * 100).toFixed(1));
-            const retentionScore = Number(
-              (r.gross > 0 ? (r.net / r.gross) * 100 : marginScore).toFixed(1)
-            );
-            const ticketIndex = Number(((r.avgTicket / maxTicket) * 100).toFixed(1));
+            const shareScore =
+              totalOrders > 0 ? Number(((r.orders / totalOrders) * 100).toFixed(1)) : 0;
+            const ticketIndex =
+              maxTicket > 0 ? Number(((r.avgTicket / maxTicket) * 100).toFixed(1)) : 0;
             const c = palette[idx % palette.length];
             return {
               name: `${r.country} (${r.currency || 'Nativa'})`,
-              value: [marginScore, shareScore, retentionScore, ticketIndex],
+              value: [marginScore, shareScore, ticketIndex],
               lineStyle: { width: 2.5, color: c },
               itemStyle: { color: c },
               areaStyle: { color: c, opacity: 0.16 },
@@ -479,14 +406,23 @@ export function InsuranceRadarChart({ rows, theme }: InsuranceRadarProps) {
         },
       ],
     };
-  }, [rows, tk]);
+  }, [validRows, tk]);
+
+  if (validRows.length === 0) {
+    return (
+      <div className="panel">
+        <h2>Radar Comparativo por País — Sem dado</h2>
+        <p className="panel-sub">Sem pedidos disponíveis no recorte selecionado.</p>
+      </div>
+    );
+  }
 
   return (
     <EChartCanvas
-      title="Radar Atuarial de Carteiras (4 Dimensões Normalizadas)"
-      subtitle="Comparativo adimensional (0–100) entre carteiras sem distorção cambial"
-      badge="Data Show • Radar 4D"
-      exportFilename="datashow-radar-carteira"
+      title="Radar Comparativo por País (3 Dimensões Normalizadas)"
+      subtitle="Margem Líquida %, Share de Pedidos % e Índice de Ticket (0–100) sem mistura cambial"
+      badge="Data Show • Radar 3D"
+      exportFilename="datashow-radar-pedidos"
       option={option}
       height={320}
     />

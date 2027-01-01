@@ -21,6 +21,7 @@ Addresses real-world multi-table Power BI migration failure modes without silent
 
 from __future__ import annotations
 
+import datetime
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -156,6 +157,10 @@ class TranslationResult:
 
 
 def _split_top_level(expr: str, sep: str = ",") -> list[str]:
+    return _split_top_level_str(expr, sep)
+
+
+def _split_top_level_str(expr: str, sep: str) -> list[str]:
     parts: list[str] = []
     buf: list[str] = []
     depth_paren = 0
@@ -163,16 +168,25 @@ def _split_top_level(expr: str, sep: str = ",") -> list[str]:
     depth_bracket = 0
     in_double = False
     in_single = False
+    sep_len = len(sep)
     i = 0
     while i < len(expr):
         ch = expr[i]
         if ch == '"' and not in_single:
+            if in_double and i + 1 < len(expr) and expr[i + 1] == '"':
+                buf.append('""')
+                i += 2
+                continue
             in_double = not in_double
             buf.append(ch)
-        elif ch == "'" and not in_double:
+            i += 1
+            continue
+        if ch == "'" and not in_double:
             in_single = not in_single
             buf.append(ch)
-        elif not in_double and not in_single:
+            i += 1
+            continue
+        if not in_double and not in_single:
             if ch == "(":
                 depth_paren += 1
             elif ch == ")":
@@ -185,19 +199,31 @@ def _split_top_level(expr: str, sep: str = ",") -> list[str]:
                 depth_bracket += 1
             elif ch == "]":
                 depth_bracket = max(0, depth_bracket - 1)
-            if ch == sep and depth_paren == 0 and depth_brace == 0 and depth_bracket == 0:
+            if (
+                depth_paren == 0
+                and depth_brace == 0
+                and depth_bracket == 0
+                and expr[i : i + sep_len] == sep
+            ):
                 parts.append("".join(buf).strip())
                 buf = []
-                i += 1
+                i += sep_len
                 continue
-            buf.append(ch)
-        else:
-            buf.append(ch)
+        buf.append(ch)
         i += 1
     tail = "".join(buf).strip()
     if tail:
         parts.append(tail)
     return parts
+
+
+def _quote_ident(name: str) -> str:
+    escaped = name.replace("`", "``")
+    return f"`{escaped}`"
+
+
+def _quote_col(table: str, col: str) -> str:
+    return f"{_quote_ident(table)}.{_quote_ident(col)}"
 
 
 def _strip_outer_parens(expr: str) -> str:
@@ -328,14 +354,36 @@ def _normalize_group_col(col_spec: str) -> tuple[str, str] | None:
     return None
 
 
-def _sql_literal(raw: str) -> str:
-    s = raw.strip()
-    if s.startswith('"') and s.endswith('"'):
-        inner = s[1:-1].replace("'", "''")
+def _parse_sql_literal(raw: str) -> str | None:
+    """Strictly parse a DAX scalar literal into Databricks SQL, returning None if not a valid literal."""
+    s = _strip_outer_parens(raw)
+    if not s:
+        return None
+    # Double-quoted DAX string literal (escaped internal quote is "")
+    if re.fullmatch(r'"(?:[^"]|"")*"', s):
+        inner = s[1:-1].replace('""', '"').replace("'", "''")
         return f"'{inner}'"
-    if s.startswith("'") and s.endswith("'"):
+    # Numeric literal
+    if re.fullmatch(r"-?\d+(?:\.\d+)?", s):
         return s
-    return s
+    # Boolean literal
+    if s.upper() in ("TRUE", "FALSE"):
+        return s.upper()
+    # Null / BLANK()
+    if s.upper() in ("NULL", "BLANK()"):
+        return "NULL"
+    # DATE(yyyy, m, d) -> Databricks SQL DATE 'yyyy-mm-dd'
+    date_args = _match_func_call(s, "DATE")
+    if date_args is not None and len(date_args) == 3:
+        if all(re.fullmatch(r"\d+", a.strip()) for a in date_args):
+            y, m, d = (int(a.strip()) for a in date_args)
+            try:
+                dt = datetime.date(y, m, d)
+            except ValueError:
+                return None
+            return f"DATE '{dt.isoformat()}'"
+        return None
+    return None
 
 
 def _translate_filter_predicate(
@@ -345,6 +393,9 @@ def _translate_filter_predicate(
     diagnostics: list[Diagnostic],
     activated_rels: list[tuple[str, str, str, str]],
     allcrossfiltered_tables: list[str],
+    filtered_columns: set[tuple[str, str]],
+    *,
+    allow_modifiers: bool = True,
 ) -> str | None:
     s = _strip_outer_parens(pred)
 
@@ -352,9 +403,58 @@ def _translate_filter_predicate(
     for var_name, var_val in local_scalars.items():
         s = re.sub(rf"\b{re.escape(var_name)}\b", var_val, s)
 
+    # Boolean OR (||) — lower precedence than &&
+    or_parts = _split_top_level_str(s, "||")
+    if len(or_parts) > 1:
+        sql_parts: list[str] = []
+        for part in or_parts:
+            sub = _translate_filter_predicate(
+                part,
+                local_scalars,
+                referenced_tables,
+                diagnostics,
+                activated_rels,
+                allcrossfiltered_tables,
+                filtered_columns,
+                allow_modifiers=False,
+            )
+            if not sub:
+                return None
+            sql_parts.append(f"({sub})")
+        return "(" + " OR ".join(sql_parts) + ")"
+
+    # Boolean AND (&&)
+    and_parts = _split_top_level_str(s, "&&")
+    if len(and_parts) > 1:
+        sql_parts = []
+        for part in and_parts:
+            sub = _translate_filter_predicate(
+                part,
+                local_scalars,
+                referenced_tables,
+                diagnostics,
+                activated_rels,
+                allcrossfiltered_tables,
+                filtered_columns,
+                allow_modifiers=False,
+            )
+            if not sub:
+                return None
+            sql_parts.append(f"({sub})")
+        return "(" + " AND ".join(sql_parts) + ")"
+
     # USERELATIONSHIP(A[c1], B[c2])
     userel_args = _match_func_call(s, "USERELATIONSHIP")
     if userel_args is not None:
+        if not allow_modifiers:
+            diagnostics.append(
+                Diagnostic(
+                    code="INVALID_USERELATIONSHIP",
+                    severity="error",
+                    message="USERELATIONSHIP cannot be used inside a boolean || / && expression.",
+                )
+            )
+            return None
         if len(userel_args) != 2:
             diagnostics.append(
                 Diagnostic(
@@ -383,6 +483,15 @@ def _translate_filter_predicate(
     # ALLCROSSFILTERED(Table)
     acf_args = _match_func_call(s, "ALLCROSSFILTERED")
     if acf_args is not None:
+        if not allow_modifiers:
+            diagnostics.append(
+                Diagnostic(
+                    code="INVALID_ALLCROSSFILTERED",
+                    severity="error",
+                    message="ALLCROSSFILTERED cannot be used inside a boolean || / && expression.",
+                )
+            )
+            return None
         if len(acf_args) == 1:
             tname = acf_args[0].strip().strip("'")
             allcrossfiltered_tables.append(tname)
@@ -411,29 +520,69 @@ def _translate_filter_predicate(
             return None
         src_expr = treatas_args[0].strip()
         dst_col = _parse_table_col(treatas_args[1])
-        src_args = _match_func_call(src_expr, "VALUES") or _match_func_call(src_expr, "DISTINCT")
-        if not src_args or len(src_args) != 1 or not dst_col:
+        if not dst_col:
             diagnostics.append(
                 Diagnostic(
                     code="TREATAS_SOURCE_UNSUPPORTED",
                     severity="error",
-                    message="TREATAS requires single-column VALUES(...) or DISTINCT(...) source.",
+                    message=f"Invalid TREATAS target column: {treatas_args[1]}",
                     details={"expression": pred},
                 )
             )
             return None
-        src_col = _parse_table_col(src_args[0])
-        if not src_col:
+        # Static literal set { "A", "B" } does not depend on visual filters
+        if src_expr.startswith("{") and src_expr.endswith("}"):
+            raw_items = _split_top_level(src_expr[1:-1], ",")
+            parsed_vals: list[str] = []
+            for item in raw_items:
+                lit = _parse_sql_literal(item)
+                if lit is None:
+                    diagnostics.append(
+                        Diagnostic(
+                            code="UNSUPPORTED_FILTER_LITERAL",
+                            severity="error",
+                            message=f"Unsupported literal inside TREATAS static set: {item}",
+                        )
+                    )
+                    return None
+                parsed_vals.append(lit)
+            if not parsed_vals:
+                diagnostics.append(
+                    Diagnostic(
+                        code="TREATAS_SOURCE_UNSUPPORTED",
+                        severity="error",
+                        message="Empty literal set in TREATAS.",
+                    )
+                )
+                return None
+            referenced_tables.add(dst_col[0])
+            filtered_columns.add(dst_col)
+            return f"{_quote_col(dst_col[0], dst_col[1])} IN ({', '.join(parsed_vals)})"
+
+        # Dynamic VALUES(...) / DISTINCT(...) depends on visual/slicer filter context on source table
+        if _match_func_call(src_expr, "VALUES") or _match_func_call(src_expr, "DISTINCT"):
             diagnostics.append(
                 Diagnostic(
-                    code="TREATAS_SOURCE_UNSUPPORTED",
+                    code="TREATAS_VISUAL_FILTER_CONTEXT_PENDING",
                     severity="error",
-                    message=f"Invalid TREATAS source column: {src_args[0]}",
+                    message=(
+                        "TREATAS(VALUES/DISTINCT(...)) depends on active visual/slicer filter context on the "
+                        "source table; emitting an unfiltered SELECT DISTINCT would ignore visual filters."
+                    ),
+                    details={"expression": pred},
                 )
             )
             return None
-        referenced_tables.add(dst_col[0])
-        return f"{dst_col[0]}.{dst_col[1]} IN (SELECT DISTINCT {src_col[0]}.{src_col[1]} FROM {src_col[0]})"
+
+        diagnostics.append(
+            Diagnostic(
+                code="TREATAS_SOURCE_UNSUPPORTED",
+                severity="error",
+                message="Unsupported TREATAS source expression kept pending.",
+                details={"expression": pred},
+            )
+        )
+        return None
 
     # NOT Table[Col] IN { ... } or Table[Col] IN { ... }
     m_in = re.fullmatch(
@@ -445,12 +594,34 @@ def _translate_filter_predicate(
         is_not = bool(m_in.group(1))
         tname = m_in.group(2) or m_in.group(3)
         cname = m_in.group(4)
-        vals = [_sql_literal(v) for v in _split_top_level(m_in.group(5), ",")]
+        vals: list[str] = []
+        for raw_v in _split_top_level(m_in.group(5), ","):
+            lit = _parse_sql_literal(raw_v)
+            if lit is None:
+                diagnostics.append(
+                    Diagnostic(
+                        code="UNSUPPORTED_FILTER_LITERAL",
+                        severity="error",
+                        message=f"Unsupported literal in IN list: {raw_v}",
+                    )
+                )
+                return None
+            vals.append(lit)
+        if not vals:
+            diagnostics.append(
+                Diagnostic(
+                    code="UNSUPPORTED_FILTER_LITERAL",
+                    severity="error",
+                    message=f"Empty IN list: {pred}",
+                )
+            )
+            return None
         referenced_tables.add(tname)
+        filtered_columns.add((tname, cname))
         op = "NOT IN" if is_not else "IN"
-        return f"{tname}.{cname} {op} ({', '.join(vals)})"
+        return f"{_quote_col(tname, cname)} {op} ({', '.join(vals)})"
 
-    # TRIM(Table[Col]) = "value"
+    # TRIM(Table[Col]) = <strict literal>
     m_trim = re.fullmatch(
         r"TRIM\s*\(\s*(?:'([^']+)'|([A-Za-z_][A-Za-z0-9_]*))\[([^\]]+)\]\s*\)\s*(=|<>|!=)\s*(.+)",
         s,
@@ -460,11 +631,21 @@ def _translate_filter_predicate(
         tname = m_trim.group(1) or m_trim.group(2)
         cname = m_trim.group(3)
         op = "<>" if m_trim.group(4) in ("<>", "!=") else "="
-        rhs = _sql_literal(m_trim.group(5))
+        rhs = _parse_sql_literal(m_trim.group(5))
+        if rhs is None:
+            diagnostics.append(
+                Diagnostic(
+                    code="UNSUPPORTED_FILTER_LITERAL",
+                    severity="error",
+                    message=f"Unsupported non-literal RHS in TRIM filter predicate: {pred}",
+                )
+            )
+            return None
         referenced_tables.add(tname)
-        return f"TRIM({tname}.{cname}) {op} {rhs}"
+        filtered_columns.add((tname, cname))
+        return f"TRIM({_quote_col(tname, cname)}) {op} {rhs}"
 
-    # Simple comparison: Table[Col] <op> <literal>
+    # Simple comparison: Table[Col] <op> <strict literal>
     m_cmp = re.fullmatch(
         r"(?:'([^']+)'|([A-Za-z_][A-Za-z0-9_]*))\[([^\]]+)\]\s*(>=|<=|<>|!=|=|>|<)\s*(.+)",
         s,
@@ -473,9 +654,19 @@ def _translate_filter_predicate(
         tname = m_cmp.group(1) or m_cmp.group(2)
         cname = m_cmp.group(3)
         op = "<>" if m_cmp.group(4) == "!=" else m_cmp.group(4)
-        rhs = _sql_literal(m_cmp.group(5))
+        rhs = _parse_sql_literal(m_cmp.group(5))
+        if rhs is None:
+            diagnostics.append(
+                Diagnostic(
+                    code="UNSUPPORTED_FILTER_LITERAL",
+                    severity="error",
+                    message=f"Unsupported non-literal RHS in filter predicate kept pending: {pred}",
+                )
+            )
+            return None
         referenced_tables.add(tname)
-        return f"{tname}.{cname} {op} {rhs}"
+        filtered_columns.add((tname, cname))
+        return f"{_quote_col(tname, cname)} {op} {rhs}"
 
     diagnostics.append(
         Diagnostic(
@@ -542,8 +733,21 @@ def _translate_scalar_expr(
             )
             return None
         referenced_tables.add(tc[0])
-        default_sql = _sql_literal(sv_args[1]) if len(sv_args) == 2 else "NULL"
-        return f"COALESCE(CASE WHEN COUNT(DISTINCT {tc[0]}.{tc[1]}) = 1 THEN MAX({tc[0]}.{tc[1]}) END, {default_sql})"
+        if len(sv_args) == 2:
+            default_sql = _parse_sql_literal(sv_args[1])
+            if default_sql is None:
+                diagnostics.append(
+                    Diagnostic(
+                        code="UNSUPPORTED_SELECTEDVALUE_DEFAULT",
+                        severity="error",
+                        message=f"Unsupported non-literal default in SELECTEDVALUE: {sv_args[1]}",
+                    )
+                )
+                return None
+        else:
+            default_sql = "NULL"
+        qcol = _quote_col(tc[0], tc[1])
+        return f"COALESCE(CASE WHEN COUNT(DISTINCT {qcol}) = 1 THEN MAX({qcol}) END, {default_sql})"
 
     # DIVIDE(num, den, [alt])
     div_args = _match_func_call(s, "DIVIDE")
@@ -552,13 +756,42 @@ def _translate_scalar_expr(
         den_sql = _translate_scalar_expr(div_args[1], model, scope_cols, referenced_tables, diagnostics, local_scalars)
         if num_sql is None or den_sql is None:
             return None
-        alt_sql = _sql_literal(div_args[2]) if len(div_args) == 3 else "NULL"
+        if len(div_args) == 3:
+            alt_sql = _parse_sql_literal(div_args[2])
+            if alt_sql is None:
+                diagnostics.append(
+                    Diagnostic(
+                        code="UNSUPPORTED_DIVIDE_ALT",
+                        severity="error",
+                        message=f"Unsupported non-literal alternate result in DIVIDE: {div_args[2]}",
+                    )
+                )
+                return None
+        else:
+            alt_sql = "NULL"
         return f"COALESCE(({num_sql}) / NULLIF({den_sql}, 0), {alt_sql})"
 
-    # COUNTROWS(Table)
+    # COUNTROWS(Table) — ONLY accepts a table that exists in model.tables
     cr_args = _match_func_call(s, "COUNTROWS")
     if cr_args is not None and len(cr_args) == 1:
-        tname = cr_args[0].strip().strip("'")
+        raw_arg = cr_args[0].strip()
+        if raw_arg.startswith("'") and raw_arg.endswith("'"):
+            tname = raw_arg[1:-1]
+        else:
+            tname = raw_arg
+        if tname not in model.tables:
+            diagnostics.append(
+                Diagnostic(
+                    code="COUNTROWS_NON_MODEL_TABLE_PENDING",
+                    severity="error",
+                    message=(
+                        f"COUNTROWS argument '{raw_arg}' is not a table in the semantic model "
+                        "(table expressions and VAR virtual tables remain pending)."
+                    ),
+                    details={"argument": raw_arg},
+                )
+            )
+            return None
         referenced_tables.add(tname)
         return "COUNT(*)"
 
@@ -585,13 +818,14 @@ def _translate_scalar_expr(
                 )
                 return None
             referenced_tables.add(tc[0])
-            col_sql = f"{tc[0]}.{tc[1]}"
+            col_sql = _quote_col(tc[0], tc[1])
             if "{col}" in sql_fn:
                 return sql_fn.format(col=col_sql)
             return f"{sql_fn}({col_sql})"
 
-    if s.upper() == "NULL" or s.startswith('"') or re.fullmatch(r"-?\d+(?:\.\d+)?", s):
-        return _sql_literal(s)
+    lit_sql = _parse_sql_literal(s)
+    if lit_sql is not None:
+        return lit_sql
 
     diagnostics.append(
         Diagnostic(
@@ -673,7 +907,7 @@ def translate_dax_measure(
         parsed = _normalize_group_col(gcol)
         if parsed:
             scope_cols.add(parsed)
-            group_by_sql.append(f"{parsed[0]}.{parsed[1]}")
+            group_by_sql.append(_quote_col(parsed[0], parsed[1]))
             group_by_tables.add(parsed[0])
 
     for tname, cname in _extract_table_col_refs(dax_expression) + list(scope_cols):
@@ -718,6 +952,7 @@ def translate_dax_measure(
     where_clauses: list[str] = []
     activated_rels: list[tuple[str, str, str, str]] = []
     allcrossfiltered_tables: list[str] = []
+    filtered_columns: set[tuple[str, str]] = set()
 
     calc_args = _match_func_call(body_expr, "CALCULATE")
     if calc_args is not None:
@@ -730,6 +965,7 @@ def translate_dax_measure(
                 diagnostics,
                 activated_rels,
                 allcrossfiltered_tables,
+                filtered_columns,
             )
             if pred_sql is None:
                 return TranslationResult(
@@ -747,10 +983,112 @@ def translate_dax_measure(
     else:
         inner_expr = body_expr
 
+    # Filter on the same column as GROUP BY overrides row context in DAX (not SQL WHERE) -> pending
+    overlap_filter_groupby = filtered_columns & scope_cols
+    if overlap_filter_groupby:
+        cols_str = ", ".join(f"{t}[{c}]" for t, c in sorted(overlap_filter_groupby))
+        diagnostics.append(
+            Diagnostic(
+                code="FILTER_ON_GROUPBY_COL_PENDING",
+                severity="error",
+                message=(
+                    f"CALCULATE filter on grouping column(s) {cols_str} replaces row context in DAX "
+                    "(appears on every grouped row), which SQL WHERE + GROUP BY cannot reproduce; kept pending."
+                ),
+                details={"columns": [f"{t}.{c}" for t, c in sorted(overlap_filter_groupby)]},
+            )
+        )
+        return TranslationResult(
+            measure_name=measure_name,
+            dax_expression=dax_expression,
+            translation_status="pending",
+            sql=None,
+            resolved_symbols=resolved_symbols,
+            diagnostics=diagnostics,
+            relationships_inspected=inspected_rels,
+            visual_context_summary=ctx_summary,
+        )
+
     # 3. Translate core expression
     agg_tables: set[str] = set()
     agg_sql = _translate_scalar_expr(inner_expr, model, scope_cols, agg_tables, diagnostics, local_scalars)
     if agg_sql is None or any(d.severity == "error" for d in diagnostics):
+        return TranslationResult(
+            measure_name=measure_name,
+            dax_expression=dax_expression,
+            translation_status="pending",
+            sql=None,
+            resolved_symbols=resolved_symbols,
+            diagnostics=diagnostics,
+            relationships_inspected=inspected_rels,
+            visual_context_summary=ctx_summary,
+        )
+
+    # Cross-table aggregations (e.g., DIVIDE(SUM(Vendas[valor]), SUM(Clientes[limite]))):
+    # Joining tables before aggregating duplicates the "one" side per row of the "many" side!
+    if len(agg_tables) > 1:
+        div_args = _match_func_call(_strip_outer_parens(inner_expr), "DIVIDE")
+        if (
+            div_args is not None
+            and len(div_args) in (2, 3)
+            and not where_clauses
+            and not ctx.group_by_columns
+            and not ctx.measure_filters
+            and ctx.top_n is None
+            and not activated_rels
+            and not allcrossfiltered_tables
+        ):
+            num_tables: set[str] = set()
+            den_tables: set[str] = set()
+            num_diags: list[Diagnostic] = []
+            den_diags: list[Diagnostic] = []
+            num_sql = _translate_scalar_expr(div_args[0], model, scope_cols, num_tables, num_diags, local_scalars)
+            den_sql = _translate_scalar_expr(div_args[1], model, scope_cols, den_tables, den_diags, local_scalars)
+            alt_sql = _parse_sql_literal(div_args[2]) if len(div_args) == 3 else "NULL"
+            if (
+                num_sql is not None
+                and den_sql is not None
+                and alt_sql is not None
+                and not num_diags
+                and not den_diags
+                and len(num_tables) == 1
+                and len(den_tables) == 1
+            ):
+                num_tbl = next(iter(num_tables))
+                den_tbl = next(iter(den_tables))
+                cte_sql = (
+                    f"WITH `_agg_num` AS (\n"
+                    f"  SELECT {num_sql} AS `_v`\n"
+                    f"  FROM {_quote_ident(num_tbl)}\n"
+                    f"),\n"
+                    f"`_agg_den` AS (\n"
+                    f"  SELECT {den_sql} AS `_v`\n"
+                    f"  FROM {_quote_ident(den_tbl)}\n"
+                    f")\n"
+                    f"SELECT COALESCE((SELECT `_v` FROM `_agg_num`) / NULLIF((SELECT `_v` FROM `_agg_den`), 0), {alt_sql}) AS `metric_value`"
+                )
+                return TranslationResult(
+                    measure_name=measure_name,
+                    dax_expression=dax_expression,
+                    translation_status="translated",
+                    sql=cte_sql,
+                    resolved_symbols=resolved_symbols,
+                    diagnostics=diagnostics,
+                    relationships_inspected=inspected_rels,
+                    visual_context_summary=ctx_summary,
+                )
+
+        diagnostics.append(
+            Diagnostic(
+                code="CROSS_TABLE_AGGREGATION_PENDING",
+                severity="error",
+                message=(
+                    f"Aggregation spans multiple tables ({', '.join(sorted(agg_tables))}); "
+                    "joining before aggregating causes fan-out duplication and remains pending."
+                ),
+                details={"tables": sorted(agg_tables)},
+            )
+        )
         return TranslationResult(
             measure_name=measure_name,
             dax_expression=dax_expression,
@@ -901,11 +1239,41 @@ def translate_dax_measure(
                 visual_context_summary=ctx_summary,
             )
 
-        join_clauses.append(f"LEFT JOIN {target} ON {rel.from_table}.{rel.from_column} = {rel.to_table}.{rel.to_column}")
+        base_is_one_side = (
+            (rel.cardinality == "many_to_one" and rel.to_table == base_table)
+            or (rel.cardinality == "one_to_many" and rel.from_table == base_table)
+        )
+        if base_is_one_side:
+            diagnostics.append(
+                Diagnostic(
+                    code="ONE_SIDE_AGG_BY_MANY_SIDE_PENDING",
+                    severity="error",
+                    message=(
+                        f"Aggregating column on one-side table '{base_table}' while joining many-side table "
+                        f"'{target}' would duplicate rows in SQL; kept pending."
+                    ),
+                    details={"one_side_table": base_table, "many_side_table": target, "cardinality": rel.cardinality},
+                )
+            )
+            return TranslationResult(
+                measure_name=measure_name,
+                dax_expression=dax_expression,
+                translation_status="pending",
+                sql=None,
+                resolved_symbols=resolved_symbols,
+                diagnostics=diagnostics,
+                relationships_inspected=inspected_rels,
+                visual_context_summary=ctx_summary,
+            )
+
+        join_clauses.append(
+            f"LEFT JOIN {_quote_ident(target)} ON "
+            f"{_quote_col(rel.from_table, rel.from_column)} = {_quote_col(rel.to_table, rel.to_column)}"
+        )
 
     # 5. Assemble deterministic SQL (with post-aggregation filters & Top N in outer query)
-    select_cols = [*group_by_sql, f"{agg_sql} AS metric_value"]
-    lines = [f"SELECT {', '.join(select_cols)}", f"FROM {base_table}"]
+    select_cols = [*group_by_sql, f"{agg_sql} AS `metric_value`"]
+    lines = [f"SELECT {', '.join(select_cols)}", f"FROM {_quote_ident(base_table)}"]
     lines.extend(join_clauses)
     if where_clauses:
         lines.append("WHERE " + " AND ".join(where_clauses))
@@ -914,14 +1282,14 @@ def translate_dax_measure(
     base_sql = "\n".join(lines)
 
     if ctx.measure_filters or ctx.top_n:
-        outer_lines = ["WITH base_agg AS (", *[f"  {ln}" for ln in base_sql.splitlines()], ")", "SELECT *", "FROM base_agg"]
+        outer_lines = ["WITH `base_agg` AS (", *[f"  {ln}" for ln in base_sql.splitlines()], ")", "SELECT *", "FROM `base_agg`"]
         if ctx.measure_filters:
-            mf_conds = [f"metric_value {mf.operator} {mf.value}" for mf in ctx.measure_filters]
+            mf_conds = [f"`metric_value` {mf.operator} {mf.value}" for mf in ctx.measure_filters]
             outer_lines.append("WHERE " + " AND ".join(mf_conds))
         if ctx.top_n:
             rank_fn = "DENSE_RANK()" if ctx.top_n.include_ties else "ROW_NUMBER()"
             direction = "ASC" if ctx.top_n.direction.upper() == "ASC" else "DESC"
-            outer_lines.append(f"QUALIFY {rank_fn} OVER (ORDER BY metric_value {direction}) <= {int(ctx.top_n.limit)}")
+            outer_lines.append(f"QUALIFY {rank_fn} OVER (ORDER BY `metric_value` {direction}) <= {int(ctx.top_n.limit)}")
         final_sql = "\n".join(outer_lines)
     else:
         final_sql = base_sql

@@ -171,14 +171,28 @@ def render_matrix_html(
     matrix: dict[str, Any],
     data_readiness: dict[str, Any] | None = None,
 ) -> str:
-    """Render an HTML table for the hierarchical matrix with explicit missing-data warning."""
+    """Render an HTML table for the hierarchical matrix with explicit missing-data warning and no empty 0.00 total."""
     banner_html = ""
-    if data_readiness and not data_readiness.get("has_consulted_data", False):
+    has_consulted_data = True if data_readiness is None else bool(data_readiness.get("has_consulted_data", False))
+    if data_readiness and not has_consulted_data:
         msg = str(data_readiness.get("banner") or "Sem dados consultados no Databricks — relatório não homologado.")
         banner_html = f'<div class="pbi-warning-banner" role="alert">{html.escape(msg)}</div>\n'
 
     value_cols = matrix.get("value_cols", [])
     headers = "".join(f"<th>{html.escape(str(c))}</th>" for c in value_cols)
+    has_rows = has_consulted_data and int(matrix.get("source_row_count") or 0) > 0
+
+    if not has_rows:
+        colspan = max(1, 1 + len(value_cols))
+        return (
+            banner_html
+            + '<table class="pbi-hierarchical-matrix">\n'
+            + f"<thead><tr><th>Hierarquia</th>{headers}</tr></thead>\n"
+            + "<tbody>\n"
+            + f'<tr class="pbi-empty-row"><td colspan="{colspan}">Sem dados consultados — nenhum total calculado.</td></tr>\n'
+            + "</tbody>\n"
+            + "</table>"
+        )
 
     body_rows: list[str] = []
     for row in matrix.get("visible_rows", []):
