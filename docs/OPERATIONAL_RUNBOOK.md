@@ -1,31 +1,38 @@
-# Runbook Operacional de 1 Página — Fábrica Agêntica DGE-IF (`v1.8.0`)
+# Runbook Operacional de 1 Página — Fábrica Agêntica DGE-IF (`v6.0.0`)
 
-Guia rápido de operação diária, validação pré-PR e recuperação de falhas para Engenharia de Dados, Platform e Gestão.
+Guia rápido de operação diária, compliance autônomo, validação pré-PR e recuperação de falhas para Engenharia de Dados, BI, IA e FDE.
 
 ---
 
-## 1. Fluxo Diário em 5 Comandos
+## 1. Fluxo Diário em 6 Comandos
 
 ```bash
-# 1. Triagem incremental de novos arquivos brutos (0 tokens de LLM)
+# 0. Verificar/aplicar perfil autônomo de compliance (inicia no Perfil 1: standard -> no-hooks -> zero-trace)
+.venv/bin/python scripts/configure-compliance-mode.py --mode auto
+
+# 1. Triagem incremental de novos arquivos brutos (0 tokens de LLM) e preflight Git
+.venv/bin/python scripts/preflight-check.py --offline
 .venv/bin/python scripts/intake-inventory.py delta-brief
 
 # 2. Consultar impacto estrutural + lições aprendidas antes de codar
 .venv/bin/whyloom impact <arquivo>
-npx dge learnings --about "<tema>"
+npx --no-install dge learnings --about "<tema>"
 
 # 3. Rodar todos os Gates L1/L2 localmente antes do PR
 .venv/bin/python scripts/validate-factory-spec.py
 .venv/bin/python scripts/validate-archflow-versioning.py
+.venv/bin/python scripts/validate-factory-flow-gate.py --repo-root . --base-ref main --head-ref HEAD
+.venv/bin/python scripts/validate-dge-evidences.py --repo-root .
 .venv/bin/python scripts/pbi-tmdl-gate.py --project-dir bi/orders_executive --strict
 .venv/bin/python src/databricks_factory/finops/finops_gate.py --repo-root . --budget src/databricks_factory/contracts/finops_budget.yaml
 .venv/bin/python src/databricks_factory/quality/dq_runner.py --contract src/databricks_factory/contracts/orders_contract.yaml
 .venv/bin/python src/databricks_factory/metrics/metric_parity.py --repo-root .
-.venv/bin/python -m pytest -v
-npx dge validate
+.venv/bin/python scripts/genie-parity-validator.py --repo-root .
+PYTHONPATH=src .venv/bin/python -m pytest -q
+npx --no-install dge validate
 
-# 4. Validar Databricks DABs (strict)
-databricks bundle validate --strict --target dev
+# 4. Validar Databricks DABs (strict) em dev, hml e prod
+databricks bundle validate --strict --target dev --var warehouse_id=<ID> --var alert_email=<EMAIL>
 
 # 5. Consolidar aprendizados + gerar Status Semanal (Gestão + Técnico)
 ./scripts/compound-and-refresh.sh
@@ -34,12 +41,14 @@ databricks bundle validate --strict --target dev
 
 ---
 
-## 2. Serviços Locais & Interfaces
+## 2. Serviços Locais, Databricks App & Interfaces
 
-| Serviço | Comando | URL Local |
+| Serviço | Comando | URL |
 | :--- | :--- | :--- |
-| **Cockpit DGE-IF** | `node apps/cockpit/server/index.mjs` (ou `npm run cockpit:dev`) | http://127.0.0.1:4175/ |
-| **Databricks App React (`DEM-002`)** | `node apps/orders_bi_app/server/index.mjs` | http://127.0.0.1:4180/ |
+| **Portal Unificado Dual (Fábrica + Power BI + Apresentações)** | `node apps/factory_portal/server/index.mjs` *(ou `docker compose up portal`)* | http://127.0.0.1:4185/ |
+| **Orders BI App (React + Data Show 5 Visões)** | `node apps/orders_bi_app/server/index.mjs` | http://127.0.0.1:4180/ |
+| **Cockpit DGE-IF** | `node apps/cockpit/server/index.mjs` *(ou `npm run cockpit:dev`)* | http://127.0.0.1:4175/ |
+| **Deploy Databricks Apps (1 Slot Corporativo)** | `bash apps/factory_portal/deploy-databricks-app.sh dev <PROFILE>` | `https://fabrica-dge-portal-dev-<workspace-id>.aws.databricksapps.com` |
 
 ---
 

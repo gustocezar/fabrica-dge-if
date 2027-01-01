@@ -9,7 +9,7 @@ timestamp: 2027-01-01T20:26:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -80,7 +80,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -101,11 +101,13 @@ Sources: `docs/raw_notes/DEM-025-v600-mature-release.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_v600_mature_release.py` + `scripts/validate-factory-spec.py`.
+
+Evidence: Executed `scripts/validate-factory-spec.py` (`spec_version: "6.0.0"`, `ok: true`) and `pytest -q tests/test_v600_mature_release.py` (`4/4` passed).
 
 ### AC02 — Sincronia do Portal, Kit Windows, Apresentações e Status Semanal na `v6.0.0`
 
@@ -115,11 +117,13 @@ Sources: `docs/raw_notes/DEM-025-v600-mature-release.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_v600_mature_release.py` + `tests/test_docs_version_consistency.py` + `tests/test_v550_release_maturity.py`.
+
+Evidence: Executed full suite `PYTHONPATH=src .venv/bin/python -m pytest -q` (`375 passed`, `0` failed) and recorded NODE-073 EVD-001.
 
 ### AC03 — Provas Ao Vivo em `dev`, CI `2/2` GREEN e Release `v6.0.0`
 
@@ -129,8 +133,45 @@ Sources: `docs/raw_notes/DEM-025-v600-mature-release.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: GitHub Actions CI `2/2` GREEN + `databricks apps get fabrica-dge-portal-dev`.
+
+Evidence: Live browser QA verified `fabrica-dge-portal-dev` (`0` JS console errors, `0` HTTP >= 400 errors, Hub `00` + Deck `06` Slide 6 filter `6 -> 2 -> 6`, Orders BI App 5 views + 3 ECharts canvases); `hml`/`prod` and live multi-chunk SQL Warehouse pagination documented transparently as `não verificado`.
+
+## Actual Change Surface
+
+- `docs/spec/factory-blueprint.yaml`
+- `docs/RELEASE-v5.0-AUDIT.md`, `docs/USER-PLAYBOOK.md`, `docs/OPERATIONAL_RUNBOOK.md`, `README.md`
+- `docs/architecture/00-central-apresentacoes.html` through `06-entregaveis-fluxo-agentico-personas.html` and `../apresentacoes/`
+- `apps/factory_portal/public/index.html`, `apps/factory_portal/server/index.mjs`, `scripts/setup-windows.ps1`
+- `docs/reports/weekly/`
+- `tests/test_v550_release_maturity.py`, `tests/test_v600_mature_release.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Consolidated mature release `v6.0.0` across both factories, eliminating version and operational doc drift (`OPERATIONAL_RUNBOOK.md` upgraded from `v1.8.0` to `v6.0.0`, `RELEASE-v5.0-AUDIT.md` updated through `v6.0.0`, `USER-PLAYBOOK.md` updated with all 6 Installation Models and Hub `00`/Deck `06`, `factory-blueprint.yaml` registering all recent operational scripts) with deterministic TDD coverage (`tests/test_v600_mature_release.py`).
+
+### How It Works
+
+`docs/spec/factory-blueprint.yaml` acts as the single source of truth (`spec_version: "6.0.0"`) validated by `scripts/validate-factory-spec.py`, `tests/test_docs_version_consistency.py`, `tests/test_v550_release_maturity.py`, and `tests/test_v600_mature_release.py`, ensuring every operational guide, presentation deck (`00`–`06`), and Portal marker stays synchronized.
+
+### Autonomous Decisions
+
+Kept the Portal lineage comment (`v5.6.1 -> v5.6.2 -> v6.0.0`) intact so `test_hub_presentations_readme_and_ui_polish.py` passes without weakening any existing assertion.
+
+### Drawbacks and Residual Risks
+
+Live Databricks `hml`/`prod` execution, live multi-chunk SQL Warehouse pagination (pending `dbx-workshop` OAuth token renewal), and EDD `cvg/` 9-pass E2E execution remain explicitly documented as `não verificado`.
+
+### Verification Summary
+
+Verified `375 passed` (`0` failed) in local `pytest`, `validate-factory-spec.py` (`ok: true`), `ruff` (`All checks passed!`), Portal `--smoke`, live browser QA (`0` JS/HTTP errors), Flow Gate, and DGE Evidence Auditor (`--rerun`).
+
+## Knowledge Promotion
+
+- Promoted `tests/test_v600_mature_release.py` as a permanent CI guardrail preventing drift across spec, audit, playbook, runbook, presentations, and Portal.

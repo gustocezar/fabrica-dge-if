@@ -2992,7 +2992,7 @@
         "REQ-076"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v600_mature_release.py tests/test_v550_release_maturity.py tests/test_docs_version_consistency.py tests/test_hub_presentations_readme_and_ui_polish.py"

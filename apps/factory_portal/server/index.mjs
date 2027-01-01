@@ -972,7 +972,7 @@ function serveFile(res, filePath) {
   return true;
 }
 
-// Plataforma Dual — evolução v5.6.1 -> v5.6.2 (Perfis de Compliance Autônomos)
+// Plataforma Dual — evolução v5.6.1 -> v5.6.2 -> v6.0.0 (Versão Madura)
 export function resolveComplianceProfile(env = process.env) {
   const truthy = (v) => ['1', 'true', 'yes', 'on'].includes(String(v || '').trim().toLowerCase());
   const falsy = (v) => ['0', 'false', 'no', 'off'].includes(String(v || '').trim().toLowerCase());
@@ -1078,7 +1078,7 @@ function shellQuote(val) {
   return `'${String(val).replace(/'/g, `'\\''`)}'`;
 }
 
-export function buildProposePrCommand(branch, title, changedFiles = [], versionLabel = 'v5.6.2') {
+export function buildProposePrCommand(branch, title, changedFiles = [], versionLabel = 'v6.0.0') {
   const qBranch = shellQuote(branch);
   const qTitle = shellQuote(title);
   const qBody = shellQuote(`Gerado via Portal da Fábrica Agêntica (${versionLabel})`);
@@ -1627,7 +1627,7 @@ print(r.stdout)
         const st = execFileSync('git', ['-C', REPO_ROOT, 'status', '--short'], { encoding: 'utf-8' });
         changedFiles = st.trim().split('\n').filter(Boolean);
       } catch {}
-      const ghPrCommand = buildProposePrCommand(branch, title, changedFiles, 'v5.6.2');
+      const ghPrCommand = buildProposePrCommand(branch, title, changedFiles, 'v6.0.0');
       return sendJson(res, 200, {
         ok: true,
         mode: 'safe-pr-proposal',
