@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2027-01-01T15:43:07.654Z",
-    "rev": 256
+    "updated_at": "2027-01-01T17:11:46.606Z",
+    "rev": 259
   },
   "demands": [
     {
@@ -214,6 +214,14 @@
       "source": "docs/raw_notes/DEM-022-rodada-6-parte-b-processo-e-docs.md",
       "summary": "Correções B1–B5 de processo, governança e docs na branch local sem push/tag/accept",
       "outcome": "Corrigir os 5 itens da Parte B (B1 autoaceite autorizado + integridade de commit + CI, B2 status semanal/Genie validated_at/decks coerentes, B3 proteção de tests/delivery-graph/.intentwise no flow gate, B4 hardening de validate-dge-evidences.py contra falsos pytest, B5 tabela antigo->novo e aviso de re-clone pós-reescrita).",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-023",
+      "title": "DEM-023 Central Unificada de Apresentações, Fluxograma Agêntico (DE/DA/AI/FDE), README Moderno e Polimento Visual v5.6.1",
+      "source": "docs/raw_notes/DEM-023-hub-apresentacoes-fluxo-agentico-readme-ui.md",
+      "outcome": "Hub unificado 00-central-apresentacoes.html + Deck 06 (12 entregáveis, fluxograma agêntico animado, DE/DA/AI/FDE) + README moderno + 4 correções visuais BI/Portal",
       "constraints": [],
       "non_goals": []
     }
@@ -1336,6 +1344,22 @@
         "method": "manual-review",
         "required_evidence": [
           "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b5_commit_refs_and_rewrite_notice.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-074",
+      "demand_id": "DEM-023",
+      "statement": "Central Unificada de Apresentações + Deck 06 + README moderno com fluxograma agêntico e índice + 4 correções visuais no BI App e Portal",
+      "priority": "must",
+      "acceptance": [
+        "Hub 00 + Deck 06 UTF-8 sincronizados",
+        "README com fluxo animado/Mermaid/personas/índice e UI sem sobras pré-A4"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "pytest tests/test_hub_presentations_readme_and_ui_polish.py tests/test_v550_release_maturity.py"
         ]
       }
     }
@@ -2856,6 +2880,27 @@
           "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b5_commit_refs_and_rewrite_notice.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-070/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-071",
+      "title": "Implementar Hub Unificado de Apresentações, Deck 06, README Agêntico e Polimento Visual v5.6.1",
+      "type": "implementation",
+      "track": "TRK-dabs-contracts",
+      "requirement_ids": [
+        "REQ-074"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_hub_presentations_readme_and_ui_polish.py tests/test_v550_release_maturity.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-023/evidence/NODE-071/"
       },
       "sync": {
         "linear_issue_id": null,
