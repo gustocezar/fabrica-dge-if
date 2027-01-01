@@ -676,7 +676,7 @@
           <h3 class="status-ok">✓ Comprovado por Execução Real</h3>
           <ul>
             <li><strong>CI GitHub Actions (2/2 GREEN) nos dois repos:</strong> <code>ruff</code>, <code>pytest</code> (incl. PySpark 4.0.5 local + Holdouts), Flow Gate, Evidências DGE, Readiness EDD (Tier 1 HMAC), Gitleaks v8.30.1 e <strong>Linux Docker QA Suite 12/12 Gates</strong>.</li>
-            <li><strong>Databricks <code>dev</code> ao vivo (<code>dbx-workshop</code>):</strong> deploy DABs <code>fabrica-dge-if-databricks</code>, orquestrador <code>ensure_fx_reference_tables</code> + <code>run_orders_sdp</code> + <code>run_data_quality_gate</code> (16/17 checks OK incl. A6 FX 730d; apenas SLA 24h reprovado honestamente pela idade da massa de teste).</li>
+            <li><strong>Databricks <code>dev</code> ao vivo (<code>dbx-workshop</code>):</strong> deploy DABs <code>fabrica-dge-if-databricks</code>, orquestrador <code>ensure_fx_reference_tables</code> + <code>run_orders_sdp</code> + <code>run_data_quality_gate</code> com <strong>17/17 checks PASS</strong> (incluindo A6 FX 730d e SLA 24h com <code>0.02h</code>), além de <strong>paginação multi-chunk real</strong> no <code>dbx-sql-executor.py</code> (<code>3</code> chunks / <code>15.000</code> linhas sem truncamento).</li>
             <li><strong>Portal Unificado &amp; BI App ao vivo (<code>fabrica-dge-portal-dev</code>):</strong> OBO real na UC Metric View, 5 visões Data Show sem rótulos de seguros ou meta 88%, persistência durável em UC Volume e 0 erros JS/HTTP.</li>
             <li><strong>Prova Genie 5 Pontas:</strong> <code>docs/GENIE-PARITY-PROOF.json</code> válida (127 locais + 9 ao vivo separados; validade de 7 dias checada automaticamente).</li>
           </ul>
@@ -685,7 +685,6 @@
           <h3 class="status-warn">⚠ Explicitamente Não Verificado Hoje</h3>
           <ul>
             <li><strong>Ambientes <code>hml</code> e <code>prod</code> no Databricks:</strong> a resolução de configuração e <code>bundle validate --strict</code> estão prontas, mas deploy/jobs ao vivo em <code>hml</code>/<code>prod</code> ainda não foram executados.</li>
-            <li><strong>Paginação multi-chunk em SQL Warehouse real (A2):</strong> validada por testes unitários com payloads simulados, ainda sem exercício contra tabela real &gt;1 chunk ao vivo.</li>
             <li><strong>Converge 9 Passes / <code>THE BARRIER</code> (EDD):</strong> capacidade documentada e disponível, porém ainda não executada ponta a ponta em uma demanda real (execução atual via Task-Spec HMAC + autoaceite autorizado do mantenedor único).</li>
           </ul>
         </div>
