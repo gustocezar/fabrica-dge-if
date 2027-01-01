@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-069",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b4_evidence_validator_blocks_fake_pytest.py passed",
+      "satisfies": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b4_evidence_validator_blocks_fake_pytest.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_r6_b4_evidence_validator_blocks_fake_pytest.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2027-01-01T15:41:48.442Z"
+    }
+  ]
+}
