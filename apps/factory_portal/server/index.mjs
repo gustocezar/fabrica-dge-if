@@ -972,8 +972,64 @@ function serveFile(res, filePath) {
   return true;
 }
 
+// Plataforma Dual — evolução v5.6.1 -> v5.6.2 (Perfis de Compliance Autônomos)
+export function resolveComplianceProfile(env = process.env) {
+  const truthy = (v) => ['1', 'true', 'yes', 'on'].includes(String(v || '').trim().toLowerCase());
+  const falsy = (v) => ['0', 'false', 'no', 'off'].includes(String(v || '').trim().toLowerCase());
+  const valid = new Set(['standard', 'no-hooks', 'zero-trace']);
+  const explicit = String(env?.FACTORY_COMPLIANCE_PROFILE || '').trim().toLowerCase();
+
+  let selectedProfile = 'standard';
+  let autoAdjusted = false;
+  const reasons = [];
+
+  if (explicit && explicit !== 'auto' && valid.has(explicit)) {
+    selectedProfile = explicit;
+    reasons.push(`Seleção explícita via FACTORY_COMPLIANCE_PROFILE=${explicit}.`);
+  } else {
+    const zeroReasons = [];
+    if (falsy(env?.FACTORY_ALLOW_FILE_TRACE)) zeroReasons.push('FACTORY_ALLOW_FILE_TRACE=0');
+    if (truthy(env?.FACTORY_PII_STRICT)) zeroReasons.push('FACTORY_PII_STRICT=1');
+    if (truthy(env?.CORPORATE_DLP_MODE)) zeroReasons.push('CORPORATE_DLP_MODE=1');
+    if (truthy(env?.FACTORY_EPHEMERAL_TRACE)) zeroReasons.push('FACTORY_EPHEMERAL_TRACE=1');
+
+    const noHooksReasons = [];
+    if (falsy(env?.FACTORY_ALLOW_HOOKS)) noHooksReasons.push('FACTORY_ALLOW_HOOKS=0');
+    if (String(env?.FACTORY_RUNTIME || '').trim().toLowerCase() === 'databricks-apps' || Boolean(String(env?.DATABRICKS_APP_NAME || '').trim())) {
+      noHooksReasons.push('runtime=databricks-apps');
+    }
+    if (String(env?.POWERSHELL_LANGUAGE_MODE || '').trim().toLowerCase() === 'constrainedlanguage') {
+      noHooksReasons.push('PowerShell ConstrainedLanguage');
+    }
+
+    if (zeroReasons.length > 0) {
+      selectedProfile = 'zero-trace';
+      autoAdjusted = true;
+      reasons.push(...zeroReasons);
+    } else if (noHooksReasons.length > 0) {
+      selectedProfile = 'no-hooks';
+      autoAdjusted = true;
+      reasons.push(...noHooksReasons);
+    } else {
+      selectedProfile = 'standard';
+      reasons.push('Ambiente compatível com escrita e hooks; mantido Perfil 1 (standard).');
+    }
+  }
+
+  return {
+    startingProfile: 'standard',
+    selectedProfile,
+    autoAdjusted,
+    skillsEnabled: true,
+    hooksEnabled: selectedProfile === 'standard',
+    fileTraceMode: selectedProfile === 'zero-trace' ? 'sanitized-metadata-only' : 'full',
+    reasons,
+  };
+}
+
 function getPortalStatus(req) {
   const userEmail = req?.headers?.['x-forwarded-email'] || (IS_DATABRICKS_APP ? 'databricks-sso-user' : 'local-developer');
+  const complianceProfile = resolveComplianceProfile(process.env);
   const decks = [];
   if (existsSync(ARCH_DIR)) {
     for (const f of [
@@ -1013,6 +1069,7 @@ function getPortalStatus(req) {
       persistenceMode: PERSISTENCE_MODE,
       stateDir: STATE_DIR === REPO_ROOT ? 'workspace-local' : STATE_DIR,
     },
+    complianceProfile,
     capabilities: detectActionCapabilities(REPO_ROOT),
   };
 }
@@ -1021,7 +1078,7 @@ function shellQuote(val) {
   return `'${String(val).replace(/'/g, `'\\''`)}'`;
 }
 
-export function buildProposePrCommand(branch, title, changedFiles = [], versionLabel = 'v5.6.1') {
+export function buildProposePrCommand(branch, title, changedFiles = [], versionLabel = 'v5.6.2') {
   const qBranch = shellQuote(branch);
   const qTitle = shellQuote(title);
   const qBody = shellQuote(`Gerado via Portal da Fábrica Agêntica (${versionLabel})`);
@@ -1570,7 +1627,7 @@ print(r.stdout)
         const st = execFileSync('git', ['-C', REPO_ROOT, 'status', '--short'], { encoding: 'utf-8' });
         changedFiles = st.trim().split('\n').filter(Boolean);
       } catch {}
-      const ghPrCommand = buildProposePrCommand(branch, title, changedFiles, 'v5.6.1');
+      const ghPrCommand = buildProposePrCommand(branch, title, changedFiles, 'v5.6.2');
       return sendJson(res, 200, {
         ok: true,
         mode: 'safe-pr-proposal',

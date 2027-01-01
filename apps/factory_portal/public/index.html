@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v5.6.1)</title>
+  <!-- Plataforma Dual — evolução v5.6.1 -> v5.6.2 (Perfis de Compliance Autônomos) -->
+  <title>Fábrica Agêntica de Dados + Estúdio Power BI (v5.6.2)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -263,7 +264,7 @@
 <body>
   <aside class="mobile-collapsed" id="portalSidebar">
     <div class="brand">
-      <div class="brand-eyebrow">Plataforma Dual • v5.6.1</div>
+      <div class="brand-eyebrow">Plataforma Dual • v5.6.2</div>
       <h1 id="brandTitle">Fábrica Agêntica</h1>
       <span class="runtime-pill"><span class="dot"></span><span id="runtimeText">Carregando...</span></span>
       <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-expanded="false" onclick="toggleMobileSidebar()">
@@ -361,7 +362,9 @@
     <div class="sidebar-foot">
       <div><strong>Metric View ativa:</strong><br><code id="metricSourceCode">main.orders_medallion_dev.orders_executive_metrics</code></div>
       <div style="margin-top:4px;"><strong>Persistência:</strong> <span id="persistenceBadge">Local Git</span></div>
-      <div style="margin-top:6px;"><a href="/user-playbook" target="_blank" style="color:var(--cyan);text-decoration:none;font-weight:600;">📖 Guia Rápido + RACI (2 min) ↗</a></div>
+      <div style="margin-top:4px;"><strong>Compliance:</strong> <span id="complianceBadge">standard (Perfil 1)</span></div>
+      <div style="margin-top:6px;"><a href="/apresentacoes/00-central-apresentacoes.html" target="_blank" style="color:var(--green);text-decoration:none;font-weight:700;">📑 Central de Apresentações ↗</a></div>
+      <div style="margin-top:4px;"><a href="/user-playbook" target="_blank" style="color:var(--cyan);text-decoration:none;font-weight:600;">📖 Guia Rápido + RACI (2 min) ↗</a></div>
       <div style="margin-top:4px;"><a href="/api/setup-windows.ps1" style="color:var(--green);text-decoration:none;font-weight:600;">🪟 Setup Windows 1-Clique (.ps1) ⬇</a></div>
       <div style="margin-top:4px;">Modo Dual: Local/Docker e Databricks Apps (1 slot).</div>
     </div>
@@ -1154,6 +1157,12 @@
         const pm = st.dualMode?.persistenceMode || 'local-git-workspace';
         const pb = document.getElementById('persistenceBadge');
         if (pb) pb.textContent = (pm === 'unity-catalog-volume' || pm === 'databricks-uc-volume-files-api') ? 'UC Volume (Durável)' : (pm === 'external-state-dir' ? 'Diretório Externo' : 'Local Git');
+        const cb = document.getElementById('complianceBadge');
+        if (cb && st.complianceProfile) {
+          const cp = st.complianceProfile;
+          cb.textContent = `${cp.selectedProfile}${cp.autoAdjusted ? ' (auto)' : ' (Perfil 1)'}`;
+          cb.title = (cp.reasons || []).join(' | ');
+        }
 
         const decks = st.routes?.decks || [];
         const labels = {

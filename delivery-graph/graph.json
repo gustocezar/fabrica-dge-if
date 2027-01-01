@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2027-01-01T17:18:54.596Z",
-    "rev": 261
+    "updated_at": "2027-01-01T18:22:18.197Z",
+    "rev": 266
   },
   "demands": [
     {
@@ -222,6 +222,14 @@
       "title": "DEM-023 Central Unificada de Apresentações, Fluxograma Agêntico (DE/DA/AI/FDE), README Moderno e Polimento Visual v5.6.1",
       "source": "docs/raw_notes/DEM-023-hub-apresentacoes-fluxo-agentico-readme-ui.md",
       "outcome": "Hub unificado 00-central-apresentacoes.html + Deck 06 (12 entregáveis, fluxograma agêntico animado, DE/DA/AI/FDE) + README moderno + 4 correções visuais BI/Portal",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-024",
+      "title": "DEM-024 Perfis de Compliance Autônomos (standard -> no-hooks -> zero-trace) com Alternância Reversível",
+      "source": "docs/raw_notes/DEM-024-autonomous-compliance-profiles.md",
+      "outcome": "Motor compliance_profile.py + CLI configure-compliance-mode.py começando em standard e auto-adaptando para no-hooks/zero-trace sem perda de arquivos nem vazamento de dados + Portal/docs v5.6.2",
       "constraints": [],
       "non_goals": []
     }
@@ -1360,6 +1368,23 @@
         "method": "manual-review",
         "required_evidence": [
           "pytest tests/test_hub_presentations_readme_and_ui_polish.py tests/test_v550_release_maturity.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-075",
+      "demand_id": "DEM-024",
+      "statement": "Perfis autônomos standard/no-hooks/zero-trace com alternância reversível .github/hooks <-> .github/hooks.disabled, sanitização zero-trace e badge no Portal v5.6.2",
+      "priority": "must",
+      "acceptance": [
+        "Começa em standard",
+        "adapta autonomamente",
+        "alternância reversível 0 perda e redação PII/tokens comprovadas em TDD"
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "pytest tests/test_compliance_profiles_autonomous.py tests/test_docs_version_consistency.py"
         ]
       }
     }
@@ -2901,6 +2926,27 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_hub_presentations_readme_and_ui_polish.py tests/test_v550_release_maturity.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-023/evidence/NODE-071/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-072",
+      "title": "Implementar Perfis de Compliance Autônomos (standard/no-hooks/zero-trace), CLI Reversível e Integração Portal/Docs v5.6.2",
+      "type": "implementation",
+      "track": "TRK-dabs-contracts",
+      "requirement_ids": [
+        "REQ-075"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_compliance_profiles_autonomous.py tests/test_docs_version_consistency.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-024/evidence/NODE-072/"
       },
       "sync": {
         "linear_issue_id": null,

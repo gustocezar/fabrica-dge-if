@@ -2,7 +2,7 @@
   <img src="assets/macro-flow-agentic.svg" alt="Macro Fluxo Agêntico Animado — Fábrica Databricks DGE-IF (Layers, Módulos, Skills, Gates e 12 Entregáveis)" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v5.6.1)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v5.6.2)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -18,7 +18,7 @@
 
 ---
 
-## Resumo Executivo (`v5.6.1`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.0`)
+## Resumo Executivo (`v5.6.2`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.0` → `v5.6.1`)
 
 A **Fábrica Agêntica DGE-IF** transforma um pedido de negócio em **entregas auditáveis de dados, BI e IA no Databricks** — sem código fora de contrato, sem aproximações silenciosas em DAX/SQL/FX e sem marcar `done` sem evidência executada.
 
@@ -114,6 +114,16 @@ flowchart LR
 | **Analista de Dados / BI (DA)** | Fidelidade DAX ↔ UC Metric View, Power BI-as-Code sem quebrar layout e visuais confiáveis | PBIP/TMDL/PBIR + `.pbit` Studio, Layout Lock, Regressão R1–R6, Data Show (5 visões), Espelho HTML | Estações **L1, L4 e L1-BI** (fórmulas DAX → paridade 30/30 → validação visual) | `pbi-tmdl-gate --strict` + `R1–R6` + `metric_parity` 30/30 + reconciliação 4P |
 | **Engenheiro de IA (AI Eng)** | Semântica para agentes (Ontologia + Genie), contratos anti-alucinação e evals determinísticos | `orders_ontology.yaml`/JSON-LD, `genie_space_bundle.json`, Intentwise/Task-Spec HMAC, Flow Gate e auditores anti-gaming | Estações **L2, L4-IA e L5** (contrato pré-código → Ontologia/Genie → CI gates) | `ontology-engine` 100/100 + Flow Gate `ok=true` + evidências/readiness 0 erros |
 | **FDE (Forward Deployed Engineer)** | Velocidade com rigor em cliente: discovery, App 24/7 em 1 slot, migração BI e handoff executivo | Portal Dual Databricks Apps, Orquestrador Power BI + Runbook Copilot CLI, Kit Windows Zero-Shell, Hub de Apresentações | **Ponta a ponta (L1 → L5 → Entrega)** conectando cliente, DE, DA e AI Eng | CI `2/2` GREEN + deploy autorizado + verificação visual ao vivo + `Outcome Brief` |
+
+### Perfis de Compliance Autônomos — Skills, Hooks & Rastro em Arquivo (`standard` → `no-hooks` → `zero-trace`)
+
+A fábrica inicia sempre no **Perfil 1 (`standard`)** e escolhe autonomamente o modo mais seguro conforme o ambiente (`python scripts/configure-compliance-mode.py --mode auto [--apply]`):
+
+| Perfil | Skills (`SKILL.md`) | Hooks (`.github/hooks/`) | Rastro em Arquivo | Quando é selecionado autonomamente |
+| :--- | :---: | :---: | :--- | :--- |
+| **1. `standard` *(padrão inicial)*** | Ativas | Ativos | Completo (governança no Git) | Host local/dev compatível com escrita e shell POSIX. |
+| **2. `no-hooks`** | Ativas | **Arquivados reversivelmente** em `.github/hooks.disabled` (0 perda) | Completo (governança + CI) | Windows sem shell POSIX / `ConstrainedLanguage`, Databricks Apps (`FACTORY_RUNTIME=databricks-apps`) ou `FACTORY_ALLOW_HOOKS=0`. |
+| **3. `zero-trace`** | Ativas | **Arquivados reversivelmente** (0 perda) | **Apenas metadados sanitizados** (`exit_code`, contagens e `stdout_sha256` — sem `stdout`/PII/tokens brutos) | `FACTORY_ALLOW_FILE_TRACE=0`, `FACTORY_PII_STRICT=1`, `CORPORATE_DLP_MODE=1`, `FACTORY_EPHEMERAL_TRACE=1` ou workspace read-only. |
 
 ---
 

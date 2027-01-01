@@ -1,4 +1,4 @@
-# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.6.1`, evoluindo `v5.5.0` / `v5.4.0`)
+# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.6.2`, evoluindo `v5.6.1` / `v5.5.0` / `v5.4.0`)
 
 Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) opera a plataforma no dia a dia.
 
@@ -28,6 +28,13 @@ bash apps/factory_portal/deploy-databricks-app.sh dev dbx-workshop
 ### Opção D — Windows Corporativo (1-clique sem permissão de Admin & Fallback sem Shell `BaseContainer`)
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
+```
+
+### Perfis de Compliance Autônomos (Skills, Hooks & Rastro em Arquivo)
+A fábrica começa sempre no **Perfil 1 (`standard`)** e adapta autonomamente conforme o ambiente (`python scripts/configure-compliance-mode.py --mode auto [--apply]`):
+- **`standard` (Perfil 1 — Padrão):** Skills + Hooks locais + rastro completo de governança.
+- **`no-hooks` (Perfil 2 — Sem Hooks):** automático em Windows sem shell POSIX / `ConstrainedLanguage` / `databricks-apps` / `FACTORY_ALLOW_HOOKS=0`. Arquiva `.github/hooks` em `.github/hooks.disabled` (100% reversível, zero perda de arquivos).
+- **`zero-trace` (Perfil 3 — Corporativo Restrito / DLP):** automático com `FACTORY_ALLOW_FILE_TRACE=0`, `FACTORY_PII_STRICT=1`, `CORPORATE_DLP_MODE=1` ou workspace read-only. Sem hooks e sem `stdout` bruto em arquivo (grava apenas `exit_code`, contagens e `stdout_sha256`).
 # Se o agente do VS Code / Copilot estiver sem shell por bloqueio de BaseContainer:
 powershell -ExecutionPolicy Bypass -File scripts\run-local-gates.ps1
 # Preflight operacional (bloqueia raiz Git igual ao diretório home) + Orquestrador E2E Power BI (v5.4.0 / v5.5.0 + Data Show):
