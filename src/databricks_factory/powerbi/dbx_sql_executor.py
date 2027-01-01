@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -14,6 +15,7 @@ from typing import Any
 DEFAULT_AUTH_TIMEOUT_SEC = 60
 DEFAULT_QUERY_TIMEOUT_SEC = 120
 DEFAULT_MAX_ROWS = 50_000
+DEFAULT_POLL_INTERVAL_SEC = 2.0
 
 
 @dataclass(frozen=True)
@@ -101,13 +103,76 @@ class ResumableBatchExecutor:
         work_dir: Path,
         runner: Callable[..., subprocess.CompletedProcess[str]] | None = None,
         max_rows: int = DEFAULT_MAX_ROWS,
+        sleep_fn: Callable[[float], None] = time.sleep,
+        monotonic_fn: Callable[[], float] = time.monotonic,
+        poll_interval_sec: float = DEFAULT_POLL_INTERVAL_SEC,
     ) -> None:
         self.target = target
         self.work_dir = Path(work_dir)
         self.runner = runner or default_subprocess_runner
         self.max_rows = max_rows
+        self.sleep_fn = sleep_fn
+        self.monotonic_fn = monotonic_fn
+        self.poll_interval_sec = poll_interval_sec
         self.checkpoint_path = self.work_dir / "checkpoint.json"
         self.results_dir = self.work_dir / "results"
+
+    def _invoke_api(
+        self,
+        method: str,
+        path: str,
+        *,
+        payload_json: str = "",
+        timeout: int | None = None,
+    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        cmd = [
+            "databricks",
+            "api",
+            method,
+            path,
+            "--profile",
+            self.target.profile,
+        ]
+        if payload_json:
+            cmd.extend(["--json", "@-"])
+        eff_timeout = timeout if timeout is not None else self.target.query_timeout_sec
+        try:
+            proc = self.runner(cmd, input_text=payload_json, timeout=eff_timeout)
+        except subprocess.TimeoutExpired as exc:
+            return None, {
+                "error_category": "timeout",
+                "error": f"Timeout após {eff_timeout}s: {exc}",
+            }
+        except OSError as exc:
+            return None, {
+                "error_category": "os_error",
+                "error": str(exc),
+            }
+
+        stdout_txt = proc.stdout or ""
+        stderr_txt = proc.stderr or ""
+        if proc.returncode != 0 or not stdout_txt.strip():
+            return None, {
+                "error_category": "cli_error",
+                "returncode": proc.returncode,
+                "error": stderr_txt.strip() or f"CLI retornou código {proc.returncode} sem stdout.",
+            }
+        try:
+            return json.loads(stdout_txt), None
+        except json.JSONDecodeError as exc:
+            return None, {
+                "error_category": "invalid_json",
+                "error": f"JSON inválido no retorno da API: {exc}",
+            }
+
+    def _cancel_statement(self, statement_id: str) -> bool:
+        resp, err = self._invoke_api(
+            "post",
+            f"/api/2.0/sql/statements/{statement_id}/cancel",
+            payload_json="",
+            timeout=min(30, self.target.query_timeout_sec),
+        )
+        return err is None and resp is not None
 
     def ensure_warehouse_running(self, *, current_state: str) -> dict[str, Any]:
         """Nunca inicia ou encerra warehouse compartilhado sem allow_warehouse_start=True."""
@@ -169,6 +234,7 @@ class ResumableBatchExecutor:
             }
             self._save_checkpoint(state)
 
+            start_ts = self.monotonic_fn()
             payload_json = json.dumps(
                 {
                     "warehouse_id": self.target.warehouse_id,
@@ -178,77 +244,71 @@ class ResumableBatchExecutor:
                 },
                 ensure_ascii=False,
             )
-            cmd = [
-                "databricks",
-                "api",
-                "post",
-                "/api/2.0/sql/statements",
-                "--profile",
-                self.target.profile,
-                "--json",
-                "@-",
-            ]
-
-            try:
-                proc = self.runner(cmd, input_text=payload_json, timeout=self.target.query_timeout_sec)
-            except subprocess.TimeoutExpired as exc:
+            resp, api_err = self._invoke_api("post", "/api/2.0/sql/statements", payload_json=payload_json)
+            if api_err is not None or resp is None:
                 qmap[spec.query_id].update(
                     {
                         "status": "failed",
-                        "error_category": "timeout",
-                        "error": f"Timeout após {self.target.query_timeout_sec}s: {exc}",
-                        "finished_at_utc": datetime.now(UTC).isoformat(),
-                    }
-                )
-                self._save_checkpoint(state)
-                continue
-            except OSError as exc:
-                qmap[spec.query_id].update(
-                    {
-                        "status": "failed",
-                        "error_category": "os_error",
-                        "error": str(exc),
+                        **(api_err or {"error_category": "cli_error", "error": "Resposta vazia da API."}),
                         "finished_at_utc": datetime.now(UTC).isoformat(),
                     }
                 )
                 self._save_checkpoint(state)
                 continue
 
-            stdout_txt = proc.stdout or ""
-            stderr_txt = proc.stderr or ""
-            if proc.returncode != 0 or not stdout_txt.strip():
-                qmap[spec.query_id].update(
-                    {
-                        "status": "failed",
-                        "error_category": "cli_error",
-                        "returncode": proc.returncode,
-                        "error": stderr_txt.strip() or f"CLI retornou código {proc.returncode} sem stdout.",
-                        "finished_at_utc": datetime.now(UTC).isoformat(),
-                    }
-                )
-                self._save_checkpoint(state)
+            statement_id = str(resp.get("statement_id") or "").strip()
+            stmt_state = str((resp.get("status") or {}).get("state") or "UNKNOWN").upper()
+
+            # Acompanhar consultas assíncronas (PENDING/RUNNING) até concluir ou cancelar no timeout
+            timed_out_polling = False
+            while stmt_state in ("PENDING", "RUNNING"):
+                if not statement_id:
+                    break
+                if (self.monotonic_fn() - start_ts) >= self.target.query_timeout_sec:
+                    canceled = self._cancel_statement(statement_id)
+                    qmap[spec.query_id].update(
+                        {
+                            "status": "failed",
+                            "error_category": "timeout",
+                            "statement_id": statement_id,
+                            "statement_state": stmt_state,
+                            "canceled": canceled,
+                            "error": (
+                                f"Consulta {statement_id} permaneceu em '{stmt_state}' além do limite "
+                                f"de {self.target.query_timeout_sec}s; cancelamento enviado={canceled}."
+                            ),
+                            "finished_at_utc": datetime.now(UTC).isoformat(),
+                        }
+                    )
+                    self._save_checkpoint(state)
+                    timed_out_polling = True
+                    break
+                self.sleep_fn(self.poll_interval_sec)
+                poll_resp, poll_err = self._invoke_api("get", f"/api/2.0/sql/statements/{statement_id}")
+                if poll_err is not None or poll_resp is None:
+                    qmap[spec.query_id].update(
+                        {
+                            "status": "failed",
+                            "statement_id": statement_id,
+                            **(poll_err or {"error_category": "cli_error", "error": "Falha ao consultar statement_id."}),
+                            "finished_at_utc": datetime.now(UTC).isoformat(),
+                        }
+                    )
+                    self._save_checkpoint(state)
+                    timed_out_polling = True
+                    break
+                resp = poll_resp
+                stmt_state = str((resp.get("status") or {}).get("state") or "UNKNOWN").upper()
+
+            if timed_out_polling:
                 continue
 
-            try:
-                resp = json.loads(stdout_txt)
-            except json.JSONDecodeError as exc:
-                qmap[spec.query_id].update(
-                    {
-                        "status": "failed",
-                        "error_category": "invalid_json",
-                        "error": f"JSON inválido no retorno da API: {exc}",
-                        "finished_at_utc": datetime.now(UTC).isoformat(),
-                    }
-                )
-                self._save_checkpoint(state)
-                continue
-
-            stmt_state = str((resp.get("status") or {}).get("state") or "UNKNOWN")
             if stmt_state != "SUCCEEDED":
                 qmap[spec.query_id].update(
                     {
                         "status": "failed",
                         "error_category": "query_error",
+                        "statement_id": statement_id,
                         "statement_state": stmt_state,
                         "error": json.dumps(resp.get("status") or {}, ensure_ascii=False),
                         "finished_at_utc": datetime.now(UTC).isoformat(),
@@ -259,9 +319,83 @@ class ResumableBatchExecutor:
 
             manifest = resp.get("manifest") or {}
             cols = [c.get("name", "") for c in (manifest.get("schema") or {}).get("columns", [])]
-            rows = (resp.get("result") or {}).get("data_array") or []
-            total_row_count = int(manifest.get("total_row_count") or len(rows))
+            result_obj = resp.get("result") or {}
+            rows: list[Any] = list(result_obj.get("data_array") or [])
+            raw_total = manifest.get("total_row_count")
+            total_row_count = int(raw_total) if raw_total is not None else len(rows)
             is_truncated = bool(manifest.get("truncated")) or len(rows) > self.max_rows or total_row_count > self.max_rows
+
+            # Paginar todos os chunks seguintes via next_chunk_index antes de declarar sucesso
+            chunk_error: dict[str, Any] | None = None
+            if not is_truncated:
+                seen_chunks: set[int] = {int(result_obj.get("chunk_index") or 0)}
+                next_chunk = result_obj.get("next_chunk_index")
+                while next_chunk is not None:
+                    chunk_idx = int(next_chunk)
+                    if chunk_idx in seen_chunks:
+                        chunk_error = {
+                            "error_category": "chunk_fetch_error",
+                            "error": f"Ciclo detectado em next_chunk_index={chunk_idx} para {statement_id}.",
+                        }
+                        break
+                    if not statement_id:
+                        chunk_error = {
+                            "error_category": "chunk_fetch_error",
+                            "error": "statement_id ausente ao buscar próximo chunk.",
+                        }
+                        break
+                    seen_chunks.add(chunk_idx)
+                    c_resp, c_err = self._invoke_api(
+                        "get",
+                        f"/api/2.0/sql/statements/{statement_id}/result/chunks/{chunk_idx}",
+                    )
+                    if c_err is not None or c_resp is None:
+                        chunk_error = {
+                            "error_category": "chunk_fetch_error",
+                            "error": (c_err or {}).get("error", f"Falha ao obter chunk {chunk_idx}."),
+                        }
+                        break
+                    chunk_rows = c_resp.get("data_array") or []
+                    rows.extend(chunk_rows)
+                    if len(rows) > self.max_rows:
+                        is_truncated = True
+                        break
+                    next_chunk = c_resp.get("next_chunk_index")
+
+            if chunk_error is not None:
+                qmap[spec.query_id].update(
+                    {
+                        "status": "failed",
+                        "statement_id": statement_id,
+                        **chunk_error,
+                        "rows_returned": len(rows),
+                        "total_row_count": total_row_count,
+                        "finished_at_utc": datetime.now(UTC).isoformat(),
+                    }
+                )
+                self._save_checkpoint(state)
+                continue
+
+            # Integridade estrita: se não truncado, rows_returned DEVE bater exatamente com total_row_count
+            if not is_truncated and len(rows) != total_row_count:
+                qmap[spec.query_id].update(
+                    {
+                        "status": "failed",
+                        "error_category": "incomplete_result",
+                        "statement_id": statement_id,
+                        "rows_returned": len(rows),
+                        "total_row_count": total_row_count,
+                        "truncated": False,
+                        "error": (
+                            f"Resultado incompleto para {statement_id}: retornadas {len(rows)} "
+                            f"linhas de {total_row_count} declaradas no manifest."
+                        ),
+                        "finished_at_utc": datetime.now(UTC).isoformat(),
+                    }
+                )
+                self._save_checkpoint(state)
+                continue
+
             final_status = "truncated" if is_truncated else "succeeded"
 
             _atomic_write_json(
@@ -270,6 +404,7 @@ class ResumableBatchExecutor:
                     "query_id": spec.query_id,
                     "visual_ref": spec.visual_ref,
                     "sql_sha256": qhash,
+                    "statement_id": statement_id,
                     "status": final_status,
                     "columns": cols,
                     "rows_returned": len(rows),
@@ -282,6 +417,7 @@ class ResumableBatchExecutor:
             qmap[spec.query_id].update(
                 {
                     "status": final_status,
+                    "statement_id": statement_id,
                     "rows_returned": len(rows),
                     "total_row_count": total_row_count,
                     "truncated": is_truncated,
