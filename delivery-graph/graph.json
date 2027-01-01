@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2027-01-01T15:22:39.236Z",
-    "rev": 240
+    "updated_at": "2027-01-01T15:34:21.605Z",
+    "rev": 251
   },
   "demands": [
     {
@@ -205,6 +205,15 @@
       "source": "docs/raw_notes/DEM-021-rodada-6-parte-a-precisao-dados-bi.md",
       "summary": "Correções cirúrgicas A1–A6 da auditoria Rodada 6 em branch local, com TDD e execução Spark real",
       "outcome": "Eliminar os 6 defeitos da Parte A (A1 DAX translator validado em Spark local, A2 SQL executor chunks/polling, A3 Power Query M filtros/List.Dates, A4 telas Data Show sem dados/metas inventados, A5 prévia HTML honesta e ok:false em pbix inválido, A6 gate DQ reprovando FX truncado dentro de 730d), sem criar recursos novos e parando para aprovação antes do código.",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-022",
+      "title": "Rodada 6 (Parte B) — Processo, Governança, Evidências e Documentação (B1–B5)",
+      "source": "docs/raw_notes/DEM-022-rodada-6-parte-b-processo-e-docs.md",
+      "summary": "Correções B1–B5 de processo, governança e docs na branch local sem push/tag/accept",
+      "outcome": "Corrigir os 5 itens da Parte B (B1 autoaceite autorizado + integridade de commit + CI, B2 status semanal/Genie validated_at/decks coerentes, B3 proteção de tests/delivery-graph/.intentwise no flow gate, B4 hardening de validate-dge-evidences.py contra falsos pytest, B5 tabela antigo->novo e aviso de re-clone pós-reescrita).",
       "constraints": [],
       "non_goals": []
     }
@@ -1252,6 +1261,81 @@
         "method": "manual-review",
         "required_evidence": [
           "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a6_dq_fx_730d_truncation.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-069",
+      "demand_id": "DEM-022",
+      "statement": "B1: Modelo honesto de autoaceite autorizado (mantenedor único), validação de commit existente no aceite e execução no CI.",
+      "priority": "must",
+      "acceptance": [
+        "Aceite citando commit inexistente ou anterior ao selo reprova; CI executa check-edd-release-readiness.py."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b1_edd_acceptance_integrity_and_ci.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-070",
+      "demand_id": "DEM-022",
+      "statement": "B2: Tarefas aceitas contam como done no status semanal, prova Genie lê validated_at e decks 02/04/05 + apresentacoes/ ficam coerentes.",
+      "priority": "must",
+      "acceptance": [
+        "Status semanal regenerado sem contradições; decks e apresentacoes/ sincronizados."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b2_docs_decks_weekly_consistency.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-071",
+      "demand_id": "DEM-022",
+      "statement": "B3: Flow gate protege tests/, delivery-graph/ e .intentwise/ e bloqueia afrouxamento de asserções sem demanda.",
+      "priority": "must",
+      "acceptance": [
+        "Trocar assert por assert True em tests/ sem demanda reprova no validate-factory-flow-gate.py."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b3_flow_gate_protects_tests_and_governance.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-072",
+      "demand_id": "DEM-022",
+      "statement": "B4: Validador de evidências DGE exige executável exato, bloqueia --collect-only/--version/-k/--deselect/ls pytest e exige >=1 teste aprovado.",
+      "priority": "must",
+      "acceptance": [
+        "Todos os 5 comandos enganosos listados no B4 reprovam no validate-dge-evidences.py."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b4_evidence_validator_blocks_fake_pytest.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-073",
+      "demand_id": "DEM-022",
+      "statement": "B5: Tabela de mapeamento pós-reescrita 31/12, atualização de citações quebradas e aviso de re-clone em docs.",
+      "priority": "must",
+      "acceptance": [
+        "Todas as citações atuais existem em git cat-file -e e aviso de re-clone está documentado."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b5_commit_refs_and_rewrite_notice.py"
         ]
       }
     }
@@ -2667,6 +2751,111 @@
           "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a6_dq_fx_730d_truncation.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-021/evidence/NODE-065/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-066",
+      "title": "R6-B1: Modelo honesto de aceite, validação de commit e CI",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-069"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b1_edd_acceptance_integrity_and_ci.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-066/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-067",
+      "title": "R6-B2: Status semanal, transição done, Genie validated_at e decks sincronizados",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-070"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b2_docs_decks_weekly_consistency.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-067/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-068",
+      "title": "R6-B3: Proteger tests/, delivery-graph/ e .intentwise/ no Flow Gate",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-071"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b3_flow_gate_protects_tests_and_governance.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-068/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-069",
+      "title": "R6-B4: Bloquear falsos pytest no validador de evidências DGE",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-072"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b4_evidence_validator_blocks_fake_pytest.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-069/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-070",
+      "title": "R6-B5: Corrigir referências quebradas de commits e documentar reescrita",
+      "type": "implementation",
+      "track": "TRK-governance-handoff",
+      "requirement_ids": [
+        "REQ-073"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b5_commit_refs_and_rewrite_notice.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-022/evidence/NODE-070/"
       },
       "sync": {
         "linear_issue_id": null,
