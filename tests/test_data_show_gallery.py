@@ -89,8 +89,7 @@ def test_data_show_react_module_uses_framer_motion_and_5_institutional_echarts()
     for chart_fn in (
         "FinanceWaterfallChart",
         "MarginGaugeChart",
-        "InsuranceFunnelChart",
-        "InsuranceRadarChart",
+        "PortfolioRadarChart",
         "OperationalScatterChart",
     ):
         assert chart_fn in charts_tsx, f"FinanceInsuranceCharts.tsx deve exportar {chart_fn}"

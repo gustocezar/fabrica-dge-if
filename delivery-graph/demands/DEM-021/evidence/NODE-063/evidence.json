@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-063",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a4_honest_insurance_and_targets.py passed",
+      "satisfies": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a4_honest_insurance_and_targets.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_r6_a4_honest_insurance_and_targets.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2027-01-01T01:29:30.226Z"
+    }
+  ]
+}
