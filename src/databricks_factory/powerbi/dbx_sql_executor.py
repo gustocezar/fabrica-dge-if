@@ -186,7 +186,7 @@ class ResumableBatchExecutor:
                 "--profile",
                 self.target.profile,
                 "--json",
-                "-",
+                "@-",
             ]
 
             try:

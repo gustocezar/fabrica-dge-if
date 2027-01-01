@@ -71,10 +71,10 @@ def test_p0_3_long_utf8_sql_uses_stdin_never_inline_argv_and_preserves_original_
 
     assert summary["ok"] is True
     assert summary["counts"]["succeeded"] == 1
-    # Garante transporte via stdin ('--json', '-') e NUNCA SQL inline em cmd!
+    # Garante transporte via stdin ('--json', '@-') exigido pelo Databricks CLI v1.x e NUNCA SQL inline em cmd!
     assert len(captured) == 1
     assert all(len(arg) < 512 for arg in captured[0]["cmd"]), "SQL longo não pode ir inline em argv (WinError 206)"
-    assert "--json" in captured[0]["cmd"]
+    assert captured[0]["cmd"][-2:] == ["--json", "@-"]
     assert "São Paulo" in captured[0]["input"]
     saved = json.loads((tmp_path / "run1" / "results" / "q_long_utf8.json").read_text(encoding="utf-8"))
     assert saved["rows"][0][0] == "São Paulo"

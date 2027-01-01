@@ -1,0 +1,25 @@
+{
+  "node_id": "NODE-059",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py tests/test_item3_genie_strict_proof.py tests/test_privacy_sanitization.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py tests/test_item3_genie_strict_proof.py tests/test_privacy_sanitization.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_p0_3_dbx_sql_executor_resilient.py",
+        "tests/test_item3_genie_strict_proof.py",
+        "tests/test_privacy_sanitization.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2027-01-01T00:06:22.889Z"
+    }
+  ]
+}
