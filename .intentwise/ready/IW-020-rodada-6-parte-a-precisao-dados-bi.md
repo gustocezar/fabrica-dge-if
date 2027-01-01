@@ -9,7 +9,7 @@ timestamp: 2027-01-01T01:10:00Z
 
 # Intentwise Delivery Contract
 
-Status: DRAFT
+Status: APPROVED
 
 ## Intent
 
@@ -51,11 +51,11 @@ Todos os 6 itens da Parte A provados em TDD (falhando antes, passando depois), c
 
 ## Consequential Decisions
 
-### D001 — Opção de exibição da visão de seguros e meta (A4) — PENDENTE DE DECISÃO DO USUÁRIO
+### D001 — Opção de exibição da visão de seguros e meta (A4) — APROVADO (OPÇÃO A)
 
-Choice: Aguardando decisão do usuário entre (1) retirar a visão de seguros do Data Show até existir fonte real de seguros, ou (2) mantê-la marcada explicitamente na tela como demonstração ilustrativa sobre dados de pedidos; e retirar a meta fixa de `88%` (ou torná-la configurável com responsável explícito).
+Choice: Retirar a visão de seguros do Data Show até existir fonte real de seguros, e retirar a meta fixa de `88%` da tela (além de remover alturas mínimas e defaults inventados e a métrica duplicada no radar).
 
-Rationale: `CONSERTOS-GEMINI-RODADA-6.md` item A4 apresenta as duas opções válidas e proíbe apresentar pedidos de varejo como se fossem apólices reais ou usar meta fixa sem origem.
+Rationale: Aprovado pelo usuário em 31/12/2026 (`continue` após apresentação das opções recomendadas). `CONSERTOS-GEMINI-RODADA-6.md` item A4 proíbe apresentar pedidos de varejo como se fossem apólices reais ou usar meta fixa sem origem.
 
 Evidence basis: audit
 
