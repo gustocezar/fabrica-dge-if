@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2026-12-31T23:02:23.716Z",
-    "rev": 216
+    "updated_at": "2027-01-01T00:04:17.965Z",
+    "rev": 219
   },
   "demands": [
     {
@@ -188,6 +188,14 @@
       "title": "Consolidacao Release v5.5.0: Portal UX, Data Show, Code-Splitting, Flow-Gate v2/v3 e Docs",
       "source": "docs/raw_notes/DEM-019-v550-release-maturity.md",
       "outcome": "Release v5.5.0 consolidada com manualChunks Vite, correcoes UX do Portal + 6 modelos Data Show, flow-gate v2/v3 e sincronia completa de docs e apresentacoes",
+      "constraints": [],
+      "non_goals": []
+    },
+    {
+      "id": "DEM-020",
+      "title": "Fix Databricks CLI stdin (--json @-) e Renovacao Ao Vivo da Prova Genie 2027",
+      "source": "docs/raw_notes/DEM-020-databricks-cli-stdin-and-genie-proof-2027.md",
+      "outcome": "Executores SQL compativeis com Databricks CLI v1.x (--json @-) e prova Genie renovada ao vivo no dbx-workshop com validade ate 2027-01-08",
       "constraints": [],
       "non_goals": []
     }
@@ -1122,6 +1130,22 @@
         "method": "manual-review",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-062",
+      "demand_id": "DEM-020",
+      "statement": "Corrigir --json @- em genie-parity-validator.py e dbx_sql_executor.py e renovar docs/GENIE-PARITY-PROOF.json ao vivo preservando privacidade.",
+      "priority": "must",
+      "acceptance": [
+        "tests/test_p0_3_dbx_sql_executor_resilient.py",
+        "tests/test_item3_genie_parity_gate.py e tests/test_privacy_sanitization.py passam."
+      ],
+      "validation": {
+        "method": "manual-review",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py tests/test_item3_genie_parity_gate.py tests/test_privacy_sanitization.py"
         ]
       }
     }
@@ -2390,6 +2414,27 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v550_release_maturity.py tests/test_docs_version_consistency.py tests/test_privacy_sanitization.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-019/evidence/NODE-058/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-059",
+      "title": "Fix CLI --json @- e renovacao ao vivo da prova Genie 5-Way (2027)",
+      "type": "implementation",
+      "track": "TRK-metric-views-and-databricks-app",
+      "requirement_ids": [
+        "REQ-062"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_p0_3_dbx_sql_executor_resilient.py tests/test_item3_genie_parity_gate.py tests/test_privacy_sanitization.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-020/evidence/NODE-059/"
       },
       "sync": {
         "linear_issue_id": null,
