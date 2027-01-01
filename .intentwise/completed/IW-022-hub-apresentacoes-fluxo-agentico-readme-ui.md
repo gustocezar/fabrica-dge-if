@@ -150,6 +150,7 @@ Evidence: Executed `npx tsc --noEmit && npm run build` and `pytest -q tests/test
 - `docs/spec/factory-blueprint.yaml`
 - `apps/orders_bi_app/src/App.tsx`, `apps/orders_bi_app/src/components/datashow/FinanceInsuranceCharts.tsx`, `apps/orders_bi_app/dist/`
 - `apps/factory_portal/public/index.html`, `apps/factory_portal/server/index.mjs`
+- `docs/USER-PLAYBOOK.md`, `scripts/setup-windows.ps1`
 - `tests/test_hub_presentations_readme_and_ui_polish.py`, `tests/test_v550_release_maturity.py`
 
 ## Delivery Retrospective
