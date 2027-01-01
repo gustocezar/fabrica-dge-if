@@ -232,6 +232,19 @@
       "outcome": "Motor compliance_profile.py + CLI configure-compliance-mode.py começando em standard e auto-adaptando para no-hooks/zero-trace sem perda de arquivos nem vazamento de dados + Portal/docs v5.6.2",
       "constraints": [],
       "non_goals": []
+    },
+    {
+      "id": "DEM-025",
+      "title": "DEM-025 Fechamento da Versão Madura v6.0.0 (Provas Ao Vivo, Documentação Completa, Spec & Governança Dual)",
+      "source": "docs/raw_notes/DEM-025-v600-mature-release.md",
+      "outcome": "Release madura v6.0.0 sincronizada (Audit, Playbook, Runbook, Blueprint, Weekly Status, README, Portal, Decks 00-06), suíte TDD v6.0.0 e provas ao vivo dev/browser",
+      "constraints": [
+        "Nao editar docs/GENIE-PARITY-PROOF.json",
+        "Nao alterar tags historicas v5.0.0..v5.6.2"
+      ],
+      "non_goals": [
+        "Nao implantar em hml/prod sem catalogo dedicado"
+      ]
     }
   ],
   "requirements": [
@@ -1385,6 +1398,23 @@
         "method": "manual-review",
         "required_evidence": [
           "pytest tests/test_compliance_profiles_autonomous.py tests/test_docs_version_consistency.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-076",
+      "demand_id": "DEM-025",
+      "statement": "Consolidar release madura v6.0.0 com documentacao operacional completa, 6 modelos de instalacao, perfis de compliance, provas ao vivo dev/browser e suite TDD v6.0.0",
+      "priority": "must",
+      "acceptance": [
+        "Blueprint 6.0.0 e scripts registrados validados",
+        "RELEASE-v5.0-AUDIT, USER-PLAYBOOK, OPERATIONAL_RUNBOOK, README, Weekly e Decks 00-06 sincronizados na v6.0.0",
+        "Suite TDD test_v600_mature_release.py e regressao completa passando em ambos os repos"
+      ],
+      "validation": {
+        "method": "automated-test",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v600_mature_release.py tests/test_v550_release_maturity.py tests/test_docs_version_consistency.py tests/test_hub_presentations_readme_and_ui_polish.py"
         ]
       }
     }
@@ -2947,6 +2977,27 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_compliance_profiles_autonomous.py tests/test_docs_version_consistency.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-024/evidence/NODE-072/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-073",
+      "title": "Consolidar Release Madura v6.0.0 (Docs, Spec, Portal, Weekly, Decks 00-06 e Suíte TDD v6.0.0)",
+      "type": "implementation",
+      "track": "TRK-dabs-contracts",
+      "requirement_ids": [
+        "REQ-076"
+      ],
+      "depends_on": [],
+      "status": "ready",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v600_mature_release.py tests/test_v550_release_maturity.py tests/test_docs_version_consistency.py tests/test_hub_presentations_readme_and_ui_polish.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-025/evidence/NODE-073/"
       },
       "sync": {
         "linear_issue_id": null,
