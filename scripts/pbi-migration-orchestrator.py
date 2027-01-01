@@ -241,24 +241,57 @@ def run_migration_pipeline(
     coverage_matrix = build_coverage_matrix(homologation_inputs)
 
     # 3. Block 3 (P1/P2): Interactive HTML/TSX + Hierarchical Matrix + Hash Revision Index + Anti-Mojibake
-    slicers = [
-        SlicerDefinition(
-            slicer_id=f"slicer_{idx}",
-            field=ref.field,
-            label=ref.field,
-            options=["ALL"],
-        )
-        for idx, ref in enumerate(references, start=1)
-        if ref.visual_type.lower() == "slicer"
-    ] or [SlicerDefinition(slicer_id="slicer_default", field="region", label="Região", options=["ALL"])]
+    consulted_rows: list[dict[str, Any]] = []
+    if data_readiness["has_consulted_data"]:
+        try:
+            raw_payload = json.loads(data_path.read_text(encoding="utf-8"))
+            raw_rows = raw_payload.get("rows", []) if isinstance(raw_payload, dict) else raw_payload
+            if isinstance(raw_rows, list):
+                consulted_rows = [r for r in raw_rows if isinstance(r, dict)]
+        except (OSError, json.JSONDecodeError):
+            consulted_rows = []
+
+    slicers: list[SlicerDefinition] = []
+    if consulted_rows:
+        seen_fields: set[str] = set()
+        for idx, ref in enumerate(references, start=1):
+            if ref.visual_type.lower() != "slicer" or ref.field in seen_fields:
+                continue
+            opts = sorted({str(r[ref.field]) for r in consulted_rows if r.get(ref.field) not in (None, "")})
+            if opts:
+                seen_fields.add(ref.field)
+                slicers.append(
+                    SlicerDefinition(
+                        slicer_id=f"slicer_{idx}",
+                        field=ref.field,
+                        label=ref.field,
+                        options=opts,
+                    )
+                )
+
+    detected_date_filter: DateRangeFilter | None = None
+    if consulted_rows:
+        for col_name in consulted_rows[0]:
+            parsed_dates: list[date] = []
+            for r in consulted_rows:
+                raw_v = r.get(col_name)
+                if isinstance(raw_v, str) and len(raw_v) >= 10:
+                    try:
+                        parsed_dates.append(date.fromisoformat(raw_v[:10]))
+                    except ValueError:
+                        parsed_dates = []
+                        break
+            if parsed_dates:
+                detected_date_filter = DateRangeFilter(
+                    field=str(col_name),
+                    initial_start=min(parsed_dates),
+                    initial_end=max(parsed_dates),
+                )
+                break
 
     filter_state = InteractiveFilterState(
         slicers=slicers,
-        date_filter=DateRangeFilter(
-            field="order_date",
-            initial_start=date(2026, 1, 1),
-            initial_end=date(2026, 12, 31),
-        ),
+        date_filter=detected_date_filter,
     )
 
     page_names = [str(p.get("displayName") or p.get("id") or "Página 1") for p in layout_meta.get("pages", [])] or [
@@ -338,8 +371,23 @@ def run_migration_pipeline(
     )
 
     utf8_validation = validate_utf8_no_mojibake(out)
+    measures_count = len(dax_translations)
+    failure_reasons: list[str] = []
+    if measures_count == 0:
+        failure_reasons.append(
+            "Nenhuma medida foi lida do modelo (artefato sem DataModelSchema legível ou modelo vazio)."
+        )
+    if not ref_val.ok:
+        failure_reasons.append(
+            f"Encontradas {len(ref_val.issues)} referência(s) inválida(s) no relatório."
+        )
+    if not utf8_validation["ok"]:
+        failure_reasons.append("Falha na validação UTF-8 / mojibake nos artefatos gerados.")
+
+    pipeline_ok = bool(utf8_validation["ok"] and measures_count > 0 and ref_val.ok)
     report: dict[str, Any] = {
-        "ok": utf8_validation["ok"],
+        "ok": pipeline_ok,
+        "failure_reasons": failure_reasons,
         "framework_version": framework_version,
         "source_manifest": manifest,
         "layout_summary": {
