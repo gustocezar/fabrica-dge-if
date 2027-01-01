@@ -9,7 +9,7 @@ timestamp: 2027-01-01T15:35:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -76,7 +76,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -97,11 +97,13 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_b1_edd_acceptance_integrity_and_ci.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b1_edd_acceptance_integrity_and_ci.py` — passed (recorded in DGE EVD-001).
 
 ### AC02 — B2 Status semanal, transição done e slides sincronizados
 
@@ -111,11 +113,13 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_b2_docs_decks_weekly_consistency.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b2_docs_decks_weekly_consistency.py` — passed (recorded in DGE EVD-001).
 
 ### AC03 — B3 Flow Gate protege `tests/`, `delivery-graph/` e `.intentwise/`
 
@@ -125,11 +129,13 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_b3_flow_gate_protects_tests_and_governance.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b3_flow_gate_protects_tests_and_governance.py` — passed (recorded in DGE EVD-001).
 
 ### AC04 — B4 Validador de evidências bloqueia falsos `pytest`
 
@@ -139,11 +145,13 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_b4_evidence_validator_blocks_fake_pytest.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b4_evidence_validator_blocks_fake_pytest.py` — passed (recorded in DGE EVD-001).
 
 ### AC05 — B5 Referências de commits pós-reescrita e aviso de re-clone
 
@@ -153,8 +161,43 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_b5_commit_refs_and_rewrite_notice.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_b5_commit_refs_and_rewrite_notice.py` — passed (recorded in DGE EVD-001).
+
+
+## Actual Change Surface
+
+- `scripts/{check-edd-release-readiness,generate-weekly-status,validate-factory-flow-gate,validate-dge-evidences}.py`
+- `docs/{RELEASE-v5.0-AUDIT.md,RETROACTIVE-WORK-LEDGER.md,architecture/*,reports/weekly/*}`
+- `tests/test_r6_b*.py`, `tests/test_r4_b6_presentations_and_versioning.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+All 5 Part B governance/doc fixes (B1 honest single-maintainer authorized self-acceptance model + commit/timestamp integrity in CI, B2 weekly status accepted->done + Genie validated_at + deck sync, B3 flow gate protecting tests/delivery-graph/.intentwise + weakened assertion detection, B4 evidence validator blocking fake pytest commands and 0-passed outputs, B5 post-rewrite SHA mapping table and re-clone notice) implemented in TDD RED->GREEN.
+
+### How It Works
+
+Each fix was driven by an explicit failing TDD test first, verified locally (including PySpark 4.0.5 execution in A1 and A6), and committed atomically per item with DGE evidence artifacts.
+
+### Autonomous Decisions
+
+Applied user-approved defaults (Option A in A4 removing retail-as-insurance views and unsourced 88% target; Option 1 in B1 documenting single-maintainer authorized self-acceptance).
+
+### Drawbacks and Residual Risks
+
+Live Databricks workspace execution (`hml`/`prod`) and Genie proof renewal remain outside this round's scope (Genie proof valid until ~2027-01-07 21:04 BRT).
+
+### Verification Summary
+
+All 352 pytest tests, `ruff check src tests`, `validate-dge-evidences.py` (`70/70` nodes), and `validate-factory-flow-gate.py` passed locally.
+
+## Knowledge Promotion
+
+- Protect `tests/`, `delivery-graph/`, and `.intentwise/` in flow gate, block fake pytest flags in evidence validator, and document history rewrites with old->new SHA tables.

@@ -1,12 +1,12 @@
 # Status Semanal Técnico — Fabrica Agentica DGE-IF — Databricks (2026-W53)
 
-**Gerado em:** 2027-01-01 15:38 UTC · **Fonte:** Grafo DGE (`delivery-graph/graph.json`) · **Janela:** últimos 7 dias · **Progresso:** 66/70 nós (94%)
+**Gerado em:** 2027-01-01 15:48 UTC · **Fonte:** Grafo DGE (`delivery-graph/graph.json`) · **Janela:** últimos 7 dias · **Progresso:** 70/70 nós (100%)
 
 <!-- briefspec:checkpoint:v1 -->
 ## Resumo Executivo Orient (30 segundos)
-- **Onde estamos:** 66/70 entregas concluídas (`done`), 4 em andamento/prontas, 0 bloqueadas, 0 lacunas abertas.
+- **Onde estamos:** 70/70 entregas concluídas (`done`), 0 em andamento/prontas, 0 bloqueadas, 0 lacunas abertas.
 - **Qualidade & FinOps:** Data Quality = `PASS` · FinOps Guardrails = `PASS` · Azure Boards Parent PBI = `não vinculado`.
-- **Governança do Fluxo:** 0 commit(s) sem demanda/tarefa na janela · **Próximo marco:** Concluir e provar 4 entrega(s) em andamento (NODE-067, NODE-068, NODE-069).
+- **Governança do Fluxo:** 0 commit(s) sem demanda/tarefa na janela · **Próximo marco:** Fila atual concluída com provas válidas; aguardar próxima demanda formal via Intake -> Contrato/Task-Spec.
 - **Memória & Aprendizados:** 1 decisão(ões) Whyloom · 1 aprendizado(s) `/dge-compound` · 20 commit(s) na janela.
 <!-- /briefspec -->
 
@@ -80,10 +80,10 @@
 | `NODE-064` | R6-A5: Ligar/remover controles da prévia HTML e reprovar pbix vazio no orquestrador | `done` | `—` |
 | `NODE-065` | R6-A6: Reprovar FX truncado dentro de 730d no gate DQ e expor contagem no status e app | `done` | `—` |
 | `NODE-066` | R6-B1: Modelo honesto de aceite, validação de commit e CI | `done` | `—` |
-| `NODE-067` | R6-B2: Status semanal, transição done, Genie validated_at e decks sincronizados | `ready` | `—` |
-| `NODE-068` | R6-B3: Proteger tests/, delivery-graph/ e .intentwise/ no Flow Gate | `ready` | `—` |
-| `NODE-069` | R6-B4: Bloquear falsos pytest no validador de evidências DGE | `ready` | `—` |
-| `NODE-070` | R6-B5: Corrigir referências quebradas de commits e documentar reescrita | `ready` | `—` |
+| `NODE-067` | R6-B2: Status semanal, transição done, Genie validated_at e decks sincronizados | `done` | `—` |
+| `NODE-068` | R6-B3: Proteger tests/, delivery-graph/ e .intentwise/ no Flow Gate | `done` | `—` |
+| `NODE-069` | R6-B4: Bloquear falsos pytest no validador de evidências DGE | `done` | `—` |
+| `NODE-070` | R6-B5: Corrigir referências quebradas de commits e documentar reescrita | `done` | `—` |
 
 ## 2. Qualidade de Dados (L2) & FinOps
 - **Data Quality (`orders_contract.yaml`):** `PASS` — métricas: `{"bronze_input_rows": 4, "silver_valid_rows": 3, "quarantined_rows": 0, "gold_rows": 1, "silver_completed_net": 330.0, "gold_net": 330.0}`
@@ -91,22 +91,22 @@
 - **FinOps (`finops_budget.yaml`):** `PASS` — centro de custo: `CC-DATA-ANALYTICS`, orçamentos: `{"max_daily_dbu_dev": 25, "max_monthly_usd_dev": 300, "max_monthly_usd_prod": 2500, "max_estimated_usd_per_demand": 15.0}`
 
 ## 3. Contratos, Decisões & Aprendizados
-- **Contratos Intentwise concluídos:** `IW-001-medallion-orders.md`, `IW-002-pbi-to-databricks-app.md`, `IW-003-rodada-4-parte-a-dados.md`, `IW-004-rodada-4-parte-b-fluxo.md`, `IW-005-rodada-5-parte-a-dados.md`, `IW-006-rodada-5-parte-b-fluxo.md`, `IW-007-mit-license-and-privacy-hygiene.md`, `IW-008-windows-noshell-kit-and-docs-maturity.md`, `IW-009-v531-live-proof-hml-prod-and-release.md`, `IW-010-fix-v520-tag-invariant.md`, `IW-011-p0-pbi-provenance-context-executor-preflight.md`, `IW-012-p1-pbi-dax-powerquery-lineage-taxonomy.md`, `IW-013-p2-pbi-ui-slicers-bookmarks-matrix-preview.md`, `IW-014-v540-pbi-orchestrator-and-docs-sync.md`, `IW-015-echarts-tanstack-bi-ui-and-runbook.md`, `IW-016-data-show-finance-insurance-gallery.md`, `IW-017-datashow-first-time-ux-polish.md`, `IW-018-v550-release-maturity.md`, `IW-019-databricks-cli-stdin-and-genie-proof-2027.md`
+- **Contratos Intentwise concluídos:** `IW-001-medallion-orders.md`, `IW-002-pbi-to-databricks-app.md`, `IW-003-rodada-4-parte-a-dados.md`, `IW-004-rodada-4-parte-b-fluxo.md`, `IW-005-rodada-5-parte-a-dados.md`, `IW-006-rodada-5-parte-b-fluxo.md`, `IW-007-mit-license-and-privacy-hygiene.md`, `IW-008-windows-noshell-kit-and-docs-maturity.md`, `IW-009-v531-live-proof-hml-prod-and-release.md`, `IW-010-fix-v520-tag-invariant.md`, `IW-011-p0-pbi-provenance-context-executor-preflight.md`, `IW-012-p1-pbi-dax-powerquery-lineage-taxonomy.md`, `IW-013-p2-pbi-ui-slicers-bookmarks-matrix-preview.md`, `IW-014-v540-pbi-orchestrator-and-docs-sync.md`, `IW-015-echarts-tanstack-bi-ui-and-runbook.md`, `IW-016-data-show-finance-insurance-gallery.md`, `IW-017-datashow-first-time-ux-polish.md`, `IW-018-v550-release-maturity.md`, `IW-019-databricks-cli-stdin-and-genie-proof-2027.md`, `IW-020-rodada-6-parte-a-precisao-dados-bi.md`, `IW-021-rodada-6-parte-b-processo-e-docs.md`
 - **Decisões Whyloom (`DEC-*`):** `0001-serverless-medallion-pure-transforms.md`
 - **Aprendizados DGE (`learnings/`):** `dabs-strict-mode-deprecated-development.md`
 
 ## 4. Histórico de Commits da Semana
 
+- `76f6a5c` (2027-01-01) — fix(DEM-022/r6-b5): fix broken post-rewrite commit references, add old->new mapping table, and document re-clone notice
+- `7929021` (2027-01-01) — fix(DEM-022/r6-b4): require exact executable, block fake pytest flags, and enforce >=1 passed test in validate-dge-evidences.py
+- `63a8c17` (2027-01-01) — fix(DEM-022/r6-b3): protect tests/, delivery-graph/, and .intentwise/ in flow gate and flag weakened test assertions
+- `77bdbc2` (2027-01-01) — fix(DEM-022/r6-b2): transition accepted EDD tasks to done, fix Genie validated_at check, regenerate weekly status, and sync decks
 - `ceb6463` (2027-01-01) — fix(DEM-022/r6-b1): add acceptance commit/timestamp integrity checker with honest authorized self-acceptance model
 - `8e71481` (2027-01-01) — docs(DEM-022): register Rodada 6 Part B demand, approved IW-021, and NODE-066..070
 - `196a34e` (2027-01-01) — fix(DEM-021/r6-a6): enforce 730d mandatory FX history in DQ gate and surface pre-730d count in weekly status and BI app
 - `c24cac9` (2027-01-01) — fix(DEM-021/r6-a5): wire preview HTML filter events, omit empty Total Geral 0.00, and fail orchestrator on unreadable/invalid models
 - `79be2c2` (2027-01-01) — fix(DEM-021/r6-a4): remove insurance view over retail orders, invented minimums/defaults, duplicate radar axis, and hardcoded 88% target
 - `d8f830d` (2027-01-01) — fix(DEM-021/r6-a3): accumulate Power Query M SelectRows filters and enforce explicit List.Dates count
-- `511acc2` (2027-01-01) — fix(DEM-021/r6-a2): paginate all SQL chunks, reject incomplete rows, and poll/cancel async statements
-- `c9dfe4d` (2027-01-01) — fix(DEM-021/r6-a1): harden DAX translator against false translated SQL with local PySpark verification
-- `8d3ee03` (2026-12-31) — docs(DEM-021): move IW-020 to ready (APPROVED) after user confirmation
-- `4fa45e3` (2026-12-31) — docs(DEM-021): register Rodada 6 Part A demand, draft IW-020, and NODE-060..065 awaiting user approval
 
 ## 5. Pendências de Governança — Commits sem demanda/tarefa
 

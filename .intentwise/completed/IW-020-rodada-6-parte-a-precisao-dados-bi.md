@@ -9,7 +9,7 @@ timestamp: 2027-01-01T01:10:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -78,7 +78,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -99,11 +99,13 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_a1_dax_translator_correctness.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a1_dax_translator_correctness.py` — passed (recorded in DGE EVD-001).
 
 ### AC02 — A2 Executor SQL com paginação completa de chunks e polling assíncrono
 
@@ -113,11 +115,13 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_a2_dbx_sql_executor_chunks_and_poll.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a2_dbx_sql_executor_chunks_and_poll.py` — passed (recorded in DGE EVD-001).
 
 ### AC03 — A3 Calendário Power Query M sem perda de filtros nem extrapolação de `List.Dates`
 
@@ -127,11 +131,13 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_a3_powerquery_m_calendar_filters.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a3_powerquery_m_calendar_filters.py` — passed (recorded in DGE EVD-001).
 
 ### AC04 — A4 Telas sem dados/alturas/metas inventados e sem rotular pedidos como seguros
 
@@ -141,11 +147,13 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_a4_honest_insurance_and_targets.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a4_honest_insurance_and_targets.py` — passed (recorded in DGE EVD-001).
 
 ### AC05 — A5 Prévia HTML honesta e orquestrador com `ok: false` para modelo vazio/inválido
 
@@ -155,11 +163,13 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_a5_preview_controls_and_pbix_ok.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a5_preview_controls_and_pbix_ok.py` — passed (recorded in DGE EVD-001).
 
 ### AC06 — A6 Gate DQ reprova câmbio truncado dentro de 730 dias e expõe contagem
 
@@ -169,8 +179,45 @@ Sources: `CONSERTOS-GEMINI-RODADA-6.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_r6_a6_dq_fx_730d_truncation.py`.
+
+Evidence: Executed `PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a6_dq_fx_730d_truncation.py` — passed (recorded in DGE EVD-001).
+
+
+## Actual Change Surface
+
+- `src/databricks_factory/powerbi/{dax_translator,dbx_sql_executor,powerquery_m,interactive_filters,matrix_pagination,data_show}.py`
+- `src/databricks_factory/quality/dq_runner.py`
+- `scripts/{pbi-migration-orchestrator,generate-weekly-status}.py`
+- `apps/orders_bi_app/{server/index.mjs,src/App.tsx,src/components/datashow/*,dist/*}`
+- `tests/test_r6_a*.py`, `tests/test_p1_1_multitable_dax_translator.py`, `tests/test_data_show_gallery.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+All 6 Part A correctness fixes (A1 DAX translator with PySpark hand-calc verification, A2 SQL chunk pagination & async polling, A3 Power Query M filter accumulation & List.Dates count, A4 honest Data Show charts removing retail-as-insurance labels/invented defaults/88% target, A5 wired preview HTML controls & pbix ok:false, A6 730d FX truncation enforcement) implemented in TDD RED->GREEN.
+
+### How It Works
+
+Each fix was driven by an explicit failing TDD test first, verified locally (including PySpark 4.0.5 execution in A1 and A6), and committed atomically per item with DGE evidence artifacts.
+
+### Autonomous Decisions
+
+Applied user-approved defaults (Option A in A4 removing retail-as-insurance views and unsourced 88% target; Option 1 in B1 documenting single-maintainer authorized self-acceptance).
+
+### Drawbacks and Residual Risks
+
+Live Databricks workspace execution (`hml`/`prod`) and Genie proof renewal remain outside this round's scope (Genie proof valid until ~2027-01-07 21:04 BRT).
+
+### Verification Summary
+
+All 352 pytest tests, `ruff check src tests`, `validate-dge-evidences.py` (`70/70` nodes), and `validate-factory-flow-gate.py` passed locally.
+
+## Knowledge Promotion
+
+- Backtick-quote every SQL identifier in DAX translation, enforce 730d mandatory FX history in DQ gate, and never render retail orders as insurance metrics.
