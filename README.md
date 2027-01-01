@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <a href="docs/architecture/00-central-apresentacoes.html"><img alt="Release v5.6.1" src="https://img.shields.io/badge/Release-v5.6.1%20Hub%20Unificado%20%2B%20Rodada%206%20%2B%20Data%20Show%20(5V)-3FB950?style=flat-square" /></a>
+  <a href="docs/architecture/00-central-apresentacoes.html"><img alt="Release v5.6.2" src="https://img.shields.io/badge/Release-v5.6.2%20Compliance%20Aut%C3%B4nomo%20%2B%20Hub%20Unificado%20%2B%20Data%20Show%20(5V)-3FB950?style=flat-square" /></a>
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dev%2Fhml%2Fprod)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Tags%20INV--04-E8B84B?style=flat-square" />
@@ -114,6 +114,21 @@ flowchart LR
 | **Analista de Dados / BI (DA)** | Fidelidade DAX ↔ UC Metric View, Power BI-as-Code sem quebrar layout e visuais confiáveis | PBIP/TMDL/PBIR + `.pbit` Studio, Layout Lock, Regressão R1–R6, Data Show (5 visões), Espelho HTML | Estações **L1, L4 e L1-BI** (fórmulas DAX → paridade 30/30 → validação visual) | `pbi-tmdl-gate --strict` + `R1–R6` + `metric_parity` 30/30 + reconciliação 4P |
 | **Engenheiro de IA (AI Eng)** | Semântica para agentes (Ontologia + Genie), contratos anti-alucinação e evals determinísticos | `orders_ontology.yaml`/JSON-LD, `genie_space_bundle.json`, Intentwise/Task-Spec HMAC, Flow Gate e auditores anti-gaming | Estações **L2, L4-IA e L5** (contrato pré-código → Ontologia/Genie → CI gates) | `ontology-engine` 100/100 + Flow Gate `ok=true` + evidências/readiness 0 erros |
 | **FDE (Forward Deployed Engineer)** | Velocidade com rigor em cliente: discovery, App 24/7 em 1 slot, migração BI e handoff executivo | Portal Dual Databricks Apps, Orquestrador Power BI + Runbook Copilot CLI, Kit Windows Zero-Shell, Hub de Apresentações | **Ponta a ponta (L1 → L5 → Entrega)** conectando cliente, DE, DA e AI Eng | CI `2/2` GREEN + deploy autorizado + verificação visual ao vivo + `Outcome Brief` |
+
+### Modelos de Instalação (6 Opções) & Perfis de Compliance Autônomos
+
+Escolha o modelo de instalação conforme o ambiente (estação local, Windows corporativo, container isolado ou nuvem Databricks). Todos partem do **Perfil 1 (`standard`)** e ajustam hooks/rastro autonomamente conforme o sistema:
+
+| # | Modelo de Instalação | Melhor Para | Requisitos | Comando Principal | Perfil Compliance (Auto) | Status Comprovado |
+| :-: | :--- | :--- | :--- | :--- | :--- | :---: |
+| **1** | **Local Dev (macOS / Linux — `.venv` + Node 22)** | DE, DA, AI Eng e FDE no dia a dia com TDD rápido (`pytest`, PySpark local, Portal `:4185` e Cockpit) | Git, Python 3.11+, Node 22+, Java 17 *(opcional p/ PySpark)* | `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` · `node apps/factory_portal/server/index.mjs` | **Perfil 1 (`standard`)** | ✅ Validado |
+| **2** | **Windows Corporativo (1-Clique sem Admin + Modo Zero-Shell)** | Estações Windows sem admin ou com bloqueio de sandbox `BaseContainer` no Copilot CLI/VS Code | Windows 10/11 + Python 3.10+ *(Node opcional)* | `powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1` · *(sem shell: `scripts\run-local-gates.ps1`)* | **Perfil 2 (`no-hooks`)** *(sem POSIX/Constrained)* | ✅ Validado *(scripts/testes)* |
+| **3** | **Container Docker (`Dockerfile` + `docker-compose.yml`)** | QA Linux 1:1 com CI sem instalar stack no host, demos isoladas ou times multi-SO | Docker / Docker Desktop | `docker compose run --rm qa` · `docker compose up portal` (`:4185`) / `bi-app` (`:4180`) / `cockpit` (`:4175`) | **Perfil 1 (`standard`)** *(Linux isolado)* | ✅ Validado (`12/12`) |
+| **4** | **Databricks Apps (1 Slot Corporativo 24/7)** | Time inteiro com HTTPS, SSO corporativo, OBO na Metric View, RBAC SCIM e UC Volume (`portal_state`) | Databricks CLI + `warehouse_id` | `bash apps/factory_portal/deploy-databricks-app.sh dev <PROFILE>` | **Perfil 2 (`no-hooks`)** (`databricks-apps`) | ✅ `dev` ao vivo · ⚠️ `hml`/`prod` não verif. |
+| **5** | **Databricks Asset Bundles — DABs (Pipelines, FX & Jobs)** | Infraestrutura declarativa Serverless: Lakeflow SDP (Auto CDC + Quarentena), FX 730d, UC Metric View e DQ Gate | Databricks CLI + `warehouse_id` + `alert_email` | `databricks bundle validate --strict --target dev --var warehouse_id=<ID> --var alert_email=<EMAIL>` → `bundle deploy` → `bundle run` | Serverless + tags `INV-04` | ✅ `dev` ao vivo · ⚠️ `hml`/`prod` só validate |
+| **6** | **CI/CD Corporativo & Ambiente DLP (`zero-trace`)** | Esteiras PR/main (GitHub Actions / Azure DevOps WIF) e ambientes com DLP rígido que vedam hooks e `stdout` bruto | GitHub Actions ou Azure DevOps (`azure-pipelines.yml`) | Ativar `.github/workflows/ci-dge-if.yml` ou `azure-pipelines.yml` · DLP: `python scripts/configure-compliance-mode.py --mode zero-trace --apply` | **Perfil 3 (`zero-trace`)** *(só `stdout_sha256`)* | ✅ CI `2/2` GREEN + TDD `15/15` |
+
+> **Instalação modular como pacote Python (`pyproject.toml`):** use `.venv/bin/pip install -e .` (núcleo leve), `pip install -e ".[powerbi]"` (`+ pbixray` para `.pbix` binário) ou `pip install -e ".[dev]"` (suíte completa). Para **adoção em repositório já existente (*Brownfield*)**, execute `bash scripts/onboard-existing.sh` ou rode o orquestrador headless em qualquer `.pbit`/`.pbix` via `python scripts/pbi-migration-orchestrator.py --input caminho/modelo.pbit --out-dir out_preview/`.
 
 ### Perfis de Compliance Autônomos — Skills, Hooks & Rastro em Arquivo (`standard` → `no-hooks` → `zero-trace`)
 

@@ -179,17 +179,18 @@
   <main id="homeView">
     <section class="hero">
       <div class="kicker">HUB ÚNICO DE APRESENTAÇÕES EXECUTIVAS &amp; TÉCNICAS • LICENÇA MIT</div>
-      <h1>Apresentação Unificada — Fábrica Agêntica Databricks (v5.6.1)</h1>
+      <h1>Apresentação Unificada — Fábrica Agêntica Databricks (v5.6.2)</h1>
       <p class="lead">
-        Um único ponto de entrada para explorar os <strong>12 entregáveis finais</strong>, o <strong>fluxograma agêntico animado</strong>
+        Um único ponto de entrada para explorar os <strong>12 entregáveis finais</strong>, os <strong>6 modelos de instalação</strong>
+        (Local, Windows sem Admin, Docker, Databricks Apps, DABs e CI/CD DLP), o <strong>fluxograma agêntico animado</strong>
         (Layers, Módulos, Skills e Gates para <strong>Engenheiro de Dados</strong>, <strong>Analista de Dados</strong>, <strong>Engenheiro de IA</strong> e <strong>FDE</strong>)
         e navegar diretamente para cada apresentação específica sem sair desta interface.
       </p>
       <div class="pill-row">
         <span class="pill">12 Entregáveis Finais (Pipes, BI, React, HTML, Genie, Apps, FinOps, Decks)</span>
+        <span class="pill">6 Modelos de Instalação + 3 Perfis Autônomos (standard → no-hooks → zero-trace)</span>
         <span class="pill">Data Show (5 Visões Pedidos &amp; Finanças · Apache ECharts)</span>
-        <span class="pill">DQ 17 Checks + FX Histórico 730d</span>
-        <span class="pill">CI 2/2 GREEN + Docker QA 12/12 + Tier 1 HMAC (v5.4.0 → v5.5.0 → v5.6.1 → v5.6.2)</span>
+        <span class="pill">DQ 17 Checks + FX Histórico 730d + CI 2/2 GREEN + Docker QA 12/12 (v5.4.0 → v5.6.2)</span>
       </div>
 
       <div class="svg-box">
@@ -246,13 +247,14 @@
     <section class="grid">
       <article class="deck-card featured">
         <div>
-          <div class="tag" style="color:var(--cyan)">✨ NOVO • Deck 06 (v5.6.1)</div>
-          <div class="title">Entregáveis Finais, Fluxograma Agêntico &amp; Guia por Persona</div>
+          <div class="tag" style="color:var(--cyan)">✨ DESTAQUE • Deck 06 (v5.6.2)</div>
+          <div class="title">Entregáveis Finais, Modelos de Instalação, Fluxo Agêntico &amp; Personas</div>
           <div class="audience">Para: Engenheiro de Dados · Analista BI · Engenheiro de IA · FDE</div>
-          <div class="desc">Catálogo filtrável dos 12 entregáveis finais, fluxograma agêntico animado clicável (Layers/Módulos/Skills/Quando Usar/Próximo Gate) e guia prático por perfil técnico.</div>
+          <div class="desc">Catálogo filtrável dos 12 entregáveis finais, <strong>6 modelos de instalação</strong> (Local, Windows, Docker, Databricks Apps, DABs, CI/DLP), fluxograma agêntico clicável e guia por perfil.</div>
         </div>
         <div class="actions">
           <button class="btn-primary" onclick="openDeck('./06-entregaveis-fluxo-agentico-personas.html')">Abrir no Viewer</button>
+          <button class="btn-ghost" style="cursor:pointer" onclick="openDeck('./06-entregaveis-fluxo-agentico-personas.html#s6')">Ir p/ Instalação</button>
           <a class="btn-ghost" href="./06-entregaveis-fluxo-agentico-personas.html" target="_blank" rel="noopener">↗ Nova aba</a>
         </div>
       </article>
@@ -343,8 +345,9 @@
 
   <script>
     function setActiveTab(target) {
+      const baseTarget = target.split('#')[0];
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.target === target);
+        btn.classList.toggle('active', btn.dataset.target === baseTarget);
       });
     }
     function showHome() {
@@ -371,7 +374,7 @@
       const m = window.location.hash.match(/^#deck=(.+)$/);
       if (m) {
         const decoded = decodeURIComponent(m[1]);
-        if (/^\.\/[a-z0-9._-]+\.html$/i.test(decoded)) {
+        if (/^\.\/[a-z0-9._-]+\.html(?:#[a-z0-9_-]+)?$/i.test(decoded)) {
           openDeck(decoded);
         }
       }

@@ -275,7 +275,8 @@
       <button class="nav-pill" onclick="scrollToSec('s3', this)">3. Fluxograma Agêntico</button>
       <button class="nav-pill" onclick="scrollToSec('s4', this)">4. Matriz Layers &amp; Gates</button>
       <button class="nav-pill" onclick="scrollToSec('s5', this)">5. DE · DA · AI · FDE</button>
-      <button class="nav-pill" onclick="scrollToSec('s6', this)">6. Status Comprovado</button>
+      <button class="nav-pill" onclick="scrollToSec('s6', this)">6. Modelos de Instalação</button>
+      <button class="nav-pill" onclick="scrollToSec('s7', this)">7. Status Comprovado</button>
     </nav>
     <a class="back-link" href="./00-central-apresentacoes.html">← Central de Apresentações</a>
   </header>
@@ -283,7 +284,7 @@
   <main>
     <!-- SLIDE 1 -->
     <section class="slide" id="s1">
-      <div class="kicker">SLIDE 1 / 6 • PROPOSTA DE VALOR &amp; ESCOPO REAL</div>
+      <div class="kicker">SLIDE 1 / 7 • PROPOSTA DE VALOR &amp; ESCOPO REAL</div>
       <h1>O que a Fábrica Agêntica Databricks entrega na ponta final?</h1>
       <p class="lead">
         Muito além de “escrever um notebook” ou “subir um dashboard”: o framework transforma uma intenção de negócio em
@@ -300,7 +301,7 @@
 
     <!-- SLIDE 2 -->
     <section class="slide" id="s2">
-      <div class="kicker">SLIDE 2 / 6 • CATÁLOGO COMPLETO DE ENTREGAS</div>
+      <div class="kicker">SLIDE 2 / 7 • CATÁLOGO COMPLETO DE ENTREGAS</div>
       <h2>Os 12 Entregáveis Finais do Framework</h2>
       <p class="lead">Filtre por categoria ou persona para ver exatamente o que pode compor o pacote final de cada projeto.</p>
       <div class="filter-row" id="delivFilters">
@@ -388,7 +389,7 @@
 
     <!-- SLIDE 3 -->
     <section class="slide" id="s3">
-      <div class="kicker">SLIDE 3 / 6 • FLUXOGRAMA AGÊNTICO INTERATIVO &amp; ANIMADO</div>
+      <div class="kicker">SLIDE 3 / 7 • FLUXOGRAMA AGÊNTICO INTERATIVO &amp; ANIMADO</div>
       <h2>Como Layers, Módulos, Skills e Gates se Integram de Ponta a Ponta</h2>
       <p class="lead">Clique em qualquer estação do fluxograma abaixo para inspecionar as skills acionadas, o melhor momento para usar, o resultado esperado e o critério exato para avançar ao próximo Gate.</p>
 
@@ -488,7 +489,7 @@
 
     <!-- SLIDE 4 -->
     <section class="slide" id="s4">
-      <div class="kicker">SLIDE 4 / 6 • INTEGRAÇÃO DETALHADA</div>
+      <div class="kicker">SLIDE 4 / 7 • INTEGRAÇÃO DETALHADA</div>
       <h2>Matriz: Layers × Módulos &amp; Skills × Quando Usar × Próximo Gate</h2>
       <p class="lead">Referência operacional para saber qual skill/ferramenta chamar, em que momento do ciclo e qual critério objetivo libera a etapa seguinte.</p>
       <table>
@@ -565,7 +566,7 @@
 
     <!-- SLIDE 5 -->
     <section class="slide" id="s5">
-      <div class="kicker">SLIDE 5 / 6 • GUIA PRÁTICO POR PERFIL</div>
+      <div class="kicker">SLIDE 5 / 7 • GUIA PRÁTICO POR PERFIL</div>
       <h2>Como cada time usa a Fábrica no dia a dia</h2>
       <p class="lead">Selecione o perfil para ver entregáveis prioritários, momento certo de entrada, skills/comandos e critério de pronto.</p>
 
@@ -597,7 +598,69 @@
 
     <!-- SLIDE 6 -->
     <section class="slide" id="s6">
-      <div class="kicker">SLIDE 6 / 6 • TRANSPARÊNCIA FACTUAL &amp; COMPLIANCE AUTÔNOMO (v5.6.2)</div>
+      <div class="kicker">SLIDE 6 / 7 • MODELOS DE INSTALAÇÃO &amp; IMPLANTAÇÃO (6 OPÇÕES)</div>
+      <h2>Como instalar e rodar a Fábrica em qualquer ambiente</h2>
+      <p class="lead">
+        Da estação local (macOS/Linux ou Windows corporativo sem admin) até Docker 1:1 com CI, Databricks Apps em 1 único slot 24/7,
+        Databricks Asset Bundles (DABs) e ambientes corporativos com DLP restrito — todos iniciam no <strong>Perfil 1 (<code>standard</code>)</strong>
+        e ajustam hooks e rastro autonomamente conforme o sistema.
+      </p>
+      <div class="filter-row" id="installFilters">
+        <button class="chip active" onclick="filterInstall('all', this)">Todos (6 Modelos)</button>
+        <button class="chip" onclick="filterInstall('local', this)">Local &amp; Windows</button>
+        <button class="chip" onclick="filterInstall('cloud', this)">Databricks Cloud (Apps + DABs)</button>
+        <button class="chip" onclick="filterInstall('ci', this)">Docker, CI/CD &amp; DLP</button>
+      </div>
+      <div class="grid-3" id="installGrid">
+        <article class="card" data-icat="local">
+          <div class="tag-row"><span class="mini-tag">01 • Local Dev</span><span class="mini-tag green">Perfil 1: standard</span></div>
+          <h3>macOS / Linux — <code>.venv</code> + Pacote Python + Node 22</h3>
+          <p>Ideal para DE, DA, AI Eng e FDE no desenvolvimento diário com TDD rápido, PySpark local, Portal (<code>:4185</code>) e Cockpit. Extras modulares: <code>.</code>, <code>.[powerbi]</code> ou <code>.[dev]</code>.</p>
+          <div class="artifact">python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e ".[dev]"<br/>node apps/factory_portal/server/index.mjs</div>
+        </article>
+        <article class="card" data-icat="local">
+          <div class="tag-row"><span class="mini-tag">02 • Windows Corp</span><span class="mini-tag amber">Auto → Perfil 2: no-hooks</span></div>
+          <h3>Windows 1-Clique (Zero Admin &amp; Modo Zero-Shell)</h3>
+          <p>Para máquinas corporativas sem admin ou com bloqueio <code>BaseContainer</code> no Copilot/VS Code. Grava saída dos gates em <code>.tmp-last-run.log</code> para o agente ler direto do disco.</p>
+          <div class="artifact">powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1<br/>powershell -ExecutionPolicy Bypass -File scripts\run-local-gates.ps1</div>
+        </article>
+        <article class="card" data-icat="ci">
+          <div class="tag-row"><span class="mini-tag violet">03 • Container</span><span class="mini-tag green">Linux 1:1 com CI</span></div>
+          <h3>Docker &amp; Docker Compose (QA 12/12 + Apps Locais)</h3>
+          <p>Ambiente Linux isolado com Node 22, Python, PySpark 4.0.5, Java 17 e Gitleaks v8.30.1 prontos — zero dependência no host e portas vinculadas apenas a <code>127.0.0.1</code>.</p>
+          <div class="artifact">docker compose run --rm qa<br/>docker compose up portal   # ou bi-app / cockpit</div>
+        </article>
+        <article class="card" data-icat="cloud">
+          <div class="tag-row"><span class="mini-tag">04 • Databricks Apps</span><span class="mini-tag amber">Auto → Perfil 2: no-hooks</span></div>
+          <h3>Portal Dual 24/7 em 1 Único Slot (SSO + OBO + UC Volume)</h3>
+          <p>App corporativo com HTTPS, SSO, RBAC SCIM, consulta OBO na UC Metric View, <code>.pbit</code> Studio em memória e estado persistido em Unity Catalog Volume (<code>portal_state</code>).</p>
+          <div class="artifact">bash apps/factory_portal/deploy-databricks-app.sh dev &lt;PROFILE&gt;</div>
+        </article>
+        <article class="card" data-icat="cloud">
+          <div class="tag-row"><span class="mini-tag">05 • Databricks DABs</span><span class="mini-tag green">Serverless + INV-04</span></div>
+          <h3>Databricks Asset Bundles (Medallion, FX 730d &amp; DQ)</h3>
+          <p>Implantação declarativa por ambiente (<code>dev</code>/<code>hml</code>/<code>prod</code>) de Lakeflow SDP (Auto CDC + Quarentena), sync FX 730d, UC Metric View e Gate DQ 17 checks com alertas.</p>
+          <div class="artifact">databricks bundle validate --strict --target dev --var warehouse_id=&lt;ID&gt; --var alert_email=&lt;EMAIL&gt;<br/>databricks bundle deploy --target dev &amp;&amp; databricks bundle run orders_medallion_orchestrator</div>
+        </article>
+        <article class="card" data-icat="ci">
+          <div class="tag-row"><span class="mini-tag violet">06 • CI/CD &amp; DLP</span><span class="mini-tag amber">Auto → Perfil 3: zero-trace</span></div>
+          <h3>GitHub Actions, Azure DevOps &amp; Modo DLP Restrito</h3>
+          <p>Esteira completa em PR/main (WIF/OAuth M2M) e modo corporativo restrito sem hooks e sem <code>stdout</code> bruto em arquivo (grava só <code>exit_code</code>, contagens e <code>stdout_sha256</code>).</p>
+          <div class="artifact">python scripts/configure-compliance-mode.py --mode auto --apply<br/># ou forçar DLP: --mode zero-trace --apply</div>
+        </article>
+      </div>
+      <div class="card" style="margin-top:14px;border-color:rgba(52,211,153,.4)">
+        <strong style="color:var(--green)">💡 Adoção em Projeto Existente (Brownfield):</strong>
+        <span style="font-size:13.5px;color:var(--muted)">
+          não exige reescrever o repositório — rode <code>bash scripts/onboard-existing.sh</code> para indexação inicial (0 LLM) ou execute o orquestrador Power BI diretamente sobre um arquivo existente:
+          <code>python scripts/pbi-migration-orchestrator.py --input modelo.pbit --out-dir out_preview/</code>.
+        </span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide" id="s7">
+      <div class="kicker">SLIDE 7 / 7 • TRANSPARÊNCIA FACTUAL &amp; COMPLIANCE AUTÔNOMO (v5.6.2)</div>
       <h2>O que já está comprovado, o que não foi verificado e os 3 Perfis de Compliance</h2>
       <div class="card" style="margin-bottom:14px;border-color:rgba(34,211,238,.45)">
         <h3 style="color:var(--cyan)">🛡️ Perfis de Compliance Autônomos (Começa no Perfil 1 e adapta ao sistema)</h3>
@@ -785,6 +848,14 @@
       btn.classList.add('active');
       document.querySelectorAll('#delivGrid .card').forEach(card => {
         card.classList.toggle('hidden', cat !== 'all' && card.dataset.cat !== cat);
+      });
+    }
+
+    function filterInstall(cat, btn) {
+      document.querySelectorAll('#installFilters .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#installGrid .card').forEach(card => {
+        card.classList.toggle('hidden', cat !== 'all' && card.dataset.icat !== cat);
       });
     }
 
