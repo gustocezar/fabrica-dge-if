@@ -1,10 +1,10 @@
 # Status Semanal Técnico — Fabrica Agentica DGE-IF — Databricks (2026-W53)
 
-**Gerado em:** 2027-01-01 15:48 UTC · **Fonte:** Grafo DGE (`delivery-graph/graph.json`) · **Janela:** últimos 7 dias · **Progresso:** 70/70 nós (100%)
+**Gerado em:** 2027-01-01 17:18 UTC · **Fonte:** Grafo DGE (`delivery-graph/graph.json`) · **Janela:** últimos 7 dias · **Progresso:** 71/71 nós (100%)
 
 <!-- briefspec:checkpoint:v1 -->
 ## Resumo Executivo Orient (30 segundos)
-- **Onde estamos:** 70/70 entregas concluídas (`done`), 0 em andamento/prontas, 0 bloqueadas, 0 lacunas abertas.
+- **Onde estamos:** 71/71 entregas concluídas (`done`), 0 em andamento/prontas, 0 bloqueadas, 0 lacunas abertas.
 - **Qualidade & FinOps:** Data Quality = `PASS` · FinOps Guardrails = `PASS` · Azure Boards Parent PBI = `não vinculado`.
 - **Governança do Fluxo:** 0 commit(s) sem demanda/tarefa na janela · **Próximo marco:** Fila atual concluída com provas válidas; aguardar próxima demanda formal via Intake -> Contrato/Task-Spec.
 - **Memória & Aprendizados:** 1 decisão(ões) Whyloom · 1 aprendizado(s) `/dge-compound` · 20 commit(s) na janela.
@@ -84,6 +84,7 @@
 | `NODE-068` | R6-B3: Proteger tests/, delivery-graph/ e .intentwise/ no Flow Gate | `done` | `—` |
 | `NODE-069` | R6-B4: Bloquear falsos pytest no validador de evidências DGE | `done` | `—` |
 | `NODE-070` | R6-B5: Corrigir referências quebradas de commits e documentar reescrita | `done` | `—` |
+| `NODE-071` | Implementar Hub Unificado de Apresentações, Deck 06, README Agêntico e Polimento Visual v5.6.1 | `done` | `—` |
 
 ## 2. Qualidade de Dados (L2) & FinOps
 - **Data Quality (`orders_contract.yaml`):** `PASS` — métricas: `{"bronze_input_rows": 4, "silver_valid_rows": 3, "quarantined_rows": 0, "gold_rows": 1, "silver_completed_net": 330.0, "gold_net": 330.0}`
@@ -97,16 +98,16 @@
 
 ## 4. Histórico de Commits da Semana
 
+- `91926b2` (2027-01-01) — feat(DEM-023): unified presentation hub, Deck 06 (12 deliverables + animated agentic flow + DE/DA/AI/FDE), modern README index, and v5.6.1 BI/Portal UI polish
+- `1ff347a` (2027-01-01) — chore(DEM-023): register IW-022 contract and DGE demand/node for unified presentation hub, agentic flowchart README, and v5.6.1 UI polish
+- `309f580` (2027-01-01) — Merge pull request #18 from gustocezar/fix/rodada-6-parte-b-processo-e-docs
+- `aa640aa` (2027-01-01) — fix(DEM-022): handle git-less Docker QA container in B5 commit-refs test while keeping full Git verification when .git is present
+- `7fc9294` (2027-01-01) — chore(DEM-021,DEM-022): complete IW-020 and IW-021 contracts (VERIFIED) and refresh 70/70 weekly status
 - `76f6a5c` (2027-01-01) — fix(DEM-022/r6-b5): fix broken post-rewrite commit references, add old->new mapping table, and document re-clone notice
 - `7929021` (2027-01-01) — fix(DEM-022/r6-b4): require exact executable, block fake pytest flags, and enforce >=1 passed test in validate-dge-evidences.py
 - `63a8c17` (2027-01-01) — fix(DEM-022/r6-b3): protect tests/, delivery-graph/, and .intentwise/ in flow gate and flag weakened test assertions
 - `77bdbc2` (2027-01-01) — fix(DEM-022/r6-b2): transition accepted EDD tasks to done, fix Genie validated_at check, regenerate weekly status, and sync decks
 - `ceb6463` (2027-01-01) — fix(DEM-022/r6-b1): add acceptance commit/timestamp integrity checker with honest authorized self-acceptance model
-- `8e71481` (2027-01-01) — docs(DEM-022): register Rodada 6 Part B demand, approved IW-021, and NODE-066..070
-- `196a34e` (2027-01-01) — fix(DEM-021/r6-a6): enforce 730d mandatory FX history in DQ gate and surface pre-730d count in weekly status and BI app
-- `c24cac9` (2027-01-01) — fix(DEM-021/r6-a5): wire preview HTML filter events, omit empty Total Geral 0.00, and fail orchestrator on unreadable/invalid models
-- `79be2c2` (2027-01-01) — fix(DEM-021/r6-a4): remove insurance view over retail orders, invented minimums/defaults, duplicate radar axis, and hardcoded 88% target
-- `d8f830d` (2027-01-01) — fix(DEM-021/r6-a3): accumulate Power Query M SelectRows filters and enforce explicit List.Dates count
 
 ## 5. Pendências de Governança — Commits sem demanda/tarefa
 

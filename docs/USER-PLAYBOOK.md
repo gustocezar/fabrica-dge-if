@@ -1,4 +1,4 @@
-# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.5.0`)
+# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.6.1`, evoluindo `v5.5.0` / `v5.4.0`)
 
 Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) opera a plataforma no dia a dia.
 

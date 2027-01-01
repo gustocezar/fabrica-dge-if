@@ -976,7 +976,16 @@ function getPortalStatus(req) {
   const userEmail = req?.headers?.['x-forwarded-email'] || (IS_DATABRICKS_APP ? 'databricks-sso-user' : 'local-developer');
   const decks = [];
   if (existsSync(ARCH_DIR)) {
-    for (const f of ['01-fluxo-entrega-dge-if.html', '02-fluxo-entrega-edd-converge.html', '03-funcionamento-fabrica-agentica-databricks.html', 'pbi-rebuilt-fake-demo.html']) {
+    for (const f of [
+      '00-central-apresentacoes.html',
+      '06-entregaveis-fluxo-agentico-personas.html',
+      '05-visao-executiva-sem-codigo-modulos-e-fluxos.html',
+      '04-modulos-conversas-comandos-e-resultados.html',
+      '03-funcionamento-fabrica-agentica-databricks.html',
+      '01-fluxo-entrega-dge-if.html',
+      '02-fluxo-entrega-edd-converge.html',
+      'pbi-rebuilt-fake-demo.html',
+    ]) {
       if (existsSync(join(ARCH_DIR, f))) decks.push(f);
     }
   }
@@ -1012,7 +1021,7 @@ function shellQuote(val) {
   return `'${String(val).replace(/'/g, `'\\''`)}'`;
 }
 
-export function buildProposePrCommand(branch, title, changedFiles = [], versionLabel = 'v5.5.0') {
+export function buildProposePrCommand(branch, title, changedFiles = [], versionLabel = 'v5.6.1') {
   const qBranch = shellQuote(branch);
   const qTitle = shellQuote(title);
   const qBody = shellQuote(`Gerado via Portal da Fábrica Agêntica (${versionLabel})`);
@@ -1561,7 +1570,7 @@ print(r.stdout)
         const st = execFileSync('git', ['-C', REPO_ROOT, 'status', '--short'], { encoding: 'utf-8' });
         changedFiles = st.trim().split('\n').filter(Boolean);
       } catch {}
-      const ghPrCommand = buildProposePrCommand(branch, title, changedFiles, 'v5.5.0');
+      const ghPrCommand = buildProposePrCommand(branch, title, changedFiles, 'v5.6.1');
       return sendJson(res, 200, {
         ok: true,
         mode: 'safe-pr-proposal',

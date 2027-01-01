@@ -232,11 +232,11 @@ export default function App() {
           <div>
             <div className="kicker">
               <Layers size={13} />
-              <span>PAINEL EXECUTIVO • DATA SHOW FINANÇAS &amp; SEGUROS</span>
+              <span>PAINEL EXECUTIVO • DATA SHOW PEDIDOS &amp; FINANÇAS</span>
             </div>
             <h1>Orders Executive — Receita, Margem &amp; Carteira</h1>
             <p className="subtitle">
-              Indicadores governados com troca instantânea entre 6 visões analíticas — detalhes técnicos disponíveis em{' '}
+              Indicadores governados com troca instantânea entre 5 visões analíticas — detalhes técnicos disponíveis em{' '}
               <strong>Auditoria &amp; SQL</strong>.
             </p>
           </div>
