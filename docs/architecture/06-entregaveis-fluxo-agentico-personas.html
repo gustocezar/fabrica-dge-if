@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deck 06 — Entregáveis Finais, Fluxograma Agêntico &amp; Guia por Persona (DE · DA · AI · FDE) — v5.6.1</title>
+  <title>Deck 06 — Entregáveis Finais, Fluxograma Agêntico &amp; Guia por Persona (DE · DA · AI · FDE) — v5.6.2 (base v5.6.1)</title>
   <style>
     :root {
       --bg: #070b14;
@@ -266,7 +266,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="badge">DECK 06 • v5.6.1</span>
+      <span class="badge">DECK 06 • v5.6.2</span>
       <span>Entregáveis Finais, Fluxograma Agêntico &amp; Guia por Persona</span>
     </div>
     <nav class="nav-pills" aria-label="Navegação do Deck 06">
@@ -597,8 +597,17 @@
 
     <!-- SLIDE 6 -->
     <section class="slide" id="s6">
-      <div class="kicker">SLIDE 6 / 6 • TRANSPARÊNCIA FACTUAL (v5.6.1)</div>
-      <h2>O que já está comprovado vs. o que permanece não verificado</h2>
+      <div class="kicker">SLIDE 6 / 6 • TRANSPARÊNCIA FACTUAL &amp; COMPLIANCE AUTÔNOMO (v5.6.2)</div>
+      <h2>O que já está comprovado, o que não foi verificado e os 3 Perfis de Compliance</h2>
+      <div class="card" style="margin-bottom:14px;border-color:rgba(34,211,238,.45)">
+        <h3 style="color:var(--cyan)">🛡️ Perfis de Compliance Autônomos (Começa no Perfil 1 e adapta ao sistema)</h3>
+        <p style="margin:0;font-size:13.5px;color:var(--muted)">
+          <strong>1. <code>standard</code> (padrão inicial):</strong> Skills + Hooks + rastro completo ·
+          <strong>2. <code>no-hooks</code> (automático em Windows restrito / Databricks Apps / <code>FACTORY_ALLOW_HOOKS=0</code>):</strong> arquiva <code>.github/hooks</code> em <code>.github/hooks.disabled</code> (0 perda, 100% reversível) ·
+          <strong>3. <code>zero-trace</code> (automático sob DLP/PII estrito / read-only):</strong> sem hooks e sem <code>stdout</code> bruto (só <code>exit_code</code>, contagens e <code>stdout_sha256</code>).
+          CLI: <code>python scripts/configure-compliance-mode.py --mode auto [--apply]</code>.
+        </p>
+      </div>
       <div class="grid-2">
         <div class="card">
           <h3 class="status-ok">✓ Comprovado por Execução Real</h3>

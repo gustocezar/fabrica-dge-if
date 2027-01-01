@@ -1,10 +1,10 @@
 # Status Semanal Técnico — Fabrica Agentica DGE-IF — Databricks (2026-W53)
 
-**Gerado em:** 2027-01-01 17:18 UTC · **Fonte:** Grafo DGE (`delivery-graph/graph.json`) · **Janela:** últimos 7 dias · **Progresso:** 71/71 nós (100%)
+**Gerado em:** 2027-01-01 18:22 UTC · **Fonte:** Grafo DGE (`delivery-graph/graph.json`) · **Janela:** últimos 7 dias · **Progresso:** 72/72 nós (100%)
 
 <!-- briefspec:checkpoint:v1 -->
 ## Resumo Executivo Orient (30 segundos)
-- **Onde estamos:** 71/71 entregas concluídas (`done`), 0 em andamento/prontas, 0 bloqueadas, 0 lacunas abertas.
+- **Onde estamos:** 72/72 entregas concluídas (`done`), 0 em andamento/prontas, 0 bloqueadas, 0 lacunas abertas.
 - **Qualidade & FinOps:** Data Quality = `PASS` · FinOps Guardrails = `PASS` · Azure Boards Parent PBI = `não vinculado`.
 - **Governança do Fluxo:** 0 commit(s) sem demanda/tarefa na janela · **Próximo marco:** Fila atual concluída com provas válidas; aguardar próxima demanda formal via Intake -> Contrato/Task-Spec.
 - **Memória & Aprendizados:** 1 decisão(ões) Whyloom · 1 aprendizado(s) `/dge-compound` · 20 commit(s) na janela.
@@ -85,6 +85,7 @@
 | `NODE-069` | R6-B4: Bloquear falsos pytest no validador de evidências DGE | `done` | `—` |
 | `NODE-070` | R6-B5: Corrigir referências quebradas de commits e documentar reescrita | `done` | `—` |
 | `NODE-071` | Implementar Hub Unificado de Apresentações, Deck 06, README Agêntico e Polimento Visual v5.6.1 | `done` | `—` |
+| `NODE-072` | Implementar Perfis de Compliance Autônomos (standard/no-hooks/zero-trace), CLI Reversível e Integração Portal/Docs v5.6.2 | `done` | `—` |
 
 ## 2. Qualidade de Dados (L2) & FinOps
 - **Data Quality (`orders_contract.yaml`):** `PASS` — métricas: `{"bronze_input_rows": 4, "silver_valid_rows": 3, "quarantined_rows": 0, "gold_rows": 1, "silver_completed_net": 330.0, "gold_net": 330.0}`
@@ -92,22 +93,22 @@
 - **FinOps (`finops_budget.yaml`):** `PASS` — centro de custo: `CC-DATA-ANALYTICS`, orçamentos: `{"max_daily_dbu_dev": 25, "max_monthly_usd_dev": 300, "max_monthly_usd_prod": 2500, "max_estimated_usd_per_demand": 15.0}`
 
 ## 3. Contratos, Decisões & Aprendizados
-- **Contratos Intentwise concluídos:** `IW-001-medallion-orders.md`, `IW-002-pbi-to-databricks-app.md`, `IW-003-rodada-4-parte-a-dados.md`, `IW-004-rodada-4-parte-b-fluxo.md`, `IW-005-rodada-5-parte-a-dados.md`, `IW-006-rodada-5-parte-b-fluxo.md`, `IW-007-mit-license-and-privacy-hygiene.md`, `IW-008-windows-noshell-kit-and-docs-maturity.md`, `IW-009-v531-live-proof-hml-prod-and-release.md`, `IW-010-fix-v520-tag-invariant.md`, `IW-011-p0-pbi-provenance-context-executor-preflight.md`, `IW-012-p1-pbi-dax-powerquery-lineage-taxonomy.md`, `IW-013-p2-pbi-ui-slicers-bookmarks-matrix-preview.md`, `IW-014-v540-pbi-orchestrator-and-docs-sync.md`, `IW-015-echarts-tanstack-bi-ui-and-runbook.md`, `IW-016-data-show-finance-insurance-gallery.md`, `IW-017-datashow-first-time-ux-polish.md`, `IW-018-v550-release-maturity.md`, `IW-019-databricks-cli-stdin-and-genie-proof-2027.md`, `IW-020-rodada-6-parte-a-precisao-dados-bi.md`, `IW-021-rodada-6-parte-b-processo-e-docs.md`
+- **Contratos Intentwise concluídos:** `IW-001-medallion-orders.md`, `IW-002-pbi-to-databricks-app.md`, `IW-003-rodada-4-parte-a-dados.md`, `IW-004-rodada-4-parte-b-fluxo.md`, `IW-005-rodada-5-parte-a-dados.md`, `IW-006-rodada-5-parte-b-fluxo.md`, `IW-007-mit-license-and-privacy-hygiene.md`, `IW-008-windows-noshell-kit-and-docs-maturity.md`, `IW-009-v531-live-proof-hml-prod-and-release.md`, `IW-010-fix-v520-tag-invariant.md`, `IW-011-p0-pbi-provenance-context-executor-preflight.md`, `IW-012-p1-pbi-dax-powerquery-lineage-taxonomy.md`, `IW-013-p2-pbi-ui-slicers-bookmarks-matrix-preview.md`, `IW-014-v540-pbi-orchestrator-and-docs-sync.md`, `IW-015-echarts-tanstack-bi-ui-and-runbook.md`, `IW-016-data-show-finance-insurance-gallery.md`, `IW-017-datashow-first-time-ux-polish.md`, `IW-018-v550-release-maturity.md`, `IW-019-databricks-cli-stdin-and-genie-proof-2027.md`, `IW-020-rodada-6-parte-a-precisao-dados-bi.md`, `IW-021-rodada-6-parte-b-processo-e-docs.md`, `IW-022-hub-apresentacoes-fluxo-agentico-readme-ui.md`, `IW-023-autonomous-compliance-profiles.md`
 - **Decisões Whyloom (`DEC-*`):** `0001-serverless-medallion-pure-transforms.md`
 - **Aprendizados DGE (`learnings/`):** `dabs-strict-mode-deprecated-development.md`
 
 ## 4. Histórico de Commits da Semana
 
+- `720b7d9` (2027-01-01) — feat(DEM-024): autonomous compliance profiles (standard -> no-hooks -> zero-trace), reversible CLI switcher, Portal badge, and v5.6.2 sync
+- `24c876a` (2027-01-01) — chore(DEM-024): register IW-023 contract and DGE demand/node for autonomous compliance profiles (standard/no-hooks/zero-trace)
+- `05c8af4` (2027-01-01) — Merge pull request #19 from gustocezar/feat/hub-apresentacoes-fluxo-agentico-v561
+- `02581b2` (2027-01-01) — chore(DEM-023): declare scripts/setup-windows.ps1 in IW-022 change surface
+- `41e6ffe` (2027-01-01) — chore(DEM-023): sync v5.6.1 version marker across USER-PLAYBOOK, setup-windows.ps1, Hub, and decks 01-05
+- `42ba580` (2027-01-01) — chore(DEM-023): complete NODE-071 evidence, verify IW-022 contract, and refresh 71/71 weekly status
 - `91926b2` (2027-01-01) — feat(DEM-023): unified presentation hub, Deck 06 (12 deliverables + animated agentic flow + DE/DA/AI/FDE), modern README index, and v5.6.1 BI/Portal UI polish
 - `1ff347a` (2027-01-01) — chore(DEM-023): register IW-022 contract and DGE demand/node for unified presentation hub, agentic flowchart README, and v5.6.1 UI polish
 - `309f580` (2027-01-01) — Merge pull request #18 from gustocezar/fix/rodada-6-parte-b-processo-e-docs
 - `aa640aa` (2027-01-01) — fix(DEM-022): handle git-less Docker QA container in B5 commit-refs test while keeping full Git verification when .git is present
-- `7fc9294` (2027-01-01) — chore(DEM-021,DEM-022): complete IW-020 and IW-021 contracts (VERIFIED) and refresh 70/70 weekly status
-- `76f6a5c` (2027-01-01) — fix(DEM-022/r6-b5): fix broken post-rewrite commit references, add old->new mapping table, and document re-clone notice
-- `7929021` (2027-01-01) — fix(DEM-022/r6-b4): require exact executable, block fake pytest flags, and enforce >=1 passed test in validate-dge-evidences.py
-- `63a8c17` (2027-01-01) — fix(DEM-022/r6-b3): protect tests/, delivery-graph/, and .intentwise/ in flow gate and flag weakened test assertions
-- `77bdbc2` (2027-01-01) — fix(DEM-022/r6-b2): transition accepted EDD tasks to done, fix Genie validated_at check, regenerate weekly status, and sync decks
-- `ceb6463` (2027-01-01) — fix(DEM-022/r6-b1): add acceptance commit/timestamp integrity checker with honest authorized self-acceptance model
 
 ## 5. Pendências de Governança — Commits sem demanda/tarefa
 

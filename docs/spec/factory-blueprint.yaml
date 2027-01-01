@@ -1,4 +1,4 @@
-spec_version: "5.6.1"
+spec_version: "5.6.2"
 factory_id: fabrica-dge-if
 name: "Fábrica Agêntica DGE-IF para Projetos de Dados (Databricks)"
 paradigm: dge-if
