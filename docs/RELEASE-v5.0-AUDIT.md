@@ -48,7 +48,7 @@
 | :--- | :--- | :--- |
 | **Governança Pré-Código (Regra 2)** | Verificado local e CI | DGE-IF: `DEM-003`/`IW-003` (`REQ-008..014`, `NODE-009..013`) e `DEM-004` (`[RETROATIVO]`) + `DEM-005`/`IW-004` (`REQ-015..020`, `NODE-014..018`, `18/18 done`, `IW-003`/`IW-004` `VALID` em `completed/`). EDD: 11 Task-Specs HMAC seladas `TIER=1` pré-código (`6` Parte A + `5` Parte B), todas mantidas com `accepted: false` para aceite independente. |
 | **A1–A7 (Integridade de Dados, FX 7d no join, ISO/PII, Paridade 127+16 puladas, `alert_email`)** | Verificado local (PySpark 4.0.5), CI e ao vivo (`dev`) | `dq_runner.py` valida aritmética BRL vs. `bcb_ptax_daily_rates` e completude Bronze → Silver/Quarentena; `build_gold_orders_daily` aplica `max_fx_age_days=7`; `orders_quality_job.job.yml` encadeia FX → SDP; ISO estrito + limite futuro + motivo categórico + máscara de e-mail; `bi-e2e-reconciliation.py` reporta `127` comparações executadas (`99` nativas + `28` BRL) separadas das `16` puladas B3; `alert_email` sem default `example.com` (reprovado em `hml`/`prod`). |
-| **B1–B6 (Ledger Retroativo, Flow Gate CI, Auditoria Evidências DGE, Status Semanal, Portal Cloud/PR, Decks `v5.3.0`)** | Verificado local e CI | `docs/RETROACTIVE-WORK-LEDGER.md`; `validate-factory-flow-gate.py` e `validate-dge-evidences.py --rerun` (`10/10` reexecutados no CI); `generate-weekly-status.py` lê `tasks/_state.yaml` no EDD com marco dinâmico e commits sem ID; Portal varre `FACTORY_STATE_DIR`, usa `npx --no-install`, expõe `capabilities` (`HTTP 501`) e lista arquivos reais no PR; `spec_version: "5.3.0"` mantendo tag `v5.2.0` imutável (`3583863` / `a594034`) e `/apresentacoes` sincronizado. |
+| **B1–B6 (Ledger Retroativo, Flow Gate CI, Auditoria Evidências DGE, Status Semanal, Portal Cloud/PR, Decks `v5.3.0`)** | Verificado local e CI | `docs/RETROACTIVE-WORK-LEDGER.md`; `validate-factory-flow-gate.py` e `validate-dge-evidences.py --rerun` (`10/10` reexecutados no CI); `generate-weekly-status.py` lê `tasks/_state.yaml` no EDD com marco dinâmico e commits sem ID; Portal varre `FACTORY_STATE_DIR`, usa `npx --no-install`, expõe `capabilities` (`HTTP 501`) e lista arquivos reais no PR; `spec_version: "5.3.0"` mantendo tag `v5.2.0` imutável (`e5edd9b` DGE-IF / `54acdb3` EDD pós-reescrita) e `/apresentacoes` sincronizado. |
 | **CI Pós-Merge na `main` (`v5.3.0`) + Hotfix FX `VALUES` Batching (PR #2)** | Verificado no GitHub Actions (`2/2` checks cada) | `main` (`v5.3.0`): DGE-IF Run `52195848075` (`success`, L1/L2 + Docker QA) e EDD Run `52195868354` (`success`, L1/L2 `5m45s` + Docker QA `5m20s`). Hotfix Serverless `fix/fx-merge-values-batching` (elimina `java.lang.StackOverflowError` no `MERGE` de 730d trocando `UNION ALL` por lotes `VALUES` ≤ 200 linhas): PR #2 DGE-IF Run `52198419371` (`success`, `187` pytest) e EDD Run `52198427398` (`success`, `189` pytest). |
 | **Validação Ao Vivo no Databricks (`dev` / `dbx-workshop`)** | Verificado ao vivo (`dev`) | Portal `fabrica-dge-portal-dev` (`<REDACTED_APP_DEPLOYMENT_ID>`) = **`RUNNING`** (`portal_state` `WRITE_VOLUME` + OBO `sql`); `orders_metrics_deploy` (Run `<REDACTED_RUN_ID>`) = **`SUCCESS`** (`499` USD + `510` MXN, idade `4d <= 7d`); consulta SQL `MEASURE()` na Metric View confirmou `BR=R$11.655,00`, `MX=R$1.079,33`, `US=R$32.845,53`; `orders_finops_billing_monitor` (Run `<REDACTED_RUN_ID>`) = **`SUCCESS`** (`0.7058 DBU` / `2.82%`, `\$1.29` / `0.43%`); `orders_medallion_orchestrator` (Run `<REDACTED_RUN_ID>`): `FX` = **`SUCCESS`**, `SDP` = **`SUCCESS`**, `DQ Gate` = **15/16 checks `true`** (reprovando apenas `freshness_within_sla_24h` porque o último lote em `dev` tinha `27.0h > 24h`, como esperado pelo contrato). |
 | **Execução ao vivo em `hml`/`prod`, aceite independente EDD (`taskspec accept`) e renovação da prova da Genie** | **não verificado** | `hml`/`prod` validados apenas estaticamente via `bundle validate --strict` no CI; 11 Task-Specs da Rodada 4 mantidas com `accepted: false` para revisor independente; `docs/GENIE-PARITY-PROOF.json` preservado intacto (`diff = 0`, válido até `2027-01-02T13:11:24Z`). |
@@ -57,9 +57,27 @@
 
 ## Aviso de Release — Problema Conhecido em `v5.3.0` e Preparação da `v5.3.1` (Rodada 5 — A1)
 
-> **Problema conhecido na tag `v5.3.0` (NÃO implantar `v5.3.0` em `hml`/`prod`):** as tags `v5.3.0` (`5815ed8` em `fabrica-dge-if` e `baabf99` em `fabrica-edd-converge`) permanecem **imutáveis** e **ainda contêm** o SQL com `UNION ALL` de 730 dias em `src/databricks_factory/metrics/bcb_ptax_sync.py`, que causou `java.lang.StackOverflowError` no Spark Connect Serverless. Como o câmbio precede o pipeline de pedidos no orquestrador, instalar `v5.3.0` pode paralisar o fluxo inteiro.
+> **Problema conhecido na tag `v5.3.0` (NÃO implantar `v5.3.0` em `hml`/`prod`):** as tags `v5.3.0` (`8f5c721` em `fabrica-dge-if` e `163d1a0` em `fabrica-edd-converge`) permanecem **imutáveis** e **ainda contêm** o SQL com `UNION ALL` de 730 dias em `src/databricks_factory/metrics/bcb_ptax_sync.py`, que causou `java.lang.StackOverflowError` no Spark Connect Serverless. Como o câmbio precede o pipeline de pedidos no orquestrador, instalar `v5.3.0` pode paralisar o fluxo inteiro.
 >
-> **Correção preparada na `v5.3.1` (`spec_version: "5.3.1"`):** a `main` já contém o hotfix de lotes `FROM VALUES` (PR #2: `f685ff4` / `0bbfc07`), somado aos consertos da Rodada 5 Partes A e B (`A1`–`A7`, `B1`–`B6`), Licença MIT em manifestos + redação de IDs reais (`DEM-008`) e kit Windows sem shell (`DEM-009`).
+> **Correção preparada na `v5.3.1` (`spec_version: "5.3.1"`):** a `main` já contém o hotfix de lotes `FROM VALUES` (PR #2: `40496bd` / `b83298e` no DGE-IF e `ad9b7ab` / `d953973` no EDD), somado aos consertos da Rodada 5 Partes A e B (`A1`–`A7`, `B1`–`B6`), Licença MIT em manifestos + redação de IDs reais (`DEM-008`) e kit Windows sem shell (`DEM-009`).
+
+---
+
+## Registro da Reescrita de Histórico (`2026-12-31`) & Tabela de Mapeamento (Rodada 6 — B5)
+
+> **⚠️ Atenção — Clones antigos precisam ser refeitos:** em `2026-12-31`, o histórico Git dos dois repositórios passou por **reescrita de histórico** (`git filter-repo`) para remoção de IDs/metadados sensíveis antes da adoção da licença MIT. Qualquer clone local anterior a `2026-12-31` tem histórico divergente e **precisa ser refeito** (novo `git clone` limpo ou `git fetch origin --tags --force && git reset --hard origin/main`).
+
+| Marco / Referência | Código Antigo (pré-reescrita 31/12) | Código Atual `fabrica-dge-if` | Código Atual `fabrica-edd-converge` |
+| :--- | :--- | :--- | :--- |
+| Tag `v5.0.0` | *(reescrito em 31/12)* | `12e746c` | `0541104` |
+| Tag `v5.1.0` | *(reescrito em 31/12)* | `fdeb255` | `45d94c8` |
+| Tag `v5.2.0` (e docs sync) | `3583863` / `a594034` (`eee4d56` / `1dd96bc`) | `e5edd9b` | `54acdb3` |
+| Tag `v5.3.0` | `5815ed8` / `baabf99` | `8f5c721` | `163d1a0` |
+| PR #2 (Hotfix FX `FROM VALUES`) | `f685ff4` / `0bbfc07` | `40496bd` (`b83298e`) | `ad9b7ab` (`d953973`) |
+| Tag `v5.3.1` | *(pós-reescrita)* | `91a8371` | `4fac9ba` |
+| Tag `v5.4.0` | *(pós-reescrita)* | `3d95abf` | `af9bb0a` |
+| Tag `v5.5.0` | *(pós-reescrita)* | `634fc96` | `5b01a9e` |
+| Tag `v5.5.1` | *(pós-reescrita)* | `06c5f27` | `7febb31` |
 
 ---
 
