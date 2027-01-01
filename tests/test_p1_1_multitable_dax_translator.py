@@ -91,7 +91,7 @@ def test_p1_1_var_virtual_table_not_confused_with_missing_physical_table():
     assert not any(d.code == "MISSING_TABLE" for d in res.diagnostics)
     assert res.translation_status == "translated"
     assert res.sql is not None
-    assert "SUM(fact_sales.net_amount)" in res.sql
+    assert "SUM(`fact_sales`.`net_amount`)" in res.sql
     assert "100" in res.sql
 
 
@@ -106,8 +106,8 @@ def test_p1_1_single_direction_relationship_never_emits_false_bidirectional_diag
     assert res.translation_status == "translated"
     assert not any("BIDIRECTIONAL" in d.code for d in res.diagnostics)
     assert res.sql is not None
-    assert "JOIN dim_branch ON fact_sales.branch_id = dim_branch.branch_id" in res.sql
-    assert "GROUP BY dim_branch.branch_name" in res.sql
+    assert "JOIN `dim_branch` ON `fact_sales`.`branch_id` = `dim_branch`.`branch_id`" in res.sql
+    assert "GROUP BY `dim_branch`.`branch_name`" in res.sql
 
 
 def test_p1_1_many_to_many_relationship_blocked_without_silent_approximation():
@@ -172,8 +172,8 @@ def test_p1_1_userelationship_activates_inactive_join_and_blocks_missing_relatio
     res_ok = translate_dax_measure("Delivered Sales", dax_ok, model, visual_context=ctx)
     assert res_ok.translation_status == "translated"
     assert res_ok.sql is not None
-    assert "JOIN dim_date ON fact_sales.delivery_date_id = dim_date.date_id" in res_ok.sql
-    assert "fact_sales.order_date_id = dim_date.date_id" not in res_ok.sql
+    assert "JOIN `dim_date` ON `fact_sales`.`delivery_date_id` = `dim_date`.`date_id`" in res_ok.sql
+    assert "`fact_sales`.`order_date_id` = `dim_date`.`date_id`" not in res_ok.sql
 
     dax_missing = "CALCULATE(SUM(fact_sales[net_amount]), USERELATIONSHIP(fact_sales[status], dim_date[date_id]))"
     res_missing = translate_dax_measure("Bad Delivered Sales", dax_missing, model, visual_context=ctx)
@@ -184,11 +184,19 @@ def test_p1_1_userelationship_activates_inactive_join_and_blocks_missing_relatio
 
 def test_p1_1_treatas_single_column_translates_and_multicolumn_blocks():
     model = _base_star_model()
-    dax_single = "CALCULATE(SUM(fact_sales[net_amount]), TREATAS(VALUES(dim_segment[region_code]), dim_branch[region_code]))"
-    res_single = translate_dax_measure("Segment Sales", dax_single, model)
-    assert res_single.translation_status == "translated"
-    assert res_single.sql is not None
-    assert "dim_branch.region_code IN (SELECT DISTINCT dim_segment.region_code FROM dim_segment)" in res_single.sql
+    # Dynamic TREATAS(VALUES(...)) depends on visual/slicer context -> must be pending (no unfiltered SELECT DISTINCT)
+    dax_values = "CALCULATE(SUM(fact_sales[net_amount]), TREATAS(VALUES(dim_segment[region_code]), dim_branch[region_code]))"
+    res_values = translate_dax_measure("Segment Sales", dax_values, model)
+    assert res_values.translation_status == "pending"
+    assert res_values.sql is None
+    assert any(d.code == "TREATAS_VISUAL_FILTER_CONTEXT_PENDING" for d in res_values.diagnostics)
+
+    # Static literal set in TREATAS is context-independent -> translates safely
+    dax_static = 'CALCULATE(SUM(fact_sales[net_amount]), TREATAS({"NORTH", "SOUTH"}, dim_branch[region_code]))'
+    res_static = translate_dax_measure("Static Region Sales", dax_static, model)
+    assert res_static.translation_status == "translated"
+    assert res_static.sql is not None
+    assert "`dim_branch`.`region_code` IN ('NORTH', 'SOUTH')" in res_static.sql
 
     dax_multi = "CALCULATE(SUM(fact_sales[net_amount]), TREATAS(SUMMARIZE(dim_segment, dim_segment[region_code], dim_segment[tier]), dim_branch[region_code], dim_branch[city]))"
     res_multi = translate_dax_measure("Multi Treatas Sales", dax_multi, model)
@@ -208,8 +216,8 @@ def test_p1_1_isinscope_selectedvalue_and_zero_safe_divide():
     res_scope = translate_dax_measure("Active Level Label", dax_scope, model, visual_context=ctx)
     assert res_scope.translation_status == "translated"
     assert res_scope.sql is not None
-    assert "COALESCE(CASE WHEN COUNT(DISTINCT dim_branch.region_code) = 1 THEN MAX(dim_branch.region_code) END, 'All')" in res_scope.sql
-    assert "dim_branch.city" not in res_scope.sql
+    assert "COALESCE(CASE WHEN COUNT(DISTINCT `dim_branch`.`region_code`) = 1 THEN MAX(`dim_branch`.`region_code`) END, 'All')" in res_scope.sql
+    assert "`dim_branch`.`city`" not in res_scope.sql
 
     dax_div = "DIVIDE(SUM(fact_sales[net_amount]), COUNTROWS(fact_sales), 0)"
     res_div = translate_dax_measure("Avg Ticket", dax_div, model, visual_context=ctx)
@@ -231,11 +239,11 @@ def test_p1_1_post_aggregation_measure_filter_top_n_and_trim_not_in():
     res = translate_dax_measure("Net Sales", dax, model, visual_context=ctx)
     assert res.translation_status == "translated"
     assert res.sql is not None
-    assert "TRIM(fact_sales.status) = 'COMPLETED'" in res.sql
-    assert "fact_sales.status NOT IN ('CANCELLED', 'VOID')" in res.sql
+    assert "TRIM(`fact_sales`.`status`) = 'COMPLETED'" in res.sql
+    assert "`fact_sales`.`status` NOT IN ('CANCELLED', 'VOID')" in res.sql
     # Post-aggregation filter MUST appear after aggregation (outer WHERE or HAVING), never dropped
-    assert "metric_value > 500.0" in res.sql
-    assert "DENSE_RANK() OVER (ORDER BY metric_value DESC) <= 5" in res.sql
+    assert "`metric_value` > 500.0" in res.sql
+    assert "DENSE_RANK() OVER (ORDER BY `metric_value` DESC) <= 5" in res.sql
 
 
 def test_p1_1_unaggregated_funnel_and_complex_row_iterator_blocked_as_pending():

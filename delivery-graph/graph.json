@@ -5,8 +5,8 @@
     "status": "draft",
     "source": "local",
     "created_at": "2026-12-22T02:18:42.489Z",
-    "updated_at": "2027-01-01T01:12:55.882Z",
-    "rev": 234
+    "updated_at": "2027-01-01T01:25:18.884Z",
+    "rev": 235
   },
   "demands": [
     {
@@ -2556,7 +2556,7 @@
         "REQ-063"
       ],
       "depends_on": [],
-      "status": "ready",
+      "status": "done",
       "validation": {
         "required": [
           "env PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_r6_a1_dax_translator_correctness.py"
