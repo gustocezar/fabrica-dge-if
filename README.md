@@ -23,8 +23,8 @@
 A **Fábrica Agêntica DGE-IF** transforma um pedido de negócio em **entregas auditáveis de dados, BI e IA no Databricks** — sem código fora de contrato, sem aproximações silenciosas em DAX/SQL/FX e sem marcar `done` sem evidência executada.
 
 - **Entrada única de apresentações:** abra **[Central Unificada de Apresentações (`00-central-apresentacoes.html`)](docs/architecture/00-central-apresentacoes.html)** para explorar o fluxograma agêntico animado e navegar para todos os decks específicos (**Deck 01 ao Deck 06 + Demo HTML Power BI**) no mesmo visualizador.
-- **Comprovado por execução real (`v5.6.1`):** CI GitHub Actions **2/2 GREEN** (`ruff`, `pytest` incl. PySpark 4.0.5 local, Flow Gate, Auditoria de Evidências DGE, Gitleaks `v8.30.1` e **Linux Docker QA 12/12**), deploy DABs + orquestrador + Portal Unificado ao vivo no Databricks **`dev`** (16/17 checks DQ ao vivo; SLA 24h reprova honestamente sobre massa antiga de teste).
-- **Explicitamente não verificado hoje:** deploy/jobs ao vivo em **`hml`** e **`prod`** (validados via `bundle validate --strict` e resolução de config), paginação multi-chunk em SQL Warehouse real (coberta por testes unitários simulados) e renovação futura da prova Genie (`docs/GENIE-PARITY-PROOF.json` intacta e válida por 7 dias).
+- **Comprovado por execução real (`v6.0.0`):** CI GitHub Actions **2/2 GREEN** (`ruff`, `pytest` incl. PySpark 4.0.5 local, Flow Gate, Auditoria de Evidências DGE, Gitleaks `v8.30.1` e **Linux Docker QA 12/12**), deploy DABs + orquestrador + Portal Unificado `v6.0.0` ao vivo no Databricks **`dev`** (**`17/17` checks DQ PASS** incl. `freshness_within_sla_24h: true` em `0.0234h`), **paginação multi-chunk real** em SQL Warehouse (`dbx-sql-executor.py`: `3` chunks / `15.000` linhas, `truncated: false`) e QA visual no navegador (`0` erros JS/HTTP).
+- **Explicitamente não verificado hoje:** deploy/jobs ao vivo em **`hml`** e **`prod`** (validados via `bundle validate --strict` e resolução de config) e renovação futura da prova Genie (`docs/GENIE-PARITY-PROOF.json` intacta e válida até ~`07/01/2027 21:04` BRT).
 
 ---
 
