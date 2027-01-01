@@ -52,6 +52,7 @@ class PowerQueryCalendarPlan:
     start_date: date | None = None
     end_date: date | None = None
     local_now_operator: str | None = None
+    local_now_operators: list[str] = field(default_factory=list)
     derived_columns: list[DerivedColumnSpec] = field(default_factory=list)
     unsupported_steps: list[str] = field(default_factory=list)
     diagnostics: list[str] = field(default_factory=list)
@@ -106,7 +107,7 @@ def compile_powerquery_calendar(m_code: str) -> PowerQueryCalendarPlan:
     end_date: date | None = None
     date_col = "Date"
     uses_local_now = False
-    local_now_op: str | None = None
+    local_now_ops: list[str] = []
     derived: list[DerivedColumnSpec] = []
     unsupported: list[str] = []
     diagnostics: list[str] = []
@@ -116,10 +117,6 @@ def compile_powerquery_calendar(m_code: str) -> PowerQueryCalendarPlan:
         if m_date:
             d = date(int(m_date.group(1)), int(m_date.group(2)), int(m_date.group(3)))
             date_vars[step_name] = d
-            if start_date is None:
-                start_date = d
-            else:
-                end_date = d
             continue
 
         m_dur = re.fullmatch(r"Duration\.Days\s*\(\s*([A-Za-z0-9_]+)\s*-\s*([A-Za-z0-9_]+)\s*\)\s*\+\s*1", rhs)
@@ -128,34 +125,43 @@ def compile_powerquery_calendar(m_code: str) -> PowerQueryCalendarPlan:
             continue
 
         if rhs.startswith("List.Dates"):
-            m_ld = re.search(r"List\.Dates\s*\(\s*([^,]+),\s*([^,]+),\s*#duration\(1,\s*0,\s*0,\s*0\)\s*\)", rhs)
+            m_ld = re.fullmatch(
+                r"List\.Dates\s*\(\s*([^,]+),\s*([^,]+),\s*#duration\(\s*1\s*,\s*0\s*,\s*0\s*,\s*0\s*\)\s*\)",
+                rhs,
+            )
             if m_ld:
                 s_tok = m_ld.group(1).strip()
                 c_tok = m_ld.group(2).strip()
+                parsed_start: date | None = None
                 if s_tok in date_vars:
-                    start_date = date_vars[s_tok]
+                    parsed_start = date_vars[s_tok]
                 elif DATE_LITERAL_RE.fullmatch(s_tok):
                     md = DATE_LITERAL_RE.fullmatch(s_tok)
                     assert md is not None
-                    start_date = date(int(md.group(1)), int(md.group(2)), int(md.group(3)))
+                    parsed_start = date(int(md.group(1)), int(md.group(2)), int(md.group(3)))
                 count_val = int_vars.get(c_tok) if c_tok in int_vars else (int(c_tok) if c_tok.isdigit() else None)
-                if start_date and count_val and end_date is None:
-                    end_date = start_date + timedelta(days=count_val - 1)
-                continue
+                if parsed_start is not None and count_val is not None and count_val > 0:
+                    start_date = parsed_start
+                    end_date = parsed_start + timedelta(days=count_val - 1)
+                    continue
+            unsupported.append(f"{step_name}: {rhs}")
+            continue
 
         if rhs.startswith("Table.FromList"):
             m_col = re.search(r'\{\s*"([^"]+)"\s*\}', rhs)
             if m_col:
                 date_col = m_col.group(1)
+                continue
+            unsupported.append(f"{step_name}: {rhs}")
             continue
 
-        if rhs.startswith("Table.TransformColumnTypes"):
+        if re.fullmatch(r"Table\.TransformColumnTypes\s*\(.+\)", rhs, re.IGNORECASE):
             continue
 
         m_sel = LOCAL_NOW_FILTER_RE.fullmatch(rhs)
         if m_sel:
             date_col = m_sel.group(1)
-            local_now_op = m_sel.group(2)
+            local_now_ops.append(m_sel.group(2))
             uses_local_now = True
             continue
 
@@ -170,6 +176,8 @@ def compile_powerquery_calendar(m_code: str) -> PowerQueryCalendarPlan:
 
         unsupported.append(f"{step_name}: {rhs}")
 
+    local_now_op = local_now_ops[-1] if local_now_ops else None
+
     if unsupported or start_date is None or end_date is None:
         if start_date is None or end_date is None:
             diagnostics.append("Could not determine calendar date bounds from Power Query M steps.")
@@ -183,6 +191,7 @@ def compile_powerquery_calendar(m_code: str) -> PowerQueryCalendarPlan:
             start_date=start_date,
             end_date=end_date,
             local_now_operator=local_now_op,
+            local_now_operators=local_now_ops,
             derived_columns=derived,
             unsupported_steps=unsupported,
             diagnostics=diagnostics,
@@ -203,7 +212,11 @@ def compile_powerquery_calendar(m_code: str) -> PowerQueryCalendarPlan:
         elif col.kind == "to_text":
             projections.append(f"DATE_FORMAT(cal_date, '{col.fmt}') AS `{col.name}`")
 
-    where_line = f"\nWHERE cal_date {local_now_op} CURRENT_DATE()" if uses_local_now and local_now_op else ""
+    where_line = (
+        "\nWHERE " + " AND ".join(f"cal_date {op} CURRENT_DATE()" for op in local_now_ops)
+        if uses_local_now and local_now_ops
+        else ""
+    )
     sql = (
         "WITH raw_dates AS (\n"
         f"  SELECT EXPLODE(SEQUENCE(DATE '{start_date.isoformat()}', DATE '{end_date.isoformat()}', INTERVAL 1 DAY)) AS cal_date\n"
@@ -221,6 +234,7 @@ def compile_powerquery_calendar(m_code: str) -> PowerQueryCalendarPlan:
         start_date=start_date,
         end_date=end_date,
         local_now_operator=local_now_op,
+        local_now_operators=local_now_ops,
         derived_columns=derived,
         unsupported_steps=[],
         diagnostics=[],
@@ -254,20 +268,26 @@ def evaluate_powerquery_calendar(
 
     rows: list[dict[str, Any]] = []
     cur = plan.start_date
+    ops_to_apply = plan.local_now_operators or ([plan.local_now_operator] if plan.local_now_operator else [])
     while cur <= plan.end_date:
         include = True
-        if plan.uses_dynamic_local_now and plan.local_now_operator:
-            op = plan.local_now_operator
-            if op == "<=":
-                include = cur <= today
-            elif op == "<":
-                include = cur < today
-            elif op == ">=":
-                include = cur >= today
-            elif op == ">":
-                include = cur > today
-            elif op == "=":
-                include = cur == today
+        if plan.uses_dynamic_local_now and ops_to_apply:
+            for op in ops_to_apply:
+                if op == "<=" and not (cur <= today):
+                    include = False
+                    break
+                if op == "<" and not (cur < today):
+                    include = False
+                    break
+                if op == ">=" and not (cur >= today):
+                    include = False
+                    break
+                if op == ">" and not (cur > today):
+                    include = False
+                    break
+                if op == "=" and cur != today:
+                    include = False
+                    break
         if include:
             row: dict[str, Any] = {plan.date_column: cur}
             for col in plan.derived_columns:

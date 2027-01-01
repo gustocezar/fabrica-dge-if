@@ -1,0 +1,17 @@
+{
+  "kind": "command",
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_r6_a3_powerquery_m_calendar_filters.py"
+  ],
+  "exit_code": 0,
+  "stdout": "...                                                                      [100%]\n3 passed in 0.01s\n",
+  "stderr": "",
+  "created_at": "2027-01-01T01:27:21.960Z",
+  "artifacts": []
+}
