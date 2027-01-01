@@ -1,7 +1,7 @@
 {
   "ok": true,
   "suite": "5-way-autonomous-parity-with-live-genie",
-  "validated_at": "2026-12-26T13:11:24.365732+00:00",
+  "validated_at": "2027-01-01T00:04:54.678836+00:00",
   "mode": "live-databricks-genie",
   "endpoints_verified": [
     "1. Power BI PBIP/TMDL (bi/orders_executive_rebuilt)",
@@ -103,7 +103,7 @@
     }
   ],
   "discrepancies": [],
-  "local_four_way_comparisons": 115,
+  "local_four_way_comparisons": 127,
   "live_genie_comparisons": 9,
   "live_gold_table": "main.orders_medallion_dev.gold_orders_daily",
   "live_gold_vs_static_copy": {
