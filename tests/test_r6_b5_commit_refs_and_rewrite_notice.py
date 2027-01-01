@@ -10,6 +10,10 @@ AUDIT_DOC = REPO_ROOT / "docs" / "RELEASE-v5.0-AUDIT.md"
 LEDGER_DOC = REPO_ROOT / "docs" / "RETROACTIVE-WORK-LEDGER.md"
 
 
+def _has_git_dir() -> bool:
+    return (REPO_ROOT / ".git").exists()
+
+
 def _commit_exists(sha: str) -> bool:
     return (
         subprocess.run(
@@ -36,13 +40,18 @@ def test_r6_b5_release_audit_documents_rewrite_mapping_table_and_reclone_warning
         "RELEASE-v5.0-AUDIT.md deve avisar que clones antigos precisam ser refeitos"
     )
 
-    # Current tags v5.2.0 and v5.3.0 must be cited by their real post-rewrite SHAs
-    sha_v520 = _tag_sha("v5.2.0")
-    sha_v530 = _tag_sha("v5.3.0")
-    assert sha_v520 in txt, f"SHA atual da tag v5.2.0 ({sha_v520}) ausente em RELEASE-v5.0-AUDIT.md"
-    assert sha_v530 in txt, f"SHA atual da tag v5.3.0 ({sha_v530}) ausente em RELEASE-v5.0-AUDIT.md"
-    assert _commit_exists(sha_v520)
-    assert _commit_exists(sha_v530)
+    if _has_git_dir():
+        # Current tags v5.2.0 and v5.3.0 must be cited by their real post-rewrite SHAs
+        sha_v520 = _tag_sha("v5.2.0")
+        sha_v530 = _tag_sha("v5.3.0")
+        assert sha_v520 in txt, f"SHA atual da tag v5.2.0 ({sha_v520}) ausente em RELEASE-v5.0-AUDIT.md"
+        assert sha_v530 in txt, f"SHA atual da tag v5.3.0 ({sha_v530}) ausente em RELEASE-v5.0-AUDIT.md"
+        assert _commit_exists(sha_v520)
+        assert _commit_exists(sha_v530)
+    else:
+        assert "v5.2.0" in txt and "v5.3.0" in txt, (
+            "RELEASE-v5.0-AUDIT.md deve manter a tabela de mapeamento pós-reescrita para v5.2.0 e v5.3.0"
+        )
 
     # The v5.3.0 warning banner must NOT cite broken pre-rewrite SHAs as current tags
     for line in txt.splitlines():
@@ -57,5 +66,8 @@ def test_r6_b5_retroactive_ledger_uses_valid_post_rewrite_tag_reference() -> Non
     assert "eee4d56" not in txt and "1dd96bc" not in txt and "6576a48" not in txt, (
         "RETROACTIVE-WORK-LEDGER.md ainda cita SHAs pré-reescrita quebrados"
     )
-    sha_v520 = _tag_sha("v5.2.0")
-    assert sha_v520 in txt, f"RETROACTIVE-WORK-LEDGER.md deve citar SHA atual da tag v5.2.0 ({sha_v520})"
+    if _has_git_dir():
+        sha_v520 = _tag_sha("v5.2.0")
+        assert sha_v520 in txt, f"RETROACTIVE-WORK-LEDGER.md deve citar SHA atual da tag v5.2.0 ({sha_v520})"
+    else:
+        assert "v5.2.0" in txt, "RETROACTIVE-WORK-LEDGER.md deve referenciar a tag v5.2.0 pós-reescrita"
