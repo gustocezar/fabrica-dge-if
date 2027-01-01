@@ -1,43 +1,31 @@
-# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v5.6.2`, evoluindo `v5.6.1` / `v5.5.0` / `v5.4.0`)
+# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v6.0.0`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.0` → `v5.6.2`)
 
-Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) opera a plataforma no dia a dia.
+Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) instala e opera a plataforma no dia a dia.
 
 ---
 
-## 1. Como abrir a plataforma
+## 1. Modelos de Instalação (6 Opções) & Perfis de Compliance Autônomos
 
-### Opção A — Localhost (desenvolvimento / avaliação rápida)
-```bash
-node apps/factory_portal/server/index.mjs
-# Acesse: http://127.0.0.1:4185/
-```
-
-### Opção B — Docker (ambiente Linux idêntico à produção)
-```bash
-docker compose up portal
-# Acesse: http://127.0.0.1:4185/
-```
-
-### Opção C — Databricks Apps (1 único slot corporativo com HTTPS + SSO + OBO + UC Volume)
-```bash
-# Deploy / redeploy self-contained em 1 comando (targets: dev, hml, prod)
-bash apps/factory_portal/deploy-databricks-app.sh dev dbx-workshop
-# Ambiente ao vivo (dbx-workshop): https://fabrica-dge-portal-dev-<workspace-id>.aws.databricksapps.com
-```
-
-### Opção D — Windows Corporativo (1-clique sem permissão de Admin & Fallback sem Shell `BaseContainer`)
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
-```
+| # | Modelo | Comando Principal | Compliance Autônomo |
+| :-: | :--- | :--- | :--- |
+| **1** | **Local Dev (macOS / Linux — `.venv` + Node 22)** | `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` · `node apps/factory_portal/server/index.mjs` (`http://127.0.0.1:4185/`) | **Perfil 1 (`standard`)** |
+| **2** | **Windows Corporativo (1-Clique sem Admin & Modo Zero-Shell)** | `powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1` *(sem shell: `scripts\run-local-gates.ps1`)* | **Perfil 2 (`no-hooks`)** *(auto sem POSIX)* |
+| **3** | **Container Docker (Paridade Linux 1:1 com CI)** | `docker compose run --rm qa` · `docker compose up portal` (`:4185`) / `bi-app` (`:4180`) / `cockpit` | **Perfil 1 (`standard`)** *(isolado, `127.0.0.1`)* |
+| **4** | **Databricks Apps (1 Slot Corporativo 24/7)** | `bash apps/factory_portal/deploy-databricks-app.sh dev <PROFILE>` | **Perfil 2 (`no-hooks`)** (`databricks-apps`) |
+| **5** | **Databricks Asset Bundles — DABs (Pipelines, FX & Jobs)** | `databricks bundle validate --strict --target dev --var warehouse_id=<ID> --var alert_email=<EMAIL>` → `bundle deploy` → `bundle run` | Serverless + tags `INV-04` |
+| **6** | **CI/CD Corporativo & Ambiente DLP (`zero-trace`)** | Ativar `.github/workflows/ci-*.yml` / `azure-pipelines.yml` · DLP: `python scripts/configure-compliance-mode.py --mode zero-trace --apply` | **Perfil 3 (`zero-trace`)** *(só `stdout_sha256`)* |
 
 ### Perfis de Compliance Autônomos (Skills, Hooks & Rastro em Arquivo)
 A fábrica começa sempre no **Perfil 1 (`standard`)** e adapta autonomamente conforme o ambiente (`python scripts/configure-compliance-mode.py --mode auto [--apply]`):
 - **`standard` (Perfil 1 — Padrão):** Skills + Hooks locais + rastro completo de governança.
 - **`no-hooks` (Perfil 2 — Sem Hooks):** automático em Windows sem shell POSIX / `ConstrainedLanguage` / `databricks-apps` / `FACTORY_ALLOW_HOOKS=0`. Arquiva `.github/hooks` em `.github/hooks.disabled` (100% reversível, zero perda de arquivos).
 - **`zero-trace` (Perfil 3 — Corporativo Restrito / DLP):** automático com `FACTORY_ALLOW_FILE_TRACE=0`, `FACTORY_PII_STRICT=1`, `CORPORATE_DLP_MODE=1` ou workspace read-only. Sem hooks e sem `stdout` bruto em arquivo (grava apenas `exit_code`, contagens e `stdout_sha256`).
+
+### Atalhos Windows sem Shell (`BaseContainer`) & Migração Power BI
+```powershell
 # Se o agente do VS Code / Copilot estiver sem shell por bloqueio de BaseContainer:
 powershell -ExecutionPolicy Bypass -File scripts\run-local-gates.ps1
-# Preflight operacional (bloqueia raiz Git igual ao diretório home) + Orquestrador E2E Power BI (v5.4.0 / v5.5.0 + Data Show):
+# Preflight operacional (bloqueia raiz Git igual ao diretório home) + Orquestrador E2E Power BI (v5.4.0 / v5.5.0 / v6.0.0 + Data Show):
 python scripts/preflight-check.py --offline
 python scripts/pbi-migration-orchestrator.py --input caminho/modelo.pbit --out-dir out_preview/
 python scripts/pbi-preview-server.py serve --dir out_preview/ --port 8088
@@ -128,7 +116,10 @@ Use para **governar, evoluir e modernizar dashboards Power BI via código** (sem
 
 | Apresentação | Público-Alvo | O que Mostra |
 | :--- | :--- | :--- |
+| **[Central Unificada (`00-central-apresentacoes.html`)](architecture/00-central-apresentacoes.html)** | Todos os Públicos | **Ponto de entrada único** com índice central, mini-fluxograma animado e viewer integrado para todos os decks (`01`–`06` + Demo HTML). |
+| **[Deck 06 — Entregáveis, 6 Modelos de Instalação & Personas (`DE · DA · AI · FDE`)](architecture/06-entregaveis-fluxo-agentico-personas.html)** | DE, DA, AI Eng & FDE | Catálogo dos 12 entregáveis finais, fluxograma agêntico clicável, matriz Layers×Gates, guia por persona e Slide 6 filtrável com os 6 modelos de instalação. |
 | **[Deck 05 — Visão Executiva (Sem Código)](architecture/05-visao-executiva-sem-codigo-modulos-e-fluxos.html)** | Diretoria, Gestão & Negócio | Jornada animada pelas 7 estações, analogias sem jargão, Antes vs. Depois interativo e os 5 escudos corporativos. |
 | **[Deck 04 — Módulos, Conversas & Comandos](architecture/04-modulos-conversas-comandos-e-resultados.html)** | Engenharia, Arquitetura & QA | Mapa clicável dos 7 subsistemas, entradas/saídas, catálogo copiável de comandos e vereditos `PASS`/`FAIL`. |
 | **[Deck 03 — Funcionamento no Databricks](architecture/03-funcionamento-fabrica-agentica-databricks.html)** | Negócio + Tecnologia | Visão unificada das 5 camadas, Medallion, Power BI-as-Code, Portal Dual e comparação DGE-IF vs. EDD. |
 | **[Deck 01 — Fluxo DGE-IF](architecture/01-fluxo-entrega-dge-if.html)** | Time de Entrega Ágil | As 4 fases do DGE-IF, Intentwise, Whyloom, auditoria de evidências no CI e Power BI Universal. |
+| **[Deck 02 — Fluxo EDD (`Task-Spec` HMAC + Converge)](architecture/02-fluxo-entrega-edd-converge.html)** | Alta Criticidade & Auditoria | Task-Spec HMAC Tier 1, Hidden Holdouts, integridade de aceite no CI e nota transparente sobre `cvg/`. |

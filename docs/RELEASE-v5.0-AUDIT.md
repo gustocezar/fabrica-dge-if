@@ -78,6 +78,10 @@
 | Tag `v5.4.0` | *(pós-reescrita)* | `3d95abf` | `af9bb0a` |
 | Tag `v5.5.0` | *(pós-reescrita)* | `634fc96` | `5b01a9e` |
 | Tag `v5.5.1` | *(pós-reescrita)* | `06c5f27` | `7febb31` |
+| Tag `v5.6.0` (Rodada 6 Partes A & B) | *(pós-reescrita)* | `309f580` | `476ea06` |
+| Tag `v5.6.1` (Hub Unificado + Deck 06 + UI Polish) | *(pós-reescrita)* | `05c8af4` | `495b49a` |
+| Tag `v5.6.2` (Perfis de Compliance Autônomos) | *(pós-reescrita)* | `d1e6cc1` | `8dac777` |
+| Docs 6 Modelos de Instalação (`main`) | *(pós-reescrita)* | `9a90fcf` | `5d4d0fc` |
 
 ---
 
@@ -115,3 +119,25 @@
 | **Code-Splitting Vite + Portal UX + Flow-Gate HMAC `v2/v3` + Sync `v5.5.0` (`DEM-019`, PR #16)** | **Verificado local e CI** | `vite.config.ts` com `manualChunks` (`index` reduzido de `1,5 MB` para `272 kB`); `Factory Portal` expõe os 6 modelos Data Show no Modo C, bloqueia link placeholder do Genie, recolhe sidebar em `<=980px`, padroniza `5 Pontas` e adiciona `aria-label`; `validate-factory-flow-gate.py` aceita `hmac-sha256-v2` e `hmac-sha256-v3`; docs e apresentações sincronizados (`tests/test_v550_release_maturity.py`). |
 | **Escopo ainda não verificado ao vivo na nuvem** | **Não verificado (transparente)** | Execução de dados em `hml`/`prod` e renovação ao vivo de `docs/GENIE-PARITY-PROOF.json` (válido até `2027-01-02T13:11:24Z`) seguem pendentes da disponibilidade do Serverless Warehouse no Databricks. |
 
+
+---
+
+## Fechamento Factual `v5.6.0` → `v5.6.2` (`2027-01-01` — Rodada 6, Hub Unificado & Perfis de Compliance Autônomos)
+
+| Release | Escopo Validado | Evidência Reexecutável |
+| :--- | :--- | :--- |
+| **`v5.6.0` (Rodada 6 Partes A & B — PR #18)** | `A1` Tradutor DAX (CTEs multi-tabela, `\|\|`/`&&`, `DATE`, crases, sem falso `translated` validado em PySpark), `A2` Executor SQL com paginação multi-chunk + polling/cancelamento, `A3` Power Query M (múltiplos filtros + `List.Dates`), `A4` Remoção de rótulos de seguros/alturas inventadas/meta fixa 88% no Data Show (5 visões), `A5` Prévia HTML com controles ligados e reprovação de `.pbix` vazio, `A6` Gate DQ reprovando FX truncado dentro da janela de 730d, `B1`–`B5` (Integridade de aceite EDD no CI, proteção de `tests/`/`delivery-graph/`/`.intentwise/` no Flow Gate, bloqueio de `pytest` falso no validador de evidências DGE, mapeamento pós-reescrita). | DGE-IF `309f580` (CI `53165333052` `2/2` GREEN) · EDD `476ea06` (CI `53166835242` `2/2` GREEN) · Deploy DABs `dev` (`orders_medallion_orchestrator` `run_id=759542549005416`: `16/17` DQ checks PASS; apenas SLA 24h reprovado honestamente pela massa antiga). |
+| **`v5.6.1` (`DEM-023` — PR #19)** | Central Unificada de Apresentações (`00-central-apresentacoes.html`), Deck 06 (12 entregáveis + fluxograma agêntico animado + guia DE/DA/AI/FDE), README moderno (`assets/macro-flow-agentic.svg`) e correção dos 4 resíduos visuais em `dev` (5 visões, `PEDIDOS & FINANÇAS`, Gauge sem sobreposição de ticks, remoção de `insurance-underwriting-funnel` no Portal Modo C). | DGE-IF `05c8af4` · EDD `495b49a` · CI `2/2` GREEN · QA visual ao vivo no navegador (`0` erros JS/HTTP). |
+| **`v5.6.2` (`DEM-024` — PR #20)** | Perfis de Compliance Autônomos (`src/databricks_factory/governance/compliance_profile.py` + `scripts/configure-compliance-mode.py` + `tests/test_compliance_profiles_autonomous.py`): inicia no Perfil 1 (`standard`), auto-adapta para `no-hooks` (Windows restrito / `databricks-apps`) ou `zero-trace` (DLP/PII/read-only), arquivamento reversível `.github/hooks` ↔ `.github/hooks.disabled` e sanitização com `stdout_sha256`. | DGE-IF `d1e6cc1` (CI `53183418596` `2/2` GREEN) · EDD `8dac777` (CI `53183006312` `2/2` GREEN) · Deploy `fabrica-dge-portal-dev` exibindo `Compliance: no-hooks (auto)`. |
+| **Docs 6 Modelos de Instalação (`main`)** | Inclusão dos 6 Modelos de Instalação no `README.md`, Hub `00` e Deck 06 Slide 6 filtrável (`9a90fcf` / `5d4d0fc`), com redeploy `fabrica-dge-portal-dev` (`01f20618cdba1255a96806b1535930e5`). | DGE-IF CI `53187191586` (`2/2` GREEN) · EDD CI `53187195343` (`2/2` GREEN). |
+
+---
+
+## Fechamento Factual `v6.0.0` (`2027-01-01` — Marco de Versão Madura, `DEM-025`)
+
+| Frente | Estado Factual (`2027-01-01`) | Evidência Reexecutável |
+| :--- | :--- | :--- |
+| **QA Visual Ao Vivo no Navegador (`fabrica-dge-portal-dev`)** | **Verificado ao vivo (`0` erros JS / `0` erros HTTP `≥ 400`)** | Portal (`/`, `Compliance: no-hooks (auto)`), Orders BI App (`/bi/`, 5 visões Data Show + 3 canvas Apache ECharts + KPIs BRL `R$ 45.579,86`) e Central Unificada `00` + Deck `06` Slide 6 (*6 Modelos de Instalação*, filtro interativo `6 → 2 → 6` cards). |
+| **Consolidação Documental, Blueprint, Playbook, Runbook & Decks `00`–`06`** | **Verificado local + TDD `tests/test_v600_mature_release.py`** | `factory-blueprint.yaml` (`6.0.0` + scripts operacionais registrados), `RELEASE-v5.0-AUDIT.md`, `USER-PLAYBOOK.md` (6 Modelos + Hub `00` + Deck `06`), `OPERATIONAL_RUNBOOK.md` (`v6.0.0`), `README.md`, `docs/reports/weekly/` regenerado e decks `00`–`06` UTF-8 sincronizados com `../apresentacoes/`. |
+| **Prova Genie 5 Pontas (`docs/GENIE-PARITY-PROOF.json`)** | **Preservada intacta (válida por 7 dias)** | `validated_at: 2027-01-01T00:04:54Z` (válida até ~`07/01/2027 21:04` BRT); `127` comparações locais + `9` comparações ao vivo reportadas separadamente. |
+| **Escopo Mantido Honestamente como `não verificado`** | **Não verificado (transparente)** | • Execução ao vivo em ambientes Databricks **`hml`** e **`prod`** (validados apenas via `databricks bundle validate --strict` e `resolve-target-config.py`; criação de catálogo `hml_analytics` depende de UI/workspace dedicado).<br>• Paginação multi-chunk em SQL Warehouse real (validada via testes unitários simulados em `dbx_sql_executor.py`; execução ao vivo aguarda renovação OAuth `dbx-workshop`).<br>• Execução E2E do loop `cvg/` de 9 passes / `THE BARRIER` no EDD (uso atual via Task-Spec HMAC Tier 1 + autoaceite autorizado do mantenedor único). |

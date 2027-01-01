@@ -2,7 +2,7 @@
   <img src="assets/macro-flow-agentic.svg" alt="Macro Fluxo Agêntico Animado — Fábrica Databricks DGE-IF (Layers, Módulos, Skills, Gates e 12 Entregáveis)" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v5.6.2)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v6.0.0)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <a href="docs/architecture/00-central-apresentacoes.html"><img alt="Release v5.6.2" src="https://img.shields.io/badge/Release-v5.6.2%20Compliance%20Aut%C3%B4nomo%20%2B%20Hub%20Unificado%20%2B%20Data%20Show%20(5V)-3FB950?style=flat-square" /></a>
+  <a href="docs/architecture/00-central-apresentacoes.html"><img alt="Release v6.0.0" src="https://img.shields.io/badge/Release-v6.0.0%20Vers%C3%A3o%20Madura%20%2B%20Compliance%20%2B%206%20Modelos%20%2B%20Data%20Show-3FB950?style=flat-square" /></a>
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dev%2Fhml%2Fprod)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Tags%20INV--04-E8B84B?style=flat-square" />
@@ -18,7 +18,7 @@
 
 ---
 
-## Resumo Executivo (`v5.6.2`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.0` → `v5.6.1`)
+## Resumo Executivo (`v6.0.0`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.0` → `v5.6.2`)
 
 A **Fábrica Agêntica DGE-IF** transforma um pedido de negócio em **entregas auditáveis de dados, BI e IA no Databricks** — sem código fora de contrato, sem aproximações silenciosas em DAX/SQL/FX e sem marcar `done` sem evidência executada.
 

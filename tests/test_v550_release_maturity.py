@@ -26,9 +26,9 @@ def test_v550_factory_portal_ux_fixes_data_show_and_genie_placeholder_guard() ->
     html = (REPO_ROOT / "apps" / "factory_portal" / "public" / "index.html").read_text(encoding="utf-8")
     server = (REPO_ROOT / "apps" / "factory_portal" / "server" / "index.mjs").read_text(encoding="utf-8")
 
-    # Version v5.6.2 synced (v5.6.1+ evolution)
-    assert "v5.6.2" in html
-    assert "v5.6.2" in server
+    # Version v6.0.0 synced (v5.6.2+ mature evolution)
+    assert "v6.0.0" in html
+    assert "v6.0.0" in server
 
     # P0: Data Show 5 honest templates exposed in Estúdio Power BI Modo C (no retail-as-insurance view)
     for ds_id in (
