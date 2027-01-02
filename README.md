@@ -2,7 +2,7 @@
   <img src="assets/macro-flow-agentic.svg" alt="Macro Fluxo Agêntico Animado — Fábrica Databricks DGE-IF (Layers, Módulos, Skills, Gates e 12 Entregáveis)" width="100%" />
 </p>
 
-<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v6.0.0)</h1>
+<h1 align="center">Fábrica Agêntica DGE-IF — Projetos de Dados em Databricks (v6.1.0)</h1>
 
 <p align="center">
   <strong>Intenção governada por humanos, arquitetura deliberada, execução delegada a agentes, governança DevOps/FinOps, status semanal automático e conclusão provada por evidências físicas.</strong>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
-  <a href="docs/architecture/00-central-apresentacoes.html"><img alt="Release v6.0.0" src="https://img.shields.io/badge/Release-v6.0.0%20Vers%C3%A3o%20Madura%20%2B%20Compliance%20%2B%206%20Modelos%20%2B%20Data%20Show-3FB950?style=flat-square" /></a>
+  <a href="docs/architecture/00-central-apresentacoes.html"><img alt="Release v6.1.0" src="https://img.shields.io/badge/Release-v6.1.0%20M%E2%86%92UC%20%2B%20Data%20Binder%20%2B%20DAX%20Planner%20%2B%20v6.0.0-3FB950?style=flat-square" /></a>
   <img alt="Databricks DABs Strict OK" src="https://img.shields.io/badge/Databricks%20DABs-Strict%20OK%20(dev%2Fhml%2Fprod)-FF3621?style=flat-square" />
   <img alt="Azure DevOps + GitHub Actions" src="https://img.shields.io/badge/DevOps-Azure%20DevOps%20%2B%20GH%20Actions-0078D7?style=flat-square" />
   <img alt="FinOps Gate PASS" src="https://img.shields.io/badge/FinOps%20Gate-Serverless%20%2B%20Tags%20INV--04-E8B84B?style=flat-square" />
@@ -18,9 +18,9 @@
 
 ---
 
-## Resumo Executivo (`v6.0.0`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.0` → `v5.6.2`)
+## Resumo Executivo (`v6.1.0`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.2` → `v6.0.0`)
 
-A **Fábrica Agêntica DGE-IF** transforma um pedido de negócio em **entregas auditáveis de dados, BI e IA no Databricks** — sem código fora de contrato, sem aproximações silenciosas em DAX/SQL/FX e sem marcar `done` sem evidência executada.
+A **Fábrica Agêntica DGE-IF** transforma um pedido de negócio em **entregas auditáveis de dados, BI e IA no Databricks** — sem código fora de contrato, sem aproximações silenciosas em DAX/SQL/FX e sem marcar `done` sem evidência executada. Na **`v6.1.0`**, inclui **Mapeador Assistido Power Query M → Unity Catalog** (`powerquery_uc_mapper.py`, sempre aguardando confirmação), **Data Binder Validado** (`scripts/pbi-bind-data.py` ligando `dados.json` a 4 temas HTML + `BoundDashboardData.ts` com bloqueio de truncamento/`NaN`) e **Planejador Assistido de DAX Complexo** (`dax_assisted_planner.py`: ponte `M:N`, CTE 2 etapas `SUMX` e `RANKX`/`Top N`, mantendo `pending` até aprovação humana).
 
 - **Entrada única de apresentações:** abra **[Central Unificada de Apresentações (`00-central-apresentacoes.html`)](docs/architecture/00-central-apresentacoes.html)** para explorar o fluxograma agêntico animado e navegar para todos os decks específicos (**Deck 01 ao Deck 06 + Demo HTML Power BI**) no mesmo visualizador.
 - **Comprovado por execução real (`v6.0.0`):** CI GitHub Actions **2/2 GREEN** (`ruff`, `pytest` incl. PySpark 4.0.5 local, Flow Gate, Auditoria de Evidências DGE, Gitleaks `v8.30.1` e **Linux Docker QA 12/12**), deploy DABs + orquestrador + Portal Unificado `v6.0.0` ao vivo no Databricks **`dev`** (**`17/17` checks DQ PASS** incl. `freshness_within_sla_24h: true` em `0.0234h`), **paginação multi-chunk real** em SQL Warehouse (`dbx-sql-executor.py`: `3` chunks / `15.000` linhas, `truncated: false`) e QA visual no navegador (`0` erros JS/HTTP).

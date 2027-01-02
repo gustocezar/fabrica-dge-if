@@ -1,4 +1,4 @@
-# Runbook Operacional de 1 Página — Fábrica Agêntica DGE-IF (`v6.0.0`)
+# Runbook Operacional de 1 Página — Fábrica Agêntica DGE-IF (`v6.1.0` · base `v6.0.0`)
 
 Guia rápido de operação diária, compliance autônomo, validação pré-PR e recuperação de falhas para Engenharia de Dados, BI, IA e FDE.
 

@@ -1,0 +1,17 @@
+{
+  "kind": "command",
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_v610_pbi_evolution.py",
+    "tests/test_pbi_migration_orchestrator.py",
+    "tests/test_v600_mature_release.py"
+  ],
+  "exit_code": 0,
+  "stdout": "............                                                             [100%]\n12 passed in 5.46s\n",
+  "stderr": "",
+  "created_at": "2027-01-02T00:10:20.707Z",
+  "artifacts": []
+}

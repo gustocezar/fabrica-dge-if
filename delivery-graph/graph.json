@@ -245,6 +245,20 @@
       "non_goals": [
         "Nao implantar em hml/prod sem catalogo dedicado"
       ]
+    },
+    {
+      "id": "DEM-026",
+      "title": "DEM-026 Evolução v6.1.0 — Mapeador M->UC, Data Binder HTML/React e Planejador DAX Assistido",
+      "source": "docs/raw_notes/DEM-026-v610-pbi-evolution.md",
+      "outcome": "powerquery_uc_mapper.py, data_binder.py + scripts/pbi-bind-data.py, dax_assisted_planner.py integrados ao orquestrador + TDD PySpark + sincronia v6.1.0",
+      "constraints": [
+        "Nunca auto-confirmar origens M",
+        "Nunca promover pending DAX para translated sem aprovacao humana",
+        "Nao editar GENIE-PARITY-PROOF.json"
+      ],
+      "non_goals": [
+        "Nao publicar no Power BI Service"
+      ]
     }
   ],
   "requirements": [
@@ -1415,6 +1429,23 @@
         "method": "automated-test",
         "required_evidence": [
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v600_mature_release.py tests/test_v550_release_maturity.py tests/test_docs_version_consistency.py tests/test_hub_presentations_readme_and_ui_polish.py"
+        ]
+      }
+    },
+    {
+      "id": "REQ-077",
+      "demand_id": "DEM-026",
+      "statement": "Implementar mapeamento assistido M->UC, vinculacao validada dados.json->HTML/React (4 estilos) e planos SQL assistidos para DAX complexo (M:N, SUMX, RANKX) com TDD PySpark e sincronia v6.1.0",
+      "priority": "must",
+      "acceptance": [
+        "Sugestoes M->UC sempre marcadas suggested_awaiting_confirmation",
+        "Data binder gera bound_dashboard.html (4 estilos) + BoundDashboardData.ts e bloqueia truncated/failed/NaN",
+        "Planejador DAX mantem pending com requires_human_approval=true e CTE de SUMX validado em PySpark local"
+      ],
+      "validation": {
+        "method": "automated-test",
+        "required_evidence": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v610_pbi_evolution.py tests/test_pbi_migration_orchestrator.py tests/test_v600_mature_release.py"
         ]
       }
     }
@@ -2998,6 +3029,27 @@
           "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v600_mature_release.py tests/test_v550_release_maturity.py tests/test_docs_version_consistency.py tests/test_hub_presentations_readme_and_ui_polish.py"
         ],
         "evidence_path": "delivery-graph/demands/DEM-025/evidence/NODE-073/"
+      },
+      "sync": {
+        "linear_issue_id": null,
+        "ado_task_id": null
+      }
+    },
+    {
+      "id": "NODE-074",
+      "title": "Implementar Evolução Power BI v6.1.0 (M->UC Mapper, Data Binder HTML/React, DAX Planner & Sync v6.1.0)",
+      "type": "implementation",
+      "track": "TRK-dabs-contracts",
+      "requirement_ids": [
+        "REQ-077"
+      ],
+      "depends_on": [],
+      "status": "done",
+      "validation": {
+        "required": [
+          "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v610_pbi_evolution.py tests/test_pbi_migration_orchestrator.py tests/test_v600_mature_release.py"
+        ],
+        "evidence_path": "delivery-graph/demands/DEM-026/evidence/NODE-074/"
       },
       "sync": {
         "linear_issue_id": null,

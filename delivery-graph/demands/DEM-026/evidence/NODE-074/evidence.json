@@ -1,0 +1,23 @@
+{
+  "node_id": "NODE-074",
+  "items": [
+    {
+      "id": "EVD-001",
+      "kind": "command",
+      "summary": ".venv/bin/python -m pytest -q tests/test_v610_pbi_evolution.py tests/test_pbi_migration_orchestrator.py tests/test_v600_mature_release.py passed",
+      "satisfies": "PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_v610_pbi_evolution.py tests/test_pbi_migration_orchestrator.py tests/test_v600_mature_release.py",
+      "artifact": "artifacts/EVD-001-command.json",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_v610_pbi_evolution.py",
+        "tests/test_pbi_migration_orchestrator.py",
+        "tests/test_v600_mature_release.py"
+      ],
+      "exit_code": 0,
+      "created_at": "2027-01-02T00:10:20.709Z"
+    }
+  ]
+}
