@@ -9,10 +9,17 @@ from databricks_factory.powerbi.bookmark_controller import (
     render_bookmark_controls_html,
     render_bookmark_controls_tsx,
 )
+from databricks_factory.powerbi.data_binder import (
+    bind_consulted_data,
+)
 from databricks_factory.powerbi.data_show import (
     DATA_SHOW_CATALOG,
     list_data_show_templates,
     route_agentic_intent,
+)
+from databricks_factory.powerbi.dax_assisted_planner import (
+    build_assisted_dax_plan,
+    build_assisted_plans_for_translations,
 )
 from databricks_factory.powerbi.dax_translator import (
     Diagnostic,
@@ -68,6 +75,11 @@ from databricks_factory.powerbi.powerquery_m import (
     compile_powerquery_calendar,
     evaluate_powerquery_calendar,
 )
+from databricks_factory.powerbi.powerquery_uc_mapper import (
+    extract_m_queries_from_archive,
+    extract_uc_suggestions_from_m_queries,
+    suggest_uc_mappings_from_archive,
+)
 
 __all__ = [
     "DATA_SHOW_CATALOG",
@@ -99,6 +111,9 @@ __all__ = [
     "VisualContext",
     "VisualLineageSummary",
     "VisualVisibilitySpec",
+    "bind_consulted_data",
+    "build_assisted_dax_plan",
+    "build_assisted_plans_for_translations",
     "build_coverage_matrix",
     "build_echarts_metadata_summary",
     "build_hierarchical_matrix",
@@ -107,6 +122,8 @@ __all__ = [
     "compile_powerquery_calendar",
     "evaluate_data_readiness",
     "evaluate_powerquery_calendar",
+    "extract_m_queries_from_archive",
+    "extract_uc_suggestions_from_m_queries",
     "extract_var_bindings",
     "filter_dataset_rows",
     "list_data_show_templates",
@@ -118,6 +135,7 @@ __all__ = [
     "render_interactive_filter_bar_tsx",
     "render_matrix_html",
     "route_agentic_intent",
+    "suggest_uc_mappings_from_archive",
     "translate_dax_measure",
     "validate_report_references",
 ]

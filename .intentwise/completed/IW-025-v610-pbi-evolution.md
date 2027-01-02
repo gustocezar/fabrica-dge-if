@@ -9,7 +9,7 @@ timestamp: 2027-01-02T00:05:00Z
 
 # Intentwise Delivery Contract
 
-Status: APPROVED
+Status: VERIFIED
 
 ## Intent
 
@@ -80,7 +80,7 @@ Mode: COMPLETION
 
 ## Execution
 
-Disposition: DEFERRED
+Disposition: CONTINUE
 
 ## Agent Autonomy
 
@@ -101,11 +101,13 @@ Sources: `docs/raw_notes/DEM-026-v610-pbi-evolution.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_v610_pbi_evolution.py`.
+
+Evidence: Executed `tests/test_v610_pbi_evolution.py` (UC mapper, data binder clean + truncated/failed/NaN + mixed currency, DAX planner incl. PySpark 4.0.5 CTE verification) — passed (NODE-074 EVD-001).
 
 ### AC02 — Data Binder Validado (`dados.json` para HTML 4 Estilos e React TSX)
 
@@ -115,11 +117,13 @@ Sources: `docs/raw_notes/DEM-026-v610-pbi-evolution.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_v610_pbi_evolution.py`.
+
+Evidence: Executed `tests/test_v610_pbi_evolution.py` (UC mapper, data binder clean + truncated/failed/NaN + mixed currency, DAX planner incl. PySpark 4.0.5 CTE verification) — passed (NODE-074 EVD-001).
 
 ### AC03 — Planejador Assistido de DAX Complexo (M:N, SUMX, RANKX) e Sincronia `v6.1.0`
 
@@ -129,8 +133,47 @@ Sources: `docs/raw_notes/DEM-026-v610-pbi-evolution.md`.
 
 Required evidence: L2
 
-Observed evidence: NONE
+Observed evidence: L2
 
-Result: UNPROVEN
+Result: PASS
 
 Planned verification: `tests/test_v610_pbi_evolution.py` + `tests/test_v600_mature_release.py` + `tests/test_docs_version_consistency.py`.
+
+Evidence: Executed 50 targeted tests + `validate-factory-spec.py` (`6.1.0`) + `ruff` + Portal `--smoke` — all passed.
+
+## Actual Change Surface
+
+- `src/databricks_factory/powerbi/powerquery_uc_mapper.py`
+- `src/databricks_factory/powerbi/dax_assisted_planner.py`
+- `src/databricks_factory/powerbi/data_binder.py`
+- `src/databricks_factory/powerbi/__init__.py`
+- `scripts/pbi-bind-data.py`, `scripts/pbi-migration-orchestrator.py`, `scripts/setup-windows.ps1`
+- `apps/factory_portal/public/index.html`, `apps/factory_portal/server/index.mjs`
+- `docs/spec/factory-blueprint.yaml`, `README.md`, `docs/USER-PLAYBOOK.md`, `docs/OPERATIONAL_RUNBOOK.md`, `docs/RELEASE-v5.0-AUDIT.md`, `docs/architecture/`, `docs/reports/weekly/`
+- `tests/test_v550_release_maturity.py`, `tests/test_v610_pbi_evolution.py`
+
+## Delivery Retrospective
+
+### Implementation Summary
+
+Implemented assisted Power Query M to Unity Catalog source suggestions (`powerquery_uc_mapper.py`), validated `dados.json` / executor checkpoint binding into 4-theme interactive HTML + typed React TS (`data_binder.py` + `scripts/pbi-bind-data.py`), and human-reviewable SQL planning for blocked complex DAX patterns (`dax_assisted_planner.py`) integrated into `scripts/pbi-migration-orchestrator.py` and synchronized across `v6.1.0`.
+
+### How It Works
+
+`pbi-migration-orchestrator.py` automatically emits `uc_source_suggestions.json` (always `suggested_awaiting_confirmation`) and `dax_assisted_plans.json` (preserving `pending` with `requires_human_approval: true`), and when `--dados-json` (or `scripts/pbi-bind-data.py`) is provided, validates all rows against truncation, failure, and non-finite values before generating `bound_dashboard.html` and `BoundDashboardData.ts`.
+
+### Autonomous Decisions
+
+Used `_ensure_java_home()` in `tests/test_v610_pbi_evolution.py` to execute the generated `SUMX` 2-stage CTE directly on local PySpark 4.0.5 and prove numeric accuracy (`137.0 == 137.0`) rather than relying on SQL text checks alone.
+
+### Drawbacks and Residual Risks
+
+Complex arbitrary Power Query M functions with dynamic parameters still classify as `unknown` (`low` confidence) and require manual confirmation; `M:N` bridge views and `RANKX` tie rules remain explicitly approval-gated.
+
+### Verification Summary
+
+Verified `50 passed`, `validate_contract.py = VALID`, `dge validate`, `validate-dge-evidences.py --demands DEM-026 --rerun`, `test_privacy_sanitization.py`, `validate-factory-flow-gate.py`, and `gitleaks` with 0 violations.
+
+## Knowledge Promotion
+
+- Promoted `tests/test_v610_pbi_evolution.py` and `scripts/pbi-bind-data.py` into `docs/spec/factory-blueprint.yaml` (`6.1.0`) and CI gates.

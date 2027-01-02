@@ -36,6 +36,8 @@ from databricks_factory.powerbi.bookmark_controller import (
     render_bookmark_controls_html,
     render_bookmark_controls_tsx,
 )
+from databricks_factory.powerbi.data_binder import bind_consulted_data
+from databricks_factory.powerbi.dax_assisted_planner import build_assisted_plans_for_translations
 from databricks_factory.powerbi.dax_translator import (
     Relationship,
     SemanticModel,
@@ -69,6 +71,7 @@ from databricks_factory.powerbi.matrix_pagination import (
     evaluate_data_readiness,
     render_matrix_html,
 )
+from databricks_factory.powerbi.powerquery_uc_mapper import suggest_uc_mappings_from_archive
 from databricks_factory.powerbi.preview_server import (
     RevisionEntry,
     build_revision_index_html,
@@ -204,6 +207,7 @@ def run_migration_pipeline(
             tr = translate_dax_measure(mname, mexpr, model, visual_context=VisualContext(visual_id=f"m_{mname}"))
             dax_translations[mname] = {
                 "table": tbl.name,
+                "dax": mexpr,
                 "translation_status": tr.translation_status,
                 "sql": tr.sql,
                 "resolved_symbols": tr.resolved_symbols,
@@ -213,11 +217,44 @@ def run_migration_pipeline(
                 ],
             }
 
+    # v6.1.0: Assisted Power Query (M) -> Unity Catalog source suggestions (never auto-confirmed)
+    uc_source_suggestions = suggest_uc_mappings_from_archive(src_path)
+    (out / "uc_source_suggestions.json").write_text(
+        json.dumps(uc_source_suggestions, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+    # v6.1.0: Assisted SQL plans for blocked pending DAX measures (keeps pending; requires human approval)
+    rel_dicts = [
+        {
+            "from_table": r.from_table,
+            "from_column": r.from_column,
+            "to_table": r.to_table,
+            "to_column": r.to_column,
+            "cardinality": r.cardinality,
+        }
+        for r in model.relationships
+    ]
+    dax_assisted_plans = build_assisted_plans_for_translations(dax_translations, relationships=rel_dicts)
+    (out / "dax_assisted_plans.json").write_text(
+        json.dumps(dax_assisted_plans, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
     ref_val = validate_report_references(references, model)
     lineage = build_typed_lineage_graph(references, model, uc_mappings={})
 
     data_path = Path(dados_json_path) if dados_json_path else (out / "dados.json")
     data_readiness = evaluate_data_readiness(data_path)
+
+    # v6.1.0: Optional validated binding of consulted dados.json / executor run into 4-theme HTML & React TS
+    bind_report: dict[str, Any] | None = None
+    if dados_json_path and Path(dados_json_path).exists():
+        bind_report = bind_consulted_data(
+            dados_json_path,
+            out,
+            title=f"Dashboard — {src_path.stem}",
+        )
 
     homologation_inputs: list[HomologationInput] = []
     for ref in references:
@@ -396,6 +433,9 @@ def run_migration_pipeline(
             "filter_context": layout_meta.get("filter_context", {}),
         },
         "dax_translations": dax_translations,
+        "uc_source_suggestions": uc_source_suggestions,
+        "dax_assisted_plans": dax_assisted_plans,
+        "data_binding": bind_report,
         "reference_validation": {
             "ok": ref_val.ok,
             "checked_count": ref_val.checked_count,

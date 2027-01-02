@@ -1,4 +1,4 @@
-# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v6.0.0`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.0` → `v5.6.2`)
+# Guia Rápido de Uso — Fábrica Agêntica de Dados + Estúdio Power BI (`v6.1.0`, evoluindo `v5.4.0` → `v5.5.0` → `v5.6.2` → `v6.0.0`)
 
 Este guia explica em **2 minutos** como qualquer pessoa (negócio, gestão ou engenharia) instala e opera a plataforma no dia a dia.
 
@@ -28,6 +28,7 @@ powershell -ExecutionPolicy Bypass -File scripts\run-local-gates.ps1
 # Preflight operacional (bloqueia raiz Git igual ao diretório home) + Orquestrador E2E Power BI (v5.4.0 / v5.5.0 / v6.0.0 + Data Show):
 python scripts/preflight-check.py --offline
 python scripts/pbi-migration-orchestrator.py --input caminho/modelo.pbit --out-dir out_preview/
+python scripts/pbi-bind-data.py --input out_sql_run/ --out-dir out_preview/ --title "Relatorio"
 python scripts/pbi-preview-server.py serve --dir out_preview/ --port 8088
 # Runbook passo a passo para Copilot CLI no Windows: docs/COPILOT-CLI-MIGRATION-RUNBOOK.md
 ```

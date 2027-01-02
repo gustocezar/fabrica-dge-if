@@ -10,7 +10,7 @@
 
 $ErrorActionPreference = "Stop"
 Write-Host "================================================================" -ForegroundColor Cyan
-Write-Host "  Fábrica Agêntica + Estúdio Power BI — Setup Windows (v6.0.0 / base v5.6.2 / v5.5.0 / v5.4.0)" -ForegroundColor Cyan
+Write-Host "  Fábrica Agêntica + Estúdio Power BI — Setup Windows (v6.1.0 / base v6.0.0 / v5.6.2 / v5.5.0 / v5.4.0)" -ForegroundColor Cyan
 Write-Host "================================================================" -ForegroundColor Cyan
 
 # 1. Verificar Python & Node.js
